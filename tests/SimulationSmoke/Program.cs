@@ -318,7 +318,7 @@ TickFor(lowMaterialRepairSimulation, 10.0f);
 Assert(lowMaterialRepairSimulation.Materials >= 0.0f, "repair spending cannot drive materials negative");
 
 var spawnSpreadSimulation = new RtsSimulation(catalog, 2000, []);
-spawnSpreadSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-500, 0));
+var spawnDoorHub = spawnSpreadSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-500, 0));
 Assert(spawnSpreadSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(-220, 0)).Success, "spawn spread test places power");
 var spawnSpreadBarracks = spawnSpreadSimulation.TryPlaceBuilding(ContentIds.Buildings.Barracks, new SimVector2(-20, 0));
 Assert(spawnSpreadBarracks.Success, spawnSpreadBarracks.Message);
@@ -329,7 +329,9 @@ var spawnedCadets = spawnSpreadSimulation.Units
     .Where(unit => unit.FactionId == ContentIds.Factions.PlayerExpedition && unit.Definition.Id == ContentIds.Units.Cadet)
     .ToArray();
 Assert(spawnedCadets.Length == 2, "spawn spread test produced two Cadets");
-Assert(spawnedCadets[0].Position.DistanceTo(spawnedCadets[1].Position) > 24.0f, "trained units spawn spread out instead of stacked");
+Assert(spawnedCadets.All(unit => unit.Position.Y > spawnDoorHub.ExitPoint!.Value.Y &&
+    spawnDoorHub.Footprint.DistanceTo(unit.Position) >= RtsSimulation.ToWorldRadius(unit.Definition.CollisionRadius)),
+    "trained units emerge outside the Hub and step clear of its door; crowd separation is Track A6");
 
 var enemyConstructionSimulation = new RtsSimulation(
     catalog,
@@ -642,6 +644,7 @@ EnemyAiBehaviorSmoke.Run(context);
 PowerDirtySmoke.Run(context);
 FootprintSmoke.Run(context);
 NavigationSmoke.Run(context);
+HubSpawnSmoke.Run(context);
 RenderSnapshotSmoke.Run(context);
 FixedStepSmoke.Run(context);
 

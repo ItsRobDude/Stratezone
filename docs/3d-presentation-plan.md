@@ -87,7 +87,9 @@ The durable rule does not change: *RimWorld for colony stakes, Dominion/C&C-styl
 
 ## Track A: Footprints And Pathfinding
 
-### Diagnosis
+### Original diagnosis
+
+This records the problems that motivated Track A; code line references are historical. The implemented baselines below distinguish completed fixes from remaining work.
 
 **1. New troops spawn inside the Colony Hub and walk through buildings.**
 - Units spawn at `hub.Position + (70 + 34 × row, …)` px (`RtsSimulation.Production.cs:299-307`).
@@ -176,9 +178,8 @@ The rule this track delivers: **buildings block exactly where their walls are.**
       - Grunts repair from a point just inside `max(1.5 units, MaxApproachGap)` of the nearest wall. With A2's 8 px grid, that is 1.5 units again. A Grunt that ends its path still out of reach drops the order.
       - A retreating enemy stands down within one unit of its Hub's outline, or where its path toward the Hub ends.
     - Units headed for a blocked point no longer repath every tick: `NeedsNewPath` compares against the requested target, not the substituted fallback.
-    - **A8's placement guard is pulled forward,** because A1 removed the old spacing that left walkways between buildings. The AI skips a candidate placement that would cut the path from its Hub center to its rally point. The Hub center stands in for the exit until A3. Unreachable-target attack handling remains A8.
+    - **A8's placement guard is pulled forward,** because A1 removed the old spacing that left walkways between buildings. The AI skips a candidate placement that would cut its production route to the internal AI rally point. A3 now checks the authored exit. Unreachable-target attack handling remains A8.
     - **Still open:**
-      - Production still spawns inside the Hub until A3.
       - The Barracks-upgrade Grunt range still measures from building centers.
     - **Coverage:**
       - `tests/SimulationSmoke/FootprintSmoke.cs`
@@ -207,9 +208,9 @@ The rule this track delivers: **buildings block exactly where their walls are.**
     - **A4:**
       - Connected-region labels per (radius, faction) answer reachability without A*. Repeated point queries are cached until obstacles change. A free destination must belong to the start's component; a building target may be reached at its outline. A movement fallback is not proof that the requested point is reachable.
       - AI placement candidates use a temporary read-only footprint overlay and a goal-directed connectivity search with reused scratch buffers. They do not copy the grid, relabel the entire map, or construct an A* path.
-      - A blocked or unreachable destination resolves to the nearest reachable cell within 32 cells (256 px) and costs one A* search.
+      - A blocked or unreachable destination resolves to the nearest reachable cell within 32 square navigation rings (256 px along either grid axis) and costs one A* search.
     - **A5:** grid corners are dropped wherever the unit has line of sight. Supercover traversal checks every crossed cell and both orthogonal cells at diagonal crossings; segment sweeps enforce the full unit radius around footprints and the hard hostile-wall band. A* and component labels use the same swept edge checks. Open-ground moves are one straight segment.
-    - **A3 (part):** the whole-path start exemption is gone. A unit standing in blocked space walks to its nearest passable cell with a legal escape segment. It may leave blockers already intersecting it, but cannot tunnel through another building, terrain region, or hostile wall. The `exit_point` itself is still to do.
+    - **A3 (part):** the whole-path start exemption is gone. A unit standing in blocked space walks to its nearest passable cell with a legal escape segment. It may leave blockers already intersecting it, but cannot tunnel through another building, terrain region, or hostile wall. Authored production exits follow in the A3 baseline below.
     - **Approaches:** building repair aims just inside range of the nearest wall, and attacks go to the nearest wall. Bridge repair chooses a reachable point within repair range of the bridge's geometry, including the other bank when the nearest bank is sealed, and drops the order when no work point is reachable. A collapsed bridge's center is open water.
     - **Cost after the collision/reachability fixes:** 100 cross-map Level 2 paths take about 0.23 s in a desktop Release build, against about 0.79 s for the old 32 px pathfinder on the same workload. Twenty warmed AI candidate checks allocate about 39 KB rather than 65.9 MB. Group pathing (A6b) and request budgets (A7) remain the planned answer for crowds. Steam Deck profiling is still required.
     - Smoke coverage is `tests/SimulationSmoke/NavigationSmoke.cs` and `NavigationRegressionSmoke.cs`: gap admission by unit size, a sealed ring, straight open-ground paths, rebuild caching, terrain clearance accuracy, escape and segment collision checks, thin terrain, strict reachability, bridge work points, candidate allocations, and the crowd timing guard.
@@ -217,6 +218,14 @@ The rule this track delivers: **buildings block exactly where their walls are.**
   - Spawning buildings (the Colony Hub) get an authored `exit_point` just outside their footprint. Units spawn there and step clear of the door.
   - If a bad layout walls the exit, units spawn at the nearest free cell. If that's inside a walled pocket, they're stuck until the player opens it. That is intended.
   - The whole-path "ignore buildings near my start" exemption is removed. A unit that starts inside blocked space paths out from its nearest free cell.
+  - **Implemented baseline (2026-10-12).**
+    - `exit_point` is an authored offset in content units. The Hub uses `(0, 4.75)`, south of its 6 × 6 footprint, with clearance for the largest current unit radius. Both factions use the same orientation.
+    - Production uses that point when the unit fits, otherwise the nearest safe cell within 32 square navigation rings (256 px along either grid axis) with a legal escape segment from the exit. At a map edge, it searches inward from the boundary. A spawn never crosses another obstacle to escape a sealed pocket.
+    - A completed, paid order with no safe spawn stays at the front of its producer's queue. It retries only after the navigation revision changes and announces completion only when its unit appears.
+    - New units follow one short path away from the door. A blocked step-clear target keeps its resolved endpoint, avoiding repeated requests. Crowd separation remains A6.
+    - The AI guard checks that the authored exit is passable and connects to its internal rally for the smallest unit, including candidate placements that cover the exit itself. Already disconnected routes do not freeze rebuilding.
+    - Authored mission starts and destroyed-building reveals keep their existing spawn rules and occupant behavior.
+    - Coverage: `HubSpawnSmoke.cs` exercises both factions, repeated production, all current radius classes, a different authored door offset, blocked exits, sealed pockets, waiting/retry behavior, map edges, the AI guard, and both missions' enemy exits. `test_validate_content_exit_points.py` rejects missing, malformed, non-finite, or inside-footprint exits.
 - **A4. Reachability.**
   - Connected-region labels (per unit-radius class) answer "can I get there?" instantly.
   - When a target is walled off, the unit moves to the nearest reachable point with one search. Today that can mean about 168 full searches.
@@ -233,7 +242,7 @@ The rule this track delivers: **buildings block exactly where their walls are.**
   - Chase repaths run on a timer.
   - A per-tick cap limits path searches.
 - **A8. AI and building walls.**
-  - **Placement:** the enemy AI rejects a placement that would disconnect its own Hub exit from its internal AI rally position. The player is allowed to wall themselves in; the AI shouldn't do it by accident. Implemented early with A1 (`RtsSimulation.EnemyPlacement.cs`). It uses the Hub center as the exit until A3.
+  - **Placement:** the enemy AI rejects a placement that would disconnect its own Hub exit from its internal AI rally position. The player is allowed to wall themselves in; the AI shouldn't do it by accident. Implemented early with A1 (`RtsSimulation.EnemyPlacement.cs`), then switched to the authored exit with A3.
   - **Attack:** when an attack target is unreachable because of *building* walls, attackers pick the nearest blocking building on their route and destroy it. This extends today's energy-wall-blocked handling (`RtsSimulation.Combat.cs:529-560`), which only checks energy walls along a straight line.
 - **A9. Tests** in `tests/SimulationSmoke`:
   - A soldier passes a gap exactly one soldier wide but a tank does not.

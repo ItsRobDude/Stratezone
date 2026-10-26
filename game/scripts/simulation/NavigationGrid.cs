@@ -79,7 +79,8 @@ internal sealed partial class NavigationGrid
     public int Columns { get; }
     public int Rows { get; }
     public int CellCount => Columns * Rows;
-    internal int DebugRebuildCount { get; private set; }
+    public int Revision { get; private set; }
+    internal int DebugRebuildCount => Revision;
     internal int DebugPathSearchCount { get; private set; }
 
     public void Refresh(
@@ -101,7 +102,7 @@ internal sealed partial class NavigationGrid
             return;
         }
 
-        DebugRebuildCount++;
+        Revision++;
         if (terrainChanged)
         {
             RebuildTerrain(regions, bridges);

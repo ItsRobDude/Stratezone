@@ -16,4 +16,5 @@ public sealed class ProductionOrderState
     public int ProducerBuildingEntityId { get; }
     public float RemainingSeconds { get; internal set; }
     public float TotalSeconds { get; }
+    internal int? SpawnBlockedNavigationRevision { get; set; }
 }

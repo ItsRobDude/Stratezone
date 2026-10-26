@@ -665,6 +665,41 @@ def validate_building_footprints(records: dict[str, dict[str, Any]]) -> list[str
     return errors
 
 
+def validate_building_exit_points(records: dict[str, dict[str, Any]]) -> list[str]:
+    """Spawn locations have a finite authored door outside every footprint part."""
+    errors: list[str] = []
+    for record_id, record in records.items():
+        if not record_id.startswith("building_"):
+            continue
+        prefix = f"{record['_source_path']}: {record_id}.exit_point"
+        value = record.get("exit_point")
+        spawns = record.get("provides_spawn_location")
+        if not isinstance(spawns, bool):
+            errors.append(f"{record['_source_path']}: {record_id}.provides_spawn_location must be boolean")
+            continue
+        if not spawns:
+            if value is not None:
+                errors.append(f"{prefix} requires provides_spawn_location")
+            continue
+
+        point = _vector(value)
+        if point is None or not all(math.isfinite(coordinate) and abs(coordinate) <= 3.402823466e38 for coordinate in point):
+            errors.append(f"{prefix} must be a finite numeric x/y object for a spawning building")
+            continue
+        footprint = record.get("footprint")
+        if not isinstance(footprint, list):
+            continue  # Footprint validation reports the malformed outline.
+        for part in footprint:
+            _, polygon, circle = _footprint_part_errors(prefix, part)
+            inside = polygon is not None and _point_in_convex(point, polygon)
+            if circle is not None:
+                inside = math.hypot(point[0] - circle[0], point[1] - circle[1]) <= circle[2]
+            if inside:
+                errors.append(f"{prefix} must be outside every footprint part, including its boundary")
+                break
+    return errors
+
+
 def validate_i18n(records: dict[str, dict[str, Any]]) -> list[str]:
     errors: list[str] = []
     path = I18N_ROOT / "en.json"
@@ -726,6 +761,7 @@ def main() -> int:
     errors.extend(validate_map_objects(records))
     errors.extend(validate_destroyed_reveals(records))
     errors.extend(validate_building_footprints(records))
+    errors.extend(validate_building_exit_points(records))
     errors.extend(validate_i18n(records))
 
     if errors:

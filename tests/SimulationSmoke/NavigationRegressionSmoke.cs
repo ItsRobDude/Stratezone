@@ -93,25 +93,25 @@ internal static class NavigationRegressionSmoke
 
     private static void ValidateStrictReachabilityAndPlacementGuard(SmokeTestContext context)
     {
-        var markers = EnemyAiMarkers.FirstLanding with { HubPosition = new(0, 0), RallyPosition = new(-350, 0) };
+        var markers = EnemyAiMarkers.FirstLanding with { HubPosition = new(0, 0), RallyPosition = new(0, 350) };
         var map = context.WellsAtTheRidgeMap with
         {
             PlayableBounds = new(-400, 400, -400, 400),
             TerrainRegions =
             [
-                Region("north", new(0, -110), new(500, 60)),
-                Region("south", new(0, 110), new(500, 60)),
-                Region("east", new(110, 0), new(60, 280))
+                Region("west", new(-110, 0), new(60, 500)),
+                Region("east", new(110, 0), new(60, 500)),
+                Region("north", new(0, -110), new(280, 60))
             ],
             MapObjects = []
         };
         var simulation = new RtsSimulation(context.Catalog, 4000, [], enemyStartingMaterials: 4000, enemyAiMarkers: markers, map: map);
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, markers.HubPosition, Enemy);
-        simulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new(-200, 210), Enemy);
+        simulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new(-210, 200), Enemy);
         Assert(simulation.IsReachableForFaction(Enemy, markers.HubPosition, markers.RallyPosition), "the authored corridor initially reaches the rally");
-        Assert(simulation.WouldWallOffEnemyHub(ContentIds.Buildings.Barracks, new(-200, 0)), "a close rally fallback does not defeat the Hub guard");
-        Assert(!simulation.TryPlaceEnemyBuilding(ContentIds.Buildings.Barracks, new(-200, 0)), "the legal but sealing candidate is refused");
-        Assert(simulation.TryPlaceBuildingForFaction(Enemy, ContentIds.Buildings.Barracks, new(-200, 0)).Success,
+        Assert(simulation.WouldWallOffEnemyHub(ContentIds.Buildings.Barracks, new(0, 200)), "a close rally fallback does not defeat the Hub guard");
+        Assert(!simulation.TryPlaceEnemyBuilding(ContentIds.Buildings.Barracks, new(0, 200)), "the legal but sealing candidate is refused");
+        Assert(simulation.TryPlaceBuildingForFaction(Enemy, ContentIds.Buildings.Barracks, new(0, 200)).Success,
             "the fixture's placement is otherwise legal");
         Assert(!simulation.IsReachableForFaction(Enemy, markers.HubPosition, markers.RallyPosition), "an obstacle change invalidates cached true reachability");
         var grid = simulation.GetNavigationGrid();

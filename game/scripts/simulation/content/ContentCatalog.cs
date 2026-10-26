@@ -155,6 +155,7 @@ public sealed class ContentCatalog
                 LoadResistances(record),
                 LoadFootprint(record),
                 record.GetProperty("placement_buffer").GetSingle(),
+                record.GetProperty("provides_spawn_location").GetBoolean() ? LoadVector(record.GetProperty("exit_point")) : null,
                 record.GetProperty("requires_power").GetBoolean(),
                 record.GetProperty("provides_power").GetBoolean(),
                 record.GetProperty("power_radius").GetSingle(),

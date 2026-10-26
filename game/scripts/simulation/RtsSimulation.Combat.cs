@@ -363,6 +363,11 @@ public sealed partial class RtsSimulation
         {
             TickEnemyScout(unit, deltaSeconds * _enemyAi.Profile.PressureSlowdownMultiplier);
         }
+        else if (unit.MoveTarget is { } stepOut)
+        {
+            MoveUnitToward(unit, stepOut, deltaSeconds);
+            return;
+        }
 
         var targetUnit = FindNearestEnemyUnitInRange(unit);
         if (targetUnit is null)

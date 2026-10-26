@@ -9,7 +9,7 @@ internal static class PathfindingSystem
     // How far around a blocked destination to look for the nearest reachable stand-in.
     private const int DestinationFallbackRings = 32;
 
-    // How far a unit standing in blocked space (a Hub spawn, a building placed on it) looks for open ground.
+    // How far a unit standing in blocked space (a building placed on it) looks for open ground.
     private const int StartEscapeRings = 32;
 
     private const float DiagonalCost = 1.41421356f;

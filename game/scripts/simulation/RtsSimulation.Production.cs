@@ -262,18 +262,17 @@ public sealed partial class RtsSimulation
 
         foreach (var order in activeOrders)
         {
-            order.RemainingSeconds -= deltaSeconds;
+            order.RemainingSeconds = MathF.Max(0.0f, order.RemainingSeconds - deltaSeconds);
             if (order.RemainingSeconds > 0.0f)
             {
                 continue;
             }
 
-            CompleteProductionOrder(order);
-            _productionOrders.Remove(order);
+            if (CompleteProductionOrder(order)) _productionOrders.Remove(order);
         }
     }
 
-    private void CompleteProductionOrder(ProductionOrderState order)
+    private bool CompleteProductionOrder(ProductionOrderState order)
     {
         var hub = _buildings.FirstOrDefault(building =>
             building.FactionId == order.FactionId &&
@@ -282,27 +281,24 @@ public sealed partial class RtsSimulation
 
         if (hub is null)
         {
-            return;
+            return true;
         }
 
-        var spawnIndex = _units.Count(unit =>
-            unit.FactionId == order.FactionId &&
-            !unit.IsDestroyed);
-        var spawnOffset = GetProductionSpawnOffset(order.FactionId, spawnIndex);
-        var unit = AddUnit(order.UnitId, order.FactionId, hub.Position + spawnOffset);
+        var grid = GetNavigationGrid();
+        if (order.SpawnBlockedNavigationRevision == grid.Revision) return false;
+        var radius = ToWorldRadius(_catalog.GetUnit(order.UnitId).CollisionRadius);
+        if (!TryFindHubSpawnPoint(grid, hub, radius, out var spawnPoint))
+        {
+            order.SpawnBlockedNavigationRevision = grid.Revision;
+            return false;
+        }
+
+        var unit = AddUnit(order.UnitId, order.FactionId, spawnPoint);
+        StepUnitClearOfHub(unit, hub);
         _events.Add(new SimulationEvent(
             order.FactionId,
             "sim.event.training_complete",
             SimulationMessage.Args(("unitId", unit.Definition.Id), ("unit", unit.Definition.DisplayName))));
-    }
-
-    private static SimVector2 GetProductionSpawnOffset(string factionId, int spawnIndex)
-    {
-        var side = factionId == ContentIds.Factions.PrivateMilitary ? -1.0f : 1.0f;
-        var lane = spawnIndex % 3;
-        var row = spawnIndex / 3;
-        var x = 70.0f + (row * 34.0f);
-        var y = (lane - 1) * 42.0f;
-        return new SimVector2(x * side, y);
+        return true;
     }
 }

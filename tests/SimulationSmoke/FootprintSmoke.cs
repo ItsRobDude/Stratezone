@@ -230,8 +230,8 @@ internal static class FootprintSmoke
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-600, -140));
         var hubPosition = EnemyAiMarkers.FirstLanding.HubPosition;
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, hubPosition, ContentIds.Factions.PrivateMilitary);
-        // Ring the enemy Hub except for a gap on the west side, toward its rally point.
-        var gapCenter = hubPosition + new SimVector2(-150, 0);
+        // Leave a gap on the south side, at the authored production door.
+        var gapCenter = hubPosition + new SimVector2(0, 150);
         foreach (var offset in SquareRing(halfSize: 150.0f, spacing: 50.0f).Where(offset => (hubPosition + offset).DistanceTo(gapCenter) > 60.0f))
         {
             simulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, hubPosition + offset, ContentIds.Factions.PrivateMilitary);

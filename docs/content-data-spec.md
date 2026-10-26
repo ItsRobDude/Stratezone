@@ -223,6 +223,7 @@ Required fields:
 - `wall_link_range`
 - `provides_training_rules`
 - `provides_spawn_location`
+- `exit_point`: required for spawn locations; a content-unit x/y offset outside the footprint
 - `provides_resource_extraction`
 - `extractor_resource_id`
 - `wall_anchor`
@@ -314,9 +315,8 @@ Until 3D models exist, outlines are hand-authored to match the current sprite ar
 
 A placed building is legal when every existing footprint is at least the larger of the two buildings' `placement_buffer` away. Two buildings at that minimum gap form a wall.
 
-Planned schema change (Track A3, not implemented yet):
-
-- **`exit_point`:** for buildings that spawn units (Colony Hub). An offset just outside the footprint where new units appear.
+- **`exit_point`:** required when `provides_spawn_location` is true; omitted or null otherwise. It is a finite numeric `{ "x": ..., "y": ... }` offset in content units from the building origin (+Y = south), outside every footprint part including its boundary. The Colony Hub uses `{ "x": 0, "y": 4.75 }`, with enough clearance for the current tanks as well as infantry. Both factions use this same fixed orientation.
+- Production uses the authored point when it fits the unit's `collision_radius`, or the nearest safe navigation cell within 32 square navigation rings (256 px along either grid axis) with a legal escape segment from the exit. A fully blocked exit holds the completed order until navigation obstacles change. Spawned units take a short step away from the Hub along a valid path; a sealed pocket remains a trap.
 
 Tunable placeholder example:
 

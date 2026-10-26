@@ -27,7 +27,6 @@ public sealed partial class RtsSimulation
             return false;
         }
 
-        // Units still spawn inside the Hub until A3, so the route starts at its center.
         var grid = GetNavigationGrid();
         if (!IsEnemyHubRouteOpen(grid, hub))
         {
@@ -41,6 +40,8 @@ public sealed partial class RtsSimulation
 
     private bool IsEnemyHubRouteOpen(NavigationGrid grid, BuildingState hub)
     {
-        return PathfindingSystem.CanReach(grid, hub.Position, _enemyAi.RallyPosition, SmallestUnitRadius, ContentIds.Factions.PrivateMilitary);
+        var exit = hub.ExitPoint!.Value;
+        return grid.IsPassableAt(exit, SmallestUnitRadius, hub.FactionId) &&
+            PathfindingSystem.CanReach(grid, exit, _enemyAi.RallyPosition, SmallestUnitRadius, hub.FactionId);
     }
 }

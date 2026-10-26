@@ -9,6 +9,7 @@ public sealed record BuildingDefinition(
     IReadOnlyDictionary<string, float> DamageResistances,
     FootprintDefinition Footprint,
     float PlacementBuffer,
+    SimVector2? ExitPoint,
     bool RequiresPower,
     bool ProvidesPower,
     float PowerRadius,

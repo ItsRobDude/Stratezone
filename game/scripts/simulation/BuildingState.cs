@@ -19,6 +19,9 @@ public sealed class BuildingState
     public BuildingDefinition Definition { get; private set; }
     public string FactionId { get; }
     public SimVector2 Position { get; }
+    public SimVector2? ExitPoint => Definition.ExitPoint is { } offset
+        ? Position + offset * RtsSimulation.ContentUnitScale
+        : null;
     public string? ResourceWellId { get; }
     public float Health { get; private set; }
     public bool IsPowered { get; internal set; }

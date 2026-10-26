@@ -90,8 +90,12 @@ Prototype behavior:
   - Units cannot pass through a footprint.
   - A gap between buildings is passable only if the unit's `collision_radius` fits.
   - Players and enemies may wall off routes with buildings or trap themselves with a bad layout. There is no guaranteed walking lane.
-  - The enemy AI must not wall off its own Colony Hub exit by accident. It skips any candidate placement that would cut the path from its Hub to its rally point.
-- **Spawning.** Units produced at the Colony Hub spawn at its exit point outside the footprint, never inside it.
+  - The enemy AI must not wall off its own Colony Hub exit by accident. It skips any candidate placement that would block the authored exit or cut its path to the internal AI rally point for the smallest unit. If that route was already cut, rebuilding may continue.
+- **Spawning.** Units produced at the Colony Hub spawn at its authored `exit_point` outside the footprint and take a short step away from the door.
+  - Both factions use the same fixed building orientation. Spawning does not spread farther from the Hub as the unit count grows.
+  - The spawn must fit the produced unit's `collision_radius`. A blocked exit uses the nearest safe cell within 32 square navigation rings (256 px along either grid axis), with a legal escape segment from the exit. It cannot cross another obstacle to put the unit outside a sealed pocket.
+  - If no safe spawn exists, the paid, completed order stays at the front of its producer's queue and retries when navigation obstacles change. Training-complete events fire only when the unit appears.
+  - A unit spawned in a walled pocket stays there until a route opens. Authored mission starting units and destroyed-building reveals keep their existing spawn rules.
 - The implementation plan for these rules is Track A of `docs/3d-presentation-plan.md`.
 - grunts construct buildings by player command
 - grunts construct Barracks add-ons adjacent to the Barracks by player command
@@ -366,7 +370,7 @@ Prototype behavior:
 - tower walls block movement, not line-of-fire; units may shoot through a wall if their weapon range reaches the target
 - building placement cannot cut through an active wall gap
 - pathing uses a cached 8 px clearance field around live building footprints, blocking terrain, and hostile wall segments. A unit passes where the clearance is at least its `collision_radius`.
-- a unit standing in blocked space, such as a fresh Hub spawn or a building placed on top of it, walks to its nearest passable cell with a legal escape segment. The escape may leave a blocker already intersecting the unit, but cannot cross another obstacle or hostile wall.
+- a unit standing in blocked space, such as a building placed on top of it, walks to its nearest passable cell with a legal escape segment. The escape may leave a blocker already intersecting the unit, but cannot cross another obstacle or hostile wall.
 - a blocked or unreachable destination resolves to the nearest reachable point near it, and paths are straightened wherever the unit has line of sight
 - movement fallback does not count as reachability for AI dispatch or placement checks. Those checks require the requested point's component, or a reachable approach to a building's outline.
 - straightening checks every crossed grid cell and diagonal corner; swept segments clear building outlines by the full unit radius and stay outside hostile wall bands

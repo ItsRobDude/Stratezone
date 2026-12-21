@@ -133,7 +133,14 @@ internal static class NavigationRegressionSmoke
         var grunt = simulation.AddUnit(ContentIds.Units.Grunt, Player, new(-800, 0));
         Assert(simulation.CommandUnitRepairBridge(grunt.EntityId, bridge.Id).Success, "the Grunt accepts the collapsed bridge repair");
         var before = simulation.DebugPathRequestCount;
-        simulation.Advance(30);
+        for (var tick = 0; tick < 30 / RtsSimulation.TickSeconds; tick++)
+        {
+            var previous = bridge.CurrentHealth;
+            simulation.Step();
+            Assert(grunt.ActiveRepair.HasValue == (bridge.CurrentHealth > previous), "bridge welding follows restored health");
+            if (grunt.ActiveRepair is { } weld)
+                Assert(weld.IsBridge && weld.Point == bridge.Definition.ClosestPoint(grunt.Position), "tool faces the bridge deck");
+        }
         Assert(bridge.CurrentHealth > 0, "bridge repair reaches the other bank when the nearest bank is sealed");
         Assert(simulation.DebugPathRequestCount - before == 1, "bridge repair keeps one path to its reachable work point");
         Assert(bridge.DistanceTo(grunt.Position) <= 36, "the work point stays inside the documented repair range");

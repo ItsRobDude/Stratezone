@@ -180,7 +180,7 @@ internal static class CombatResolver
                 MatchesUnitFilters(directUnit.Definition, targetFilters))
             {
                 directUnit.ApplyDamage(damage, damageType);
-                directUnit.RegisterIncomingAttack(sourcePosition);
+                directUnit.RegisterIncomingAttack(sourceEntityId, sourcePosition);
             }
 
             if (directBuilding is not null &&
@@ -190,7 +190,7 @@ internal static class CombatResolver
                 targetFilters.Contains("building", StringComparer.Ordinal))
             {
                 var destroyed = directBuilding.ApplyDamage(damage, damageType);
-                directBuilding.RegisterIncomingAttack(sourcePosition);
+                directBuilding.RegisterIncomingAttack(sourceEntityId, sourcePosition);
                 return destroyed;
             }
 
@@ -211,7 +211,7 @@ internal static class CombatResolver
             }
 
             unit.ApplyDamage(damage, damageType);
-            unit.RegisterIncomingAttack(sourcePosition);
+            unit.RegisterIncomingAttack(sourceEntityId, sourcePosition);
         }
 
         foreach (var building in buildings)
@@ -226,7 +226,7 @@ internal static class CombatResolver
             }
 
             destroyedBuilding |= building.ApplyDamage(damage, damageType);
-            building.RegisterIncomingAttack(sourcePosition);
+            building.RegisterIncomingAttack(sourceEntityId, sourcePosition);
         }
 
         return destroyedBuilding;

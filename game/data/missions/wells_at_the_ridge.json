@@ -36,16 +36,16 @@
       },
       "mission_markers": [
         { "id": "player_landing_zone", "position": { "x": -1100, "y": 0 }, "tags": ["player_start"] },
-        { "id": "player_grunt", "position": { "x": -1070, "y": -45 } },
-        { "id": "player_commander", "position": { "x": -1135, "y": 30 } },
-        { "id": "player_cadet_north", "position": { "x": -1030, "y": -55 } },
-        { "id": "player_cadet_south", "position": { "x": -1020, "y": 60 } },
+        { "id": "player_grunt", "position": { "x": -1030, "y": 135 } },
+        { "id": "player_commander", "position": { "x": -1170, "y": 145 } },
+        { "id": "player_cadet_north", "position": { "x": -970, "y": -65 } },
+        { "id": "player_cadet_south", "position": { "x": -970, "y": 80 } },
         { "id": "player_rifleman", "position": { "x": -975, "y": 5 } },
         { "id": "player_start_well", "position": { "x": -900, "y": 400 } },
         { "id": "central_island_well", "position": { "x": 0, "y": 0 }, "tags": ["contested_well"] },
         { "id": "enemy_well", "position": { "x": 1200, "y": 350 } },
         { "id": "enemy_base", "position": { "x": 1400, "y": -250 } },
-        { "id": "enemy_power", "position": { "x": 1280, "y": -350 } },
+        { "id": "enemy_power", "position": { "x": 1240, "y": -350 } },
         { "id": "enemy_base_pylon", "position": { "x": 1170, "y": -210 } },
         { "id": "enemy_wall_power_pylon", "position": { "x": 705, "y": 0 } },
         { "id": "enemy_well_pylon", "position": { "x": 1180, "y": 200 } },
@@ -139,13 +139,13 @@
           "content_id": "unit_rifleman",
           "faction_id": "faction_private_military",
           "marker": "enemy_base",
-          "offset": { "x": -45, "y": 35 }
+          "offset": { "x": -132, "y": 35 }
         },
         {
           "content_id": "unit_rifleman",
           "faction_id": "faction_private_military",
           "marker": "enemy_barracks",
-          "offset": { "x": 40, "y": 40 }
+          "offset": { "x": 76, "y": 40 }
         },
         {
           "content_id": "unit_cadet",

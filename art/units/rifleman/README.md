@@ -2,8 +2,8 @@
 
 First asset/rig study, 2026-10-03. **Rough rig/scale blockout; major visual polish
 is required.** This is not the accepted quality bar or a mission art replacement.
-Authored through Blender MCP 5.2.2 LTS and reviewed
-in the repository's pinned Godot .NET build on Windows at 1280x800.
+Use Blender 5.3.1 for editing. The study was authored through Blender MCP and reviewed
+in Godot .NET 4.7 on Windows at 1280x800. Current checks accept any stable 4.7.x patch.
 
 ## Open and review
 
@@ -96,8 +96,13 @@ Geometry-authoring helpers are `infantry_study_common.py` and
 `build_rifleman_study.py`. The saved Blender source includes later fitting and
 color edits and is the authoritative editable asset. To verify and regenerate
 exports from that source, run `tools/art/finalize_rifleman_study.py` in a
-separate Blender **background** process, with the `.blend` path before
-`--python`. It writes metrics, the shared master, and both runtime GLBs.
+separate Blender **background** process with the following PowerShell command.
+
+```powershell
+& ./tools/blender.ps1 -Script tools/art/finalize_rifleman_study.py -Blend art/units/rifleman/rifleman_study.blend
+```
+
+It writes metrics, the shared master, and both runtime GLBs.
 The extraction deliberately removes unrelated scenes only in that disposable
 process. Never run the finalizer against the live editor through MCP.
 

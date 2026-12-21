@@ -201,7 +201,8 @@ Level 1 should be small.
 Required map elements:
 
 - bright readable starting meadow/field area
-- light forest or terrain texture variation for boundaries
+- groups of trunks and solid outcrops define the impassable, unbuildable edges. Low meadow growth and the ore apron stay traversable. Leave the landing clearing and both Hub exits open.
+- keep an approach around each end of the powered choke. Use a narrow infantry pass and a wider vehicle detour, with the shortest central crossing opening when the forward Pylon falls.
 - black unexplored fog outside starting vision
 - enemy visible at the fog edge or shortly after scouting
 - central choke between player and enemy

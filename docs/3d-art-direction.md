@@ -50,11 +50,12 @@ These are starting albedo values. Sprite pixels include painted shading and outl
 
 ### Team color
 
-Both factions are "same tech", so the olive and gunmetal base stays shared.
+Both factions share equipment designs. Infantry uniforms carry the main faction color so soldiers remain identifiable with or without a helmet.
 
-- **Team color drives the glow accents plus a few marking panels:** light bands, cores, visor glints, insignia plates, shoulder markings. Player = cyan (as in the sprites). Enemy = red (as in the map mockup).
-- **Implementation:** a mask channel times a per-instance shader uniform. One model, no red duplicate.
-- **Enemy base tone:** the enemy may also get a slightly cooler or greyer base tint through the same uniform, if playtests show red lights alone don't read at Deck size.
+- **Player infantry** keep their role colors, including tan and olive for the Rifleman and blue-gray digital camouflage for the Cadet.
+- **Enemy infantry** wear red-toned camouflage across the torso, sleeves and trousers. Carry the palette through webbing, packs and helmet shells where present. Keep the camouflage pattern and material contrast visible. Leave helmet crowns unstriped on both sides.
+- **Accents** use cyan for the player and red for the enemy on lights, cores, visor glints and insignia. These reinforce the uniform colors at the 45° camera angle.
+- **Implementation** uses a per-instance team parameter and masks on the shared mesh. Keep exposed skin, boots and weapons independent of the uniform tint. See the [RTS infantry study](../art/units/infantry_rts/README.md).
 
 ## Rendering Look (getting close to the sprites cheaply)
 
@@ -102,7 +103,7 @@ Test these in the scale-lineup scene (P0), at close, default, and far zoom, on d
 - **Cadet** (cheapest, weakest).
   - **Design:**
     - plain helmet with blue goggles
-    - fatigues with a light chest rig and knee pads
+    - blue-gray digital camouflage fatigues with a light chest rig and knee pads
     - a compact sidearm or SMG held low
   - **Silhouette:** the slimmest, with the least armor.
   - **3D:** mostly the base body with the uniform; few rigid pieces.
@@ -156,10 +157,11 @@ Test these in the scale-lineup scene (P0), at close, default, and far zoom, on d
 - **Power Plant:**
   - a blocky base with twin tall glass reactor cylinders glowing cyan, pipes, steam vents, and a hazard panel
   - Unpowered or destroyed: the cylinders go dark and the steam stops.
-- **Pylon:** a tall tapered obelisk with a cyan light tip, on a small dirt pad.
+- **Pylon.** A tapered armored mast has four metal edge rails, a luminous tip and a small square metal foot. Ground dressing belongs to the terrain.
 - **Extractor / Refinery:**
-  - a square armored housing around a circular glowing well cap, with pipes and tanks
-  - Unpowered: the ring dims.
+  - A clipped square housing surrounds an open circular pickup with illuminated bands, pipes, tanks and cooling grilles.
+  - The machine ends at ground level. The map owns the well, including the future pit and its floor. Keep a clear passage of at least 0.94 m radius through the center.
+  - The ring goes dark on power loss or depletion. A depleted machine retains its normal powered paint if electricity still reaches it.
 - **Defense Tower:**
   - a tapered square tower with a concrete-gray core, olive/dark armor corners, and cyan slit lights
   - a flat top that emits the energy wall
@@ -174,6 +176,80 @@ Test these in the scale-lineup scene (P0), at close, default, and far zoom, on d
   - antennas and dishes
   - hazard-stripe trims, warning plates, the insignia decal
   - doors and ramps
+
+## Building finish and scale review
+
+The eight mission building models share one 1024 × 1024 color sheet and one
+1024 × 1024 normal map under `game/assets/models/studies/building_trim/`.
+The editable sources pack both sheets. The GLBs carry the UVs, painted vertex
+colors and baked contact shading. Godot binds the sheets in the existing paint
+and frame materials. Keep light strips separate and multiply the Hub glass
+emission by the window texture to retain faction color.
+
+The Hub retains entrance revision 2 and height revision 1. The foundation
+and ramp reach the ground, the door hardware seats in the jambs, and the dish
+has a supported pivot. The Barracks has raised arch ribs, two complete wing
+insignia and mounted apron stops. The Plant has recessed luminous throats and
+braced service fittings. All three towers keep their common foundation, with
+an exposed emitter on the wall anchor, a sleeved gun and twin banded rocket
+tubes. The two armed variants keep the original 4.58 m traverse axis.
+
+Use [BuildingYard](../game/scenes/studies/BuildingYard.tscn) for a true-scale
+comparison with the RTS squad and Rover. **1–6** isolate the Hub, Barracks,
+Power Plant, Defense, Gun and Rocket Towers respectively. **7** groups the
+towers. **8** isolates the Pylon and **9** the Extractor. **U** pairs them.
+**Home** restores the yard. Middle drag orbits, the wheel zooms,
+and **T** toggles a traverse preview. The ground is for inspection only.
+Both playable missions use all eight models at metre scale. Enemy paint has a warm
+cast with red windows and emitter lights. Offline buildings dim and lose their
+emission. Tower upgrades replace the model on the same wall anchor. The Hub
+uses a clipped 8.39 × 7.81 m base and an exit 5.6 m south of its origin.
+Ramps and aprons stay walkable. Other buildings retain their sprite art.
+
+Run from PowerShell at the repository root after bringing in the LFS sources.
+See the [utility pair](../art/buildings/utility_buildings/README.md) for their
+separate build. The Blender command below rewrites the Hub and original five
+field buildings, including sources, metrics and exports. Preserve
+edits before running it. The initial builders alone predate this finish.
+
+```powershell
+& ./tools/blender.ps1 -Script tools/art/polish_buildings.py
+dotnet build game/Stratezone.csproj
+pwsh -NoProfile -File tools/godot.ps1 -Import
+python tools/art/check_art.py --asset colony_hub
+python tools/art/check_art.py --asset field_buildings
+& .\tools\godot.ps1 -GodotArgs @('res://scenes/studies/BuildingYard.tscn','--resolution','1440x864')
+```
+
+## Field Building And Defense Studies
+
+The original 2026-10-12 study in `art/buildings/field_buildings/field_buildings.blend`
+adds Barracks, Power Plant, Defense Tower, Gun Tower and Rocket Tower. Its README
+records dimensions, budgets, source references and reproduction commands.
+`game/scenes/studies/FieldBuildingsStudy.tscn` compares the models with their
+sprites and the existing 2.23 m Rifleman under the 45-degree camera.
+
+The solid foundations use the current authored footprints: Barracks 4 x 5.5 m,
+Power Plant 3.5 x 3.25 m, and all three towers 2.5 x 2.5 m. Heights remain
+proposals. Barracks ramp/apron are walkable art; upper weapons and small surface
+fittings overhang the solid foundation. No collision or mission art is replaced.
+
+The tower family reuses one authored body, with separately pivoted rigid weapon
+modules. The Rocket Tower follows the sprites' twin launch tubes and box-shaped
+housing. Simplifications include opaque cyan reactor surfaces, sparse geometric
+wear and markings, and no steam. Two shared vertex-color materials give two
+surfaces per static building and three per armed tower. The finished Power Plant
+is 5,965 triangles. See the [field study](../art/buildings/field_buildings/README.md)
+for all five counts. Its continuous return
+pipes seat in visible reactor flanges and deck couplings, with supporting clamps,
+pressure-vessel cages, hollow steam cowls and recessed service panels. Damage/construction/power states, team-shader
+integration, energy-wall effects and Steam Deck profiling remain future work.
+These are reviewable scale/look studies, not production approval.
+
+The industrial pass follows the user's feedback that the first models looked
+too plain and a dark steam-stack pipe looked detached. Physical attachment,
+load-bearing frames, service access and material separation take priority over
+adding arbitrary greebles. Preserve the original silhouettes and restrained cyan.
 
 ## Basic World Tree Props
 
@@ -199,15 +275,15 @@ subject to review on actual terrain and the Steam Deck.
 
 The first Colony Hub study (2026-10-03) is saved under
 `art/buildings/colony_hub/`; see its `README.md` for the source, previews,
-rebuild instructions, validation, and remaining work. It is a visual proposal
-for review, not an accepted production standard or a replacement for mission art.
+rebuild instructions, validation, and remaining work. Both missions use the
+finished version of that model.
 The isolated Godot scene is `game/scenes/studies/ColonyHubStudy.tscn`.
 `game/scenes/studies/ColonyHubMissionStudy.tscn` runs the actual First Landing
-presentation with the study Hub alongside the existing 2D troops. F2 switches
+presentation with the study Hub alongside the current mission units. F2 switches
 between the original Hub sprite and model; troop sizes remain unchanged.
 It tests the existing sprite design with matte olive armor, dark frames, cyan
-windows, and an orthographic 45-degree camera. Its dimensions are provisional;
-this study does not change the simulation footprint or the Hub exit rules.
+windows, and an orthographic 45-degree camera. Both views use the same
+simulation footprint and exit.
 
 Entrance revision 2 enlarges the opening to **2.70 m high by 2.62 m wide**,
 measured above the 0.52 m threshold, with wider doors/ramp and repositioned
@@ -219,6 +295,62 @@ the upper glazed story by 0.30 m, bringing the main roof to **6.44 m**. The
 door header now sits below the shoulder deck. Door size, footprint and triangle
 count are preserved; taller walls deliberately restore the stepped-fortress
 proportions. All roof equipment moves with the roof.
+
+## Shared body and infantry uniform fitting
+
+The approved proportions for the second Rifleman study are preserved in
+[`infantry_anatomy`](../art/units/infantry_anatomy/README.md). The
+[approved uniform fitting](../art/units/infantry_uniform/README.md) uses a shared
+combat shirt, field trousers and boots. The Cadet uses blue-gray digital
+camouflage in place of the original sprite's warm cloth colors. The Rifleman
+keeps tan and olive. Both use the same cut, leaving armor and equipment to
+distinguish their silhouettes.
+
+The [Rifleman armor study](../art/units/rifleman_armor/README.md) shows
+the equipment in a two-handed carry and an arms-down inspection pose.
+Judge the helmet and goggles, shoulder width, carrier taper, belt pouches,
+radio pack and rifle line against the directional sprites. The [equipped RTS models](../art/units/infantry_rts/README.md)
+are the versions used in missions.
+
+## Rifleman Industrial Candidate
+
+The separate candidate in `art/units/rifleman_industrial/` is now revision 3.
+It must read as a human soldier in uniform. Revision 2's warm fabric palette and
+charcoal armor separation are retained without retuning the fabric colors.
+The lower face is visible above a lowered collar: simple cheek/jaw/chin planes,
+redder skin and a faint mouth line. One gently curved goggle band replaces the
+pointed lenses, with small rounded ear pads and a smaller front mount.
+
+Only the candidate uniform is reshaped: sleeves/trousers hang as tapered tubes,
+with elbow/knee volume, sleeve cuffs, jacket hem, bloused trouser cuffs, sleeve
+chevrons and cargo flaps. A few seam/fold lines are baked into the atlas. Thin
+baked edge highlights distinguish carrier, shoulders and kneepads; a cloth/strap
+interval separates shoulders from the carrier. Brown boots have toe boxes,
+heels, ankles, thin soles and laced fronts. Larger fists retain fitted grip centers.
+
+`RiflemanIndustrialStudy.tscn` uses a separate candidate animation library: corrected
+ready/aim upper bodies and the unchanged original run. Other studies retain the
+original library. Pose pass 1 levels the clavicles, straightens the spine/head,
+tucks elbows and seats the stock at the shoulder for aim. The carrier neckline
+is lower and collar/yoke narrower for a clearer torso/head transition.
+Revision 3 has **4,015 triangles**, one surface, a 1024-square baked atlas,
+unchanged 25-bone rest skeleton and at most four weights per vertex. The helmet
+crown remains 2.207 m and boot bottom 0.018 m. Original Rifleman/shared source
+files, clips and mission assets are preserved. All candidate asset changes are
+in `refine_rifleman_candidate.py`, with baked pose corrections in
+`refine_rifleman_poses.py`. Pre-edit candidates and original animations/masters
+are snapshotted before rebuilding.
+Godot promotes atlas coordinates to UV and moves the team mask to UV2.
+
+The 45-degree views assess RTS readability at 78 and 46 px. Key 3 adds a separate
+20-degree sprite comparison without changing the gameplay camera. Fresh paired
+head/full-body comparisons, zoom sheets, motion samples, receipts and protected
+hashes are documented in the candidate README. The human/uniform read improves;
+46 px value separation is retained. Pose pass 1 corrects the conspicuously low
+shoulders and hunched aim in a candidate-only library, preserving lower-body
+tracks and the run clip. Further face/cloth polish,
+continuous motion clearance, crowd/terrain readability and measured Steam Deck
+performance remain open; this is still an unapproved comparison candidate.
 
 ## First Rifleman And Shared Rig Study
 
@@ -272,7 +404,7 @@ Research pass on 2026-09-30, checked against the Godot 4.6 docs and source, and 
 
 ### The approach in one paragraph
 
-Model one unarmored base body and let Mixamo's auto-rigger rig it once. That skeleton becomes the *only* game skeleton, and every clip (Mixamo or custom) is baked onto it in Blender. Armor plates are **rigid-weighted**: 100% to one bone, inside a single merged mesh. Smooth weights are used only on the soft undersuit at joints. A few helper bones handle plates that span a joint (pauldrons, maybe thigh plates); their motion is baked into every clip, so Godot needs no runtime rig logic. Godot imports one GLB per unit plus one shared animation GLB as an `AnimationLibrary`.
+Model one unarmored base body and let Mixamo's auto-rigger rig it once. That skeleton becomes the *only* game skeleton, and every clip (Mixamo or custom) is baked onto it in Blender. Armor plates are **rigid-weighted**: 100% to one bone, inside a single merged mesh. Smooth weights are used only on the soft undersuit at joints. Use the small helper-bone budget where deformation needs it, baking every clip so Godot needs no runtime rig logic. The repaired infantry candidate uses its two helpers for forearm pronation and attaches deltoid pads directly to the upper arms. Godot imports one GLB per unit plus one shared animation GLB as an `AnimationLibrary`.
 
 ### Rigging the armor
 
@@ -280,11 +412,11 @@ Model one unarmored base body and let Mixamo's auto-rigger rig it once. That ske
   - Weight each plate 100% to the bone it rides on.
   - Use soft weights only on the undersuit: waist, neck, armpits, inner elbows and knees.
   - Don't ship bone-*parented* armor objects. Godot imports each one as its own `BoneAttachment3D` + `MeshInstance3D`, which means extra nodes and draw calls per unit. Bone parenting is fine for quick prototypes; convert to weights and join before export.
-- **Helper bones only where a plate spans a joint.** Target 2–4 helpers, 28 bones or fewer in total.
-  - **Pauldrons:** a pad bone parented to the clavicle that follows the upper arm part-way. Options: Damped Track toward a target bone under the upper arm, or Copy Rotation from the upper arm at about 0.3–0.5 influence.
+- **Use helpers only for demonstrated deformation needs.** Target 2–4 helpers, 28 bones or fewer in total; the repaired infantry candidate remains at 25.
+  - **Deltoid pads:** rigid-weight to the upper arm and design the solid underside to seat in the sleeve. Fix arm roll and shoulder skinning before considering a separate plate carrier. Do not add liners or per-clip offsets to conceal a failed joint.
   - **Thigh plates:** 100% to the thigh (a small hip gap is fine), or a hip-child helper copying about 50% of the thigh's rotation.
   - **Helmet, chest plate, backpack, weapon:** no helper. Weight 100% to Head / Spine2 / Hand; add a dedicated `weapon` bone if weapon swaps need it.
-  - **No twist bones.** A hard cuff or gauntlet seam at the wrist hides forearm roll.
+  - **Forearm pronation:** distribute it through the forearm skin using the two existing repurposed helpers. Keep the elbow hinge independent of hand roll. A cuff cannot substitute for correct joint deformation; do not transmit wrist pronation through the humerus.
 - **Design armor so it animates well.** Modelers own this, and it saves the most rigging pain.
   - Overlap plates like shingles at joints, upper over lower, so they slide under instead of through.
   - Make elbow and knee caps rounded, centered on the joint's pivot.
@@ -293,7 +425,7 @@ Model one unarmored base body and let Mixamo's auto-rigger rig it once. That ske
   - Delete body faces hidden under armor.
 - **What matters at game size.** At 20–60 px, a few pixels of clipping are invisible. Spend effort on silhouette, pose clarity, and color separation, not on perfect deformation.
 
-### Tools (Blender 5.1)
+### Tools (Blender 5.3.1)
 
 - **Rig:** the Mixamo auto-rigger.
   - Upload the unarmored base body: T-pose, one closed mesh, no props. Bulky clothing or extra parts can make it fail.
@@ -301,7 +433,7 @@ Model one unarmored base body and let Mixamo's auto-rigger rig it once. That ske
   - Clips downloaded *for that uploaded character* already fit the skeleton, so there's no retargeting.
   - Mixamo is free with an Adobe ID but no longer actively updated *(indirect)*. Download everything we need in batched sessions.
 - **Control rig for custom clips:** the **Mixamo Rig** extension. It gives IK/FK limbs on top of the Mixamo skeleton and bakes back to it (v1.2.x supports Blender 4.2 up to below 5.5).
-- **Weights:** rigid plates get their 100% weights by script. For parts that hug the undersuit, use the Data Transfer modifier (Vertex Groups, Nearest Face Interpolated) or the **Robust Weight Transfer** add-on (tested through 5.1; needs SciPy/libigl).
+- **Weights:** rigid plates get their 100% weights by script. For parts that hug the undersuit, use the Data Transfer modifier (Vertex Groups, Nearest Face Interpolated). The optional **Robust Weight Transfer** add-on requires SciPy/libigl. Compatibility with the pinned Blender build is unverified.
 - **Retargeting clips from *other* skeletons** (asset packs, mocap exports): the free **Retarget** extension (Blender 5.0+, has Mixamo presets). The paid fallback is Auto-Rig Pro's Remap.
   - Avoid Rokoko's add-on: its retargeting broke on Blender 5.0's action API.
   - Avoid Rigify for the game skeleton: its deform-bone exports are messy for a 25-bone game rig.
@@ -405,7 +537,7 @@ The Grunt tool loop, Guardian energy-weapon fire, crushed death, and anything el
 | 12 | Godot: import the `AnimationLibrary`, build unit scenes, add VFX markers | Claude (C#/scene setup, `EditorScenePostImport` script) |
 | 13 | Readability check at 1280×800, profile 100+ units on the Deck | hands-on + Claude |
 
-Pipeline scripts live in `tools/` and run headless (`blender --background --python ...`), per `docs/engineering-standards.md`.
+Use `& ./tools/blender.ps1 -Which` to verify Blender 5.3.1. Run background scripts with `-Script` and pass saved sources with `-Blend`. For interactive authoring, check the live MCP version first. See [Engineering Standards](engineering-standards.md#current-tool-direction).
 
 ### Research sources (key)
 

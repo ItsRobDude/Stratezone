@@ -17,6 +17,14 @@ internal static class WellsAtTheRidgeSmoke
 
         var hubPlacement = simulation.TryPlaceBuilding(ContentIds.Buildings.ColonyHub, runtime.Markers["player_landing_zone"]);
         Assert(hubPlacement.Success, $"Level 2 lets the player deploy the Colony Hub from mission data ({hubPlacement.MessageKey}: {hubPlacement.Message})");
+        foreach (var unit in simulation.Units.Where(unit => unit.FactionId == ContentIds.Factions.PlayerExpedition))
+        {
+            var radius = RtsSimulation.ToWorldRadius(unit.Definition.CollisionRadius);
+            Assert(hubPlacement.Building!.Footprint.DistanceTo(unit.Position) >= radius,
+                $"{unit.Definition.Id} clears the Hub at the landing marker");
+            Assert(hubPlacement.Building.ExitPoint!.Value.DistanceTo(unit.Position) >= radius * 2,
+                $"{unit.Definition.Id} leaves the Hub exit open");
+        }
         Assert(!simulation.ValidatePlacement(ContentIds.Buildings.ColonyHub, runtime.Markers["player_landing_zone"] + new SimVector2(150, 0)).IsLegal, "Level 2 rejects a second player Colony Hub");
         var afterHubPowerPlant = simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, runtime.Markers["player_landing_zone"] + new SimVector2(-260, -120));
         Assert(afterHubPowerPlant.Success, $"Level 2 allows normal building after the Colony Hub is deployed ({afterHubPowerPlant.MessageKey}: {afterHubPowerPlant.Message})");

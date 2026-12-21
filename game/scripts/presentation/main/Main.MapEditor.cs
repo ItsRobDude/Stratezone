@@ -145,7 +145,10 @@ public partial class Main
                     RefreshMapEditorPanel();
                     return true;
                 case Key.P:
-                    ToggleMapEditorPathingLayer();
+                    if (keyEvent.ShiftPressed && _mapEditorOverlay?.PathingDebugEnabled == true)
+                        _mapEditorOverlay.SwitchPathingSide();
+                    else
+                        ToggleMapEditorPathingLayer();
                     return true;
                 case Key.G:
                     ToggleMapEditorSnap();
@@ -196,10 +199,13 @@ public partial class Main
                 return true;
             }
 
+            if (inputEvent is not InputEventMouse mouse) return true;
+            // Resolve the event itself, even when several inputs arrive in one frame.
+            var position = _mapEditorOverlay.GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
             if (inputEvent is InputEventMouseMotion)
             {
                 var beforeRevision = _mapEditorOverlay.Revision;
-                _mapEditorOverlay.UpdatePointerAction(GetGlobalMousePosition());
+                _mapEditorOverlay.UpdatePointerAction(position);
                 if (_mapEditorOverlay.Revision != beforeRevision)
                 {
                     ClearMapEditorPendingDecisions();
@@ -217,12 +223,18 @@ public partial class Main
 
             if (mouseButton.ButtonIndex == MouseButton.Left)
             {
+                if (_mapEditorOverlay.PathingDebugEnabled && mouseButton.ShiftPressed && !_mapEditorOverlay.IsDragging)
+                {
+                    if (mouseButton.Pressed) _mapEditorOverlay.ProbePathing(position);
+                    return true;
+                }
+
                 if (mouseButton.Pressed)
                 {
                     var beforeRevision = _mapEditorOverlay.Revision;
-                    if (!_mapEditorOverlay.BeginPointerAction(GetGlobalMousePosition(), out var deletePreview))
+                    if (!_mapEditorOverlay.BeginPointerAction(position, out var deletePreview))
                     {
-                        _mapEditorOverlay.LogWarning("mouse_select", $"No marker or region selected at {GetGlobalMousePosition()}.");
+                        _mapEditorOverlay.LogWarning("mouse_select", $"No marker or region selected at {position}.");
                     }
 
                     if (deletePreview is not null)
@@ -241,7 +253,7 @@ public partial class Main
                 else
                 {
                     var beforeRevision = _mapEditorOverlay.Revision;
-                    _mapEditorOverlay.EndPointerAction(GetGlobalMousePosition());
+                    _mapEditorOverlay.EndPointerAction(position);
                     if (_mapEditorOverlay.Revision != beforeRevision)
                     {
                         ClearMapEditorPendingDecisions();
@@ -256,7 +268,7 @@ public partial class Main
 
             if (mouseButton.ButtonIndex == MouseButton.Right && mouseButton.Pressed)
             {
-                if (_mapEditorOverlay.SelectAt(GetGlobalMousePosition()))
+                if (_mapEditorOverlay.SelectAt(position))
                 {
                     ShowMapEditorContextMenu();
                 }
@@ -512,6 +524,7 @@ public partial class Main
 
         _fogOfWarView?.QueueRedraw();
         SyncWorldViews();
+        RefreshWorldPresentation(0);
     }
 
     private void ApplyMapEditorCursor(MapEditorToolMode mode)

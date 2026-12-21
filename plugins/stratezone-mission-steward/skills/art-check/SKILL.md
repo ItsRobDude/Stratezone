@@ -1,6 +1,6 @@
 ---
 name: art-check
-description: Verify and capture Stratezone's existing Colony Hub, Rifleman, Rover and tree studies with fresh asset receipts; use for art/export review and stale-preview checks, not for creating art or approving production quality.
+description: Verify and capture Stratezone's existing Colony Hub, Rifleman and industrial candidate, Rover, tree and field-building studies with fresh asset receipts; use for art/export review and stale-preview checks, not for creating art or approving production quality.
 ---
 
 # Stratezone Art Check
@@ -20,8 +20,10 @@ From the repository root:
 ```powershell
 python tools/art/check_art.py --asset colony_hub
 python tools/art/check_art.py --asset rifleman
+python tools/art/check_art.py --asset rifleman_industrial
 python tools/art/check_art.py --asset rover
 python tools/art/check_art.py --asset trees
+python tools/art/check_art.py --asset field_buildings
 python tools/art/check_art.py --all
 python tools/art/check_art.py --check-receipt path/to/receipt.json
 ```
@@ -41,6 +43,8 @@ for sidecar churn before rerunning. Verification itself does not import assets.
 
 ## Source And Export Provenance
 
+Use Blender 5.3.1. Verify the live version with `get_addon_status` for MCP work. Run background helpers with `& ./tools/blender.ps1 -Script <path> [-Blend <source>]` from the repository root. Use `-Which` to check the executable without running a helper.
+
 Verification is separate from changing sources or regenerating exports. The
 runner never performs those mutations. If the user requests export work, read
 the asset README and inspect the saved source before choosing its helper:
@@ -53,10 +57,18 @@ the asset README and inspect the saved source before choosing its helper:
   background process, with the `.blend` path before `--python`; never through
   the live MCP editor. A prior live save/export attempt crashed. Do not repeat
   that live export workflow or rebuild the custom body as a recovery shortcut.
+- **Rifleman industrial candidate:** the separate `art/units/rifleman_industrial/`
+  source is an unapproved visual branch of the fitted master. Its background-only
+  `refine_rifleman_candidate.py` recipe reads the original and writes only candidate
+  files. Its pose helper bakes corrected ready/aim upper bodies into a candidate
+  animation library; the original run and ready/aim lower-body tracks are checked
+  against the original library. Other studies keep the original. Never overwrite the
+  original or shared master with this candidate without a deliberate adoption step.
 - **Hub and Rover:** saved sources include entrance/height and radar revisions.
   Inspect those revision tags before using the initial builders; rebuilding
   into their source paths can discard later edits. Use the documented targeted
   edit/export helpers on a preserved source when that is the authorized task.
+- **Field buildings:** `art/buildings/field_buildings/field_buildings.blend` contains the editable lineup; its builder exports origin-centered GLBs before arranging the review scene. Rebuilding requires an empty session and overwrites these generated study outputs. Do not export the offset lineup directly as gameplay art.
 - **Trees:** the builder can reproduce the documented study variants, but
   verification of a present export does not authorize rebuilding or replacing it.
 

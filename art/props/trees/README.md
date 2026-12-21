@@ -1,6 +1,6 @@
 # Basic pine and cherry world props
 
-Original geometry authored through Blender MCP 5.2.2 LTS for Stratezone.
+Original geometry authored through Blender MCP for Stratezone. Use Blender 5.3.1.
 The requested cherry trees have **green summer foliage**, not blossoms.
 These are simple low-poly props, intended to establish shapes and scale before
 texture, wind and forest integration work.
@@ -54,9 +54,9 @@ collision, gameplay blocker, map placement or forest scatter is added here.
 45-degree orthographic camera, wheel zooms, and Home faces north. The existing
 2.23 m Rifleman appears at unchanged scale. Labels are developer-only English.
 
-From an empty Blender session, run
-`blender --background --factory-startup --python tools/art/build_tree_props.py`.
-Or load the builder with `runpy` through MCP and call `build()`. The builder
+From PowerShell at the repository root, run
+`& ./tools/blender.ps1 -Script tools/art/build_tree_props.py`.
+Or load the builder with `runpy` through MCP in an empty Blender session and call `build()`. The builder
 refuses to replace an existing source scene. Fresh builds write the source,
 metrics and runtime GLBs; preserve manual edits before rebuilding. No downloads
 or added dependencies are required.

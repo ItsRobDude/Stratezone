@@ -116,6 +116,7 @@ public sealed partial class RtsSimulation
                 }
 
                 unit.SetPath(path.Destination, path.Waypoints);
+                unit.PathRevision = _navigationGrid!.Revision;
             }
 
             if (unit.MoveTarget is { } workPoint) MoveUnitToward(unit, workPoint, deltaSeconds);
@@ -142,6 +143,7 @@ public sealed partial class RtsSimulation
             return true;
         }
 
+        unit.ActiveRepair = (bridge.Definition.ClosestPoint(unit.Position), true);
         SpendMaterialsForFaction(unit.FactionId, repaired * materialPerHealth);
         if (!bridge.IsDamaged)
         {

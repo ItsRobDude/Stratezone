@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "FieldLight"
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = false
+roughness = 0.35
+metallic = 0.15
+emission_enabled = true
+emission = Color(0.061, 0.54, 0.604, 1)
+emission_energy_multiplier = 0.7

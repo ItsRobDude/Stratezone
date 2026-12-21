@@ -1,0 +1,137 @@
+[
+  {
+    "id": "barracks",
+    "triangles": 5702,
+    "surfaces": 2,
+    "mesh_parts": 1,
+    "bounds_min": [
+      -2.0,
+      -4.099999904632568,
+      0.0
+    ],
+    "bounds_max": [
+      3.2800002098083496,
+      2.7760000228881836,
+      5.019999980926514
+    ],
+    "dimensions": [
+      5.28000020980835,
+      6.875999927520752,
+      5.019999980926514
+    ],
+    "footprint_m": [
+      4,
+      5.5
+    ],
+    "turret_pivot_z_m": null,
+    "editable_objects": 165
+  },
+  {
+    "id": "power_plant",
+    "triangles": 5965,
+    "surfaces": 2,
+    "mesh_parts": 1,
+    "bounds_min": [
+      -1.8530000448226929,
+      -1.7410300970077515,
+      0.0
+    ],
+    "bounds_max": [
+      1.8530000448226929,
+      1.625,
+      4.900000095367432
+    ],
+    "dimensions": [
+      3.7060000896453857,
+      3.3660300970077515,
+      4.900000095367432
+    ],
+    "footprint_m": [
+      3.5,
+      3.25
+    ],
+    "turret_pivot_z_m": null,
+    "editable_objects": 172
+  },
+  {
+    "id": "defense_tower",
+    "triangles": 4456,
+    "surfaces": 2,
+    "mesh_parts": 1,
+    "bounds_min": [
+      -1.25,
+      -1.25,
+      0.0
+    ],
+    "bounds_max": [
+      1.25,
+      1.25,
+      4.848499774932861
+    ],
+    "dimensions": [
+      2.5,
+      2.5,
+      4.848499774932861
+    ],
+    "footprint_m": [
+      2.5,
+      2.5
+    ],
+    "turret_pivot_z_m": null,
+    "editable_objects": 102
+  },
+  {
+    "id": "gun_tower",
+    "triangles": 5104,
+    "surfaces": 3,
+    "mesh_parts": 2,
+    "bounds_min": [
+      -1.25,
+      -1.9889999628067017,
+      0.0
+    ],
+    "bounds_max": [
+      1.25,
+      1.25,
+      5.685500144958496
+    ],
+    "dimensions": [
+      2.5,
+      3.2389999628067017,
+      5.685500144958496
+    ],
+    "footprint_m": [
+      2.5,
+      2.5
+    ],
+    "turret_pivot_z_m": 4.58,
+    "editable_objects": 117
+  },
+  {
+    "id": "rocket_tower",
+    "triangles": 5504,
+    "surfaces": 3,
+    "mesh_parts": 2,
+    "bounds_min": [
+      -1.25,
+      -1.8229999542236328,
+      0.0
+    ],
+    "bounds_max": [
+      1.25,
+      1.4146608114242554,
+      5.769999980926514
+    ],
+    "dimensions": [
+      2.5,
+      3.237660765647888,
+      5.769999980926514
+    ],
+    "footprint_m": [
+      2.5,
+      2.5
+    ],
+    "turret_pivot_z_m": 4.58,
+    "editable_objects": 126
+  }
+]

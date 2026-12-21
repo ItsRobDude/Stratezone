@@ -3,13 +3,13 @@
 Single entry point for launching Godot against the Stratezone project.
 
 .DESCRIPTION
-Resolves the Godot .NET (Mono) console executable whose version matches the
-Godot.NET.Sdk pin in game/Stratezone.csproj, and refuses anything else.
+Resolves a stable Godot .NET (Mono) console executable in the reviewed 4.7 series.
+The editor and the project's Godot.NET.Sdk can use different patch releases.
 A non-Mono Godot prints "No loader found for resource: ...cs" but still exits 0,
 so headless modes here also scan the output for engine errors and fail loudly.
 
 Resolution: $env:GODOT_EXE when set (authoritative), otherwise WinGet Mono packages,
-then godot/godot4 on PATH. The chosen build must report ".mono." and match the pin.
+then godot/godot4 on PATH. The same compatibility checks apply to every candidate.
 
 .EXAMPLE
 pwsh -NoProfile -File tools/godot.ps1 -Which
@@ -43,6 +43,8 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $GameDir = Join-Path $RepoRoot "game"
 $Csproj = Join-Path $GameDir "Stratezone.csproj"
+# Changing the SDK alone must never opt the project into an unreviewed engine series.
+$ReviewedSeries = '4.7'
 
 # Patterns that mean the engine or C# layer failed even when the exit code is 0.
 $ErrorPatterns = @(
@@ -54,27 +56,24 @@ $ErrorPatterns = @(
     "System\.[A-Za-z.]*Exception"
 )
 
-function Get-PinnedVersion {
-    $text = Get-Content -LiteralPath $Csproj -Raw
-    $match = [regex]::Match($text, "Godot\.NET\.Sdk/(\d+)\.(\d+)(?:\.(\d+))?")
-    if (-not $match.Success) {
+function Get-GodotSdkVersion {
+    [xml]$project = Get-Content -LiteralPath $Csproj -Raw
+    if ($project.Project.Sdk -notmatch '^Godot\.NET\.Sdk/([0-9]+\.[0-9]+(?:\.[0-9]+)?)$') {
         throw "Could not read the Godot.NET.Sdk version from $Csproj."
     }
-    $major = $match.Groups[1].Value
-    $minor = $match.Groups[2].Value
-    $patch = $match.Groups[3].Value
-    # Godot reports x.y.0 releases as "x.y.stable" and patch releases as "x.y.z.stable".
-    if ($patch -and $patch -ne "0") {
-        return "$major.$minor.$patch"
+    $sdk = $Matches[1]
+    if (([version]$sdk).ToString(2) -ne $ReviewedSeries) {
+        throw "Godot.NET.Sdk $sdk is outside the reviewed $ReviewedSeries.x series. A compatibility review is required before changing series."
     }
-    return "$major.$minor"
+    return $sdk
 }
 
 function Get-GodotVersion {
     param([string]$Exe)
     try {
-        $output = & $Exe --version 2>$null | Select-Object -First 1
-        return ("$output").Trim()
+        $output = @(& $Exe --version 2>$null)
+        if ($LASTEXITCODE -eq 0) { return ("$($output[0])").Trim() }
+        return ""
     }
     catch {
         return ""
@@ -84,7 +83,7 @@ function Get-GodotVersion {
 function Get-Candidates {
     $candidates = New-Object System.Collections.Generic.List[string]
     if ($env:GODOT_EXE) {
-        # An explicit override is authoritative: it must match or the run fails.
+        # An explicit override is authoritative. Never fall back to a different build.
         $candidates.Add($env:GODOT_EXE)
         return $candidates
     }
@@ -109,7 +108,9 @@ function Get-Candidates {
 }
 
 function Resolve-Godot {
-    $pinned = Get-PinnedVersion
+    $sdk = Get-GodotSdkVersion
+    # Godot reports the initial release as 4.7.stable and patches as 4.7.N.stable.
+    $supported = '^' + [regex]::Escape($ReviewedSeries) + '(?:\.[0-9]+)?\.stable\.mono(?:\.\S+)?$'
     $rejected = New-Object System.Collections.Generic.List[string]
     foreach ($candidate in (Get-Candidates)) {
         if (-not (Test-Path -LiteralPath $candidate)) {
@@ -117,23 +118,19 @@ function Resolve-Godot {
             continue
         }
         $version = Get-GodotVersion -Exe $candidate
-        $isMono = $version -match "\.mono\."
-        $matchesPin = $version.StartsWith("$pinned.stable")
-        if ($isMono -and $matchesPin) {
-            return [pscustomobject]@{ Exe = $candidate; Version = $version; Pinned = $pinned }
+        if ($version -match $supported) {
+            return [pscustomobject]@{ Exe = $candidate; Version = $version; Sdk = $sdk }
         }
-        $why = @()
-        if (-not $isMono) { $why += "not a .NET/Mono build" }
-        if (-not $matchesPin) { $why += "version is not $pinned" }
-        $rejected.Add("$candidate -> '$version' ($($why -join ', '))")
+        $rejected.Add("$candidate -> '$version' (expected stable Godot .NET $ReviewedSeries.x)")
     }
 
-    Write-Host "No Godot .NET build matching Godot.NET.Sdk $pinned was found."
+    Write-Host "No compatible stable Godot .NET $ReviewedSeries.x build was found."
     if ($rejected.Count -gt 0) {
         Write-Host "Rejected candidates:"
         $rejected | ForEach-Object { Write-Host "  - $_" }
     }
-    Write-Host "Install the matching Godot .NET build or set GODOT_EXE to its *_console.exe."
+    Write-Host "Godot 4.8 and later require a compatibility review before adoption."
+    Write-Host "Install stable Godot .NET $ReviewedSeries.x or set GODOT_EXE to its *_console.exe."
     exit 2
 }
 
@@ -229,7 +226,8 @@ $godot = Resolve-Godot
 
 if ($Which) {
     Write-Host "Godot: $($godot.Exe)"
-    Write-Host "Version: $($godot.Version) (pin: Godot.NET.Sdk $($godot.Pinned))"
+    Write-Host "Version: $($godot.Version) (pin: Godot.NET.Sdk $($godot.Sdk))"
+    Write-Host "Supported engines: stable Godot .NET $ReviewedSeries.x"
     exit 0
 }
 

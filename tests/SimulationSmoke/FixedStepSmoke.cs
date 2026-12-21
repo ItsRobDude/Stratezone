@@ -166,6 +166,7 @@ internal static class FixedStepSmoke
             "repeated or unknown cancellation does not affect other commands");
         sim.Step();
         Assert(sim.Buildings.Count == 1 && sim.Materials == 1000, "cancelled placement neither builds nor spends");
+        Assert(grunt.LastPlacement is null, "a cancelled placement never starts a build gesture");
         Assert(grunt.MoveTarget == new SimVector2(-500, 0), "cancelling a middle command preserves other orders and FIFO");
         var receipts = sim.DrainCommandReceipts();
         Assert(receipts.Count == 3 && receipts.Single(r => r.CommandId == placement).Outcome.Success == false &&
@@ -179,6 +180,9 @@ internal static class FixedStepSmoke
         Assert(sim.Buildings.Count == 2 && sim.Buildings.Single(b => b.Definition.Id == buildingId).Position == newSite &&
             sim.Materials == 1000 - context.Catalog.GetBuilding(buildingId).Cost,
             "replacement places only at the new site and charges exactly once");
+        var placed = sim.Buildings.Single(b => b.Definition.Id == buildingId);
+        Assert(grunt.LastPlacement is { } build && build.BuildingId == placed.EntityId && placed.Footprint.Contains(build.Point),
+            "the issuing Grunt faces the placed structure's footprint");
         Assert(!sim.CancelPendingCommand(replacement), "executed placement cannot be cancelled retroactively");
         receipts = sim.DrainCommandReceipts();
         Assert(receipts.Count == 2 && !receipts.Single(r => r.CommandId == cancelled).Outcome.Success &&

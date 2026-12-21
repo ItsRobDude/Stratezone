@@ -1,9 +1,8 @@
 # Colony Hub: first 3D look study
 
-Created 2026-10-03 through the live Blender MCP connection to Blender 5.2.2 LTS.
-Status: **visual proposal, entrance revision 2 / height revision 1**. This is art implementation,
-not a docs-only change. The default game still uses existing sprites; a separate
-mission comparison scene opts into the study Hub.
+Created 2026-10-03 through Blender MCP. Use Blender 5.3.1 for edits.
+Both missions now render the Hub at entrance revision 2, height revision 1
+and finish revision 1. The comparison scene keeps an F2 toggle for the sprite.
 
 The user-approved entrance enlargement gives **2.70 m clear height and 2.62 m
 clear width**, above the 0.52 m threshold. Doors, jambs, header, lights, badge,
@@ -34,8 +33,8 @@ The original v01 previews below predate the enlargement; current captures are
   engine preview, with no simulation or mission wiring.
 - `game/scenes/studies/ColonyHubMissionStudy.tscn`: actual mission comparison.
   F2 toggles the player Hub between its original sprite and the 3D model.
-  The Grunt, Guardian, Commander, Rover, and any trained troops use the existing
-  sprite renderer at its unchanged scale. No dummy figures are added.
+  The Grunt, Guardian, Commander, Rover and trained troops use the normal
+  mission unit renderer. No dummy figures are added.
 - `previews/mission_3d_hub.png` and `previews/mission_2d_hub.png`: matched camera
   captures from that comparison scene.
 
@@ -47,33 +46,32 @@ models, external textures, or generative 3D services were used.
 
 The design carries over the stepped bunker, smaller upper command deck, cyan
 window band, corner armor, front entrance and ramp, winged badge, dish, mast,
-and service panels. Small details are simplified. Matte material colors and
-beveled geometry establish an initial real-time interpretation; painted wear,
-texture baking, and a screen-space outline comparison remain future art work.
+and service panels. The finish adds shared painted trim, relief, contact shading and glass gradients.
+The fasteners now sit on the entry jambs and cheek plates. A neck connects
+the reflector to its trunnion. The ramp rises from the ground to the threshold.
 
-All study dimensions are provisional. The upper deck was reduced during visual
-review to better match the reference's silhouette. The ramp is intended as
-walkable decoration. No collision shapes or exported gameplay footprint are
-included. Do not substitute these bounds for the current circular sim footprint.
+The gameplay footprint in `game/data/buildings/buildings.json` follows the
+8.39 × 7.81 m solid base including the clipped corners. The south ramp is
+walkable and the exit sits at its toe, 5.6 m from the origin. The Godot art
+check compares the imported lower hull with the polygon in both directions
+within 0.10 m and checks the ramp toe within 0.03 m.
 
 ## Measured asset properties
 
-- 10,917 triangles, within the proposed Hub LOD0 budget of 6,000-12,000.
+- 11,945 triangles, within the proposed Hub LOD0 budget of 6,000-12,000.
 - One exported mesh, four material surfaces; shadows/depth passes are additional.
-- 271 editable mesh objects in the source.
-- Bounds including ramp and antenna: approximately 8.39 x 9.49 x 8.74 m in
+- 296 editable mesh objects in the source.
+- Bounds including ramp and antenna: approximately 8.39 x 9.48 x 8.80 m in
   Blender XYZ dimensions. The building body is approximately 7.78 m deep;
   the entrance ramp increases the overall depth.
-- Ground plane is Z=0; the foundation begins at Z=0.06 m.
+- Foundation and ramp both reach Z=0.
 - Main roof top: Z=6.44 m; highest antenna: Z=8.80 m.
 - Front is Blender -Y, converted to Godot +Z; Godot +Y is up.
-- GLB is self-contained and has vertex colors, normals, and no external textures.
+- GLB stores vertex colors, normals and UVs. The Godot materials reference the shared color and normal sheets.
 - Source `.blend` and runtime `.glb` match the existing Git LFS patterns.
 
-This first pass uses vertex colors and four explicit material groups. It has
-not adopted the planned shared trim sheet, UVs, texture team mask, or per-instance
-team shader. The red preview uses temporary Godot material overrides; it is not
-a second mesh or a mission faction implementation.
+The red preview uses Godot material overrides on the same mesh. Live faction
+color is still a separate mission integration task.
 
 ## Export and engine materials
 
@@ -93,19 +91,9 @@ flag](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing
 
 ## Actual mission scale comparison
 
-`game/scripts/presentation/studies/ColonyHubMissionStudy.cs` extends the normal
-mission presentation only in the opt-in scene. A transparent 3D viewport renders
-the model from a frontal 45-degree camera into the existing player's Hub view.
-The model's ground origin is anchored to the building's simulation position.
-One meter maps to `RtsSimulation.ContentUnitScale` (24 world pixels), with no
-change to the unit sprites, authored starts, game rules, or main scene.
-
-The normal sprite's picking, footprint, fog visibility, and selection remain
-owned by the existing building view. This is a mixed-renderer scale comparison,
-not completed 3D integration: picking and collisions still use the old bounds,
-units retain the old drawing order, and the model casts no shadow on the 2D map.
-It should not be used to approve physical doorway clearance or occlusion.
-The model appears larger than the current Hub sprite at this provisional scale.
+The F2 comparison uses the same viewport, projection, shadows and model as
+`Main`. One metre maps to 24 world pixels before the 45° tilt. F2 swaps the
+player Hub only. The simulation footprint stays fixed across views.
 
 Launch from the repo root:
 
@@ -120,19 +108,9 @@ F2 is exclusive to this study; the normal game's F8 UI-reset hotkey is retained.
 
 ## Reproduce
 
-From the repo root, using Blender's Python runtime:
-
-```python
-import runpy
-study = runpy.run_path("tools/art/build_colony_hub_study.py", run_name="hub_study")
-study["build"]()
-study["render"]()
-```
-
-Use an empty Blender session when rebuilding; the script deliberately refuses
-to replace an existing `SZ_ColonyHub_Study` scene. The same script supports
-Blender's `--background --python` entry point. Rebuilding writes the study
-source, metrics, and GLB paths shown above. It does not rebuild engine materials.
+Use the [shared building finish workflow](../../../docs/3d-art-direction.md#building-finish-and-scale-review)
+to re-export from the saved Blender files. Preserve manual edits first.
+The initial Hub builder alone predates the finish and can overwrite it.
 
 Import or open the engine preview from PowerShell:
 
@@ -149,12 +127,9 @@ default cube, stage, camera, and lights. Godot imported the GLB and rendered
 front/rear, medium/far framing, and cyan/red variants at 1280 x 800 using the
 desktop RTX 5090 and Forward+ renderer. All final captures were visually checked.
 
-The candidate zoom distances are visual samples, not approved gameplay zoom
-limits. The mission comparison was checked for rendering, unchanged unit sizes,
-and the original/model toggle. No full mission playthrough, Steam Deck profiling, collision integration,
-damage/construction states, or dish animation was performed. Those checks depend
-on later integration and art approval. Current material and shape simplification
-needs user review before treating this as the visual quality target.
+Use `tools/verify_mission_buildings.gd` for in-mission projection, picking,
+placement, faction and reload checks. Steam Deck profiling and full mission
+playthroughs remain separate. The dish and doors are static.
 
 Full local validation **passed**: content validation (37 records), C# build
 (zero warnings/errors), simulation smoke, both missions' content drift checks,

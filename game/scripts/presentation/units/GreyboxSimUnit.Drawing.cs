@@ -10,9 +10,9 @@ public partial class GreyboxSimUnit
             return;
         }
 
-        if (_directionalSprite is not null)
+        if (ModelActive || _directionalSprite is not null)
         {
-            // Real unit art is drawn by the child Sprite2D; keep overlays and debug cues in this node.
+            // Keep the overlays here regardless of which renderer owns the silhouette.
         }
         else if (ShouldUseLowDetailToken())
         {
@@ -45,18 +45,25 @@ public partial class GreyboxSimUnit
 
         if (ShouldDrawAttackFlashes())
         {
-            DrawOutgoingAttackFlash();
-            DrawIncomingAttackFlash();
+            if (!ModelActive || !HasOutgoingTracer) DrawOutgoingAttackFlash();
+            if (!ModelActive || !HasIncomingTracer) DrawIncomingAttackFlash();
         }
 
-        if (_selected)
+        if (_selected && !ModelActive) DrawOrders(this);
+    }
+
+    private void DrawOrders(CanvasItem canvas)
+    {
+        if (!_selected || _state == null || _state.IsDestroyed) return;
+        if (ModelActive)
         {
-            DrawArc(Vector2.Zero, SelectionRadius + 7.0f, 0, Mathf.Tau, 64, new Color(1.0f, 0.95f, 0.25f), 4.0f);
+            canvas.DrawArc(Vector2.Zero, SelectionRadius + 7, 0, Mathf.Tau, 64, new Color(0, 0, 0, 0.52f), 4, true);
         }
+        canvas.DrawArc(Vector2.Zero, SelectionRadius + 7, 0, Mathf.Tau, 64, new Color(1.0f, 0.95f, 0.25f), ModelActive ? 2 : 4, true);
 
         if (ShouldDrawPathDebug() && _state.MoveTarget is not null)
         {
-            DrawPathDebug();
+            DrawPathDebug(canvas);
         }
     }
 
@@ -88,6 +95,9 @@ public partial class GreyboxSimUnit
     {
         return _selected || _cameraZoom >= AttackFlashZoomThreshold;
     }
+
+    internal bool HasOutgoingTracer { get; set; }
+    internal bool HasIncomingTracer { get; set; }
 
     private void DrawIncomingAttackFlash()
     {
@@ -121,7 +131,13 @@ public partial class GreyboxSimUnit
         var target = ToLocal(new Vector2(_state.LastAttackTargetPosition.Value.X, _state.LastAttackTargetPosition.Value.Y));
         var direction = target.Length() > 0.001f ? target.Normalized() : new Vector2(1, 0);
         var muzzle = direction * 30.0f;
-        var flashEnd = direction * 52.0f;
+        if (ModelActive)
+        {
+            // The camera foreshortens the ground component of the muzzle offset.
+            var reach = _vehicle ? (_state.Definition.Id == ContentIds.Units.Tank ? 108 : 99) : 18;
+            muzzle = direction * reach + Vector2.Up * (_vehicle ? 34 : 21) * _billboard;
+        }
+        var flashEnd = muzzle + direction * 22;
         var side = new Vector2(-direction.Y, direction.X) * 5.0f;
         var color = _state.FactionId == ContentIds.Factions.PrivateMilitary
             ? new Color(1.0f, 0.42f, 0.32f, alpha)
@@ -358,7 +374,7 @@ public partial class GreyboxSimUnit
         DrawSetTransform(Vector2.Zero, 0.0f, Vector2.One);
     }
 
-    private void DrawPathDebug()
+    private void DrawPathDebug(CanvasItem canvas)
     {
         if (_state is null)
         {
@@ -375,14 +391,14 @@ public partial class GreyboxSimUnit
         {
             var waypoint = _state.PathWaypoints[index];
             var localWaypoint = ToLocal(new Vector2(waypoint.X, waypoint.Y));
-            DrawLine(previous, localWaypoint, color, 1.5f);
-            DrawCircle(localWaypoint, 3.0f, color);
+            canvas.DrawLine(previous, localWaypoint, color, 1.5f);
+            canvas.DrawCircle(localWaypoint, 3.0f, color);
             previous = localWaypoint;
         }
 
         if (drawn == 0 && _state.MoveTarget is not null)
         {
-            DrawLine(previous, ToLocal(new Vector2(_state.MoveTarget.Value.X, _state.MoveTarget.Value.Y)), color, 1.5f);
+            canvas.DrawLine(previous, ToLocal(new Vector2(_state.MoveTarget.Value.X, _state.MoveTarget.Value.Y)), color, 1.5f);
         }
     }
 

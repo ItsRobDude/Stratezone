@@ -58,6 +58,8 @@ public partial class MapEditorOverlay : Node2D
         RtsSimulation? simulation)
     {
         _simulation = simulation;
+        _pathingCatalog = catalog;
+        ResetPathingPreview();
         _isDragging = false;
         try
         {
@@ -113,6 +115,7 @@ public partial class MapEditorOverlay : Node2D
         SetProcess(enabled);
         if (!enabled)
         {
+            SetPathingDebugEnabled(false);
             _isDragging = false;
             _isCreatingShape = false;
             _activeResizeHandle = MapEditorResizeHandle.None;
@@ -148,6 +151,7 @@ public partial class MapEditorOverlay : Node2D
     public void SetPathingDebugEnabled(bool enabled)
     {
         PathingDebugEnabled = enabled;
+        ResetPathingPreview();
         QueueRedraw();
     }
 

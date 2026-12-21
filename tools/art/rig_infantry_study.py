@@ -1,6 +1,6 @@
 """Mixamo round-trip, rigid gear weights, and shared animation export helpers.
 
-Uses Blender 5.2's ufbx importer consistently for both body and clips. No
+Uses Blender's ufbx importer consistently for both body and clips. No
 runtime constraints or bone-parented armor objects are exported.
 """
 from pathlib import Path

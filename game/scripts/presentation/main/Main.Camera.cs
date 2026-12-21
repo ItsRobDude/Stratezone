@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class Main
@@ -81,8 +82,7 @@ public partial class Main
             return;
         }
 
-        var speed = 520.0f / _camera.Zoom.X;
-        _camera.Position += direction.Normalized() * speed * (float)delta;
+        _camera.Position += direction.Normalized() * (520.0f * (float)delta) / _camera.Zoom;
     }
 
     private void AdjustZoom(float delta)
@@ -93,13 +93,16 @@ public partial class Main
         }
 
         var zoomValue = Mathf.Clamp(_camera.Zoom.X + delta, 0.55f, 1.8f);
-        _camera.Zoom = new Vector2(zoomValue, zoomValue);
+        _camera.Zoom = MapZoom(zoomValue);
         ApplyPresentationZoom();
     }
+
+    private Vector2 MapZoom(float zoom) => (_mapEditorEnabled ? Vector2.One : MissionUnitLayer.MapScale) * zoom;
 
     private void ApplyPresentationZoom()
     {
         var cameraZoom = CurrentCameraZoom();
+        if (_camera != null) _camera.Zoom = MapZoom(cameraZoom);
         foreach (var buildingView in _buildingViews.Values)
         {
             buildingView.SetCameraZoom(cameraZoom);

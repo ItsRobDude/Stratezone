@@ -18,9 +18,9 @@ public partial class Main
             AddVectorEdit("Size", region.Size, vector => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionSize(vector)), "Rectangle size.");
         }
 
-        AddFlagEdit("Blocks Move", region.BlocksMovement, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(value, region.BlocksBuilding, region.AllowsBuilding)));
-        AddFlagEdit("Blocks Build", region.BlocksBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, value, region.AllowsBuilding)));
-        AddFlagEdit("Allows Build", region.AllowsBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, region.BlocksBuilding, value)));
+        AddFlagEdit("Blocks movement", region.BlocksMovement, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(value, region.BlocksBuilding, region.AllowsBuilding)));
+        AddFlagEdit("Blocks construction", region.BlocksBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, value, region.AllowsBuilding)));
+        AddFlagEdit("Buildable clearing", region.AllowsBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, region.BlocksBuilding, value)));
         AddInspectorLineEdit("Tags", string.Join(", ", region.Tags), text => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedTags(ParseTags(text))), "Comma-separated region tags.");
     }
 
@@ -104,7 +104,7 @@ public partial class Main
     {
         var checkBox = new CheckBox
         {
-            Text = string.Empty,
+            Text = label,
             ButtonPressed = value,
             TooltipText = label,
             MouseFilter = Control.MouseFilterEnum.Stop
@@ -116,6 +116,6 @@ public partial class Main
                 commit(enabled);
             }
         };
-        AddInspectorRow(label, checkBox);
+        _mapEditorInspectorList?.AddChild(checkBox);
     }
 }

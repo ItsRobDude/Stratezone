@@ -18,20 +18,128 @@ internal static class HubSpawnSmoke
         ValidateMapEdge(context);
         ValidateEnemyGuardUsesDoor(context);
         ValidateMissionExits(context);
+        ValidateCrowdedExits(context);
+        ValidateSimultaneousOrders(context);
+        ValidateRepeatedDepartures(context);
+    }
+
+    private static void ValidateRepeatedDepartures(SmokeTestContext context)
+    {
+        foreach (var id in new[] { ContentIds.Units.Grunt, ContentIds.Units.Rover })
+        {
+            var sim = ProductionFixture(context.Catalog, Player, id);
+            var radius = RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(id).SpawnRadius);
+            for (var index = 0; index < 12; index++)
+            {
+                Queue(sim, Player, id).RemainingSeconds = 0;
+                sim.Step();
+                Assert(sim.Units.Count == index + 1, "a growing formation leaves the door usable");
+                var unit = sim.Units.Last();
+                AssertClear(sim, unit);
+                Assert(sim.Units.All(other => unit == other || unit.Position.DistanceTo(other.Position) >= 2 * radius - 0.01f),
+                    "the next unit has full deployment space");
+                TickFor(sim, 2.95f);
+            }
+
+            void CheckParked()
+            {
+                foreach (var a in sim.Units)
+                {
+                    Assert(a.MoveTarget == null, "the group settles without endless steering");
+                    AssertClear(sim, a);
+                    foreach (var b in sim.Units.Where(u => u.EntityId < a.EntityId))
+                        Assert(a.Position.DistanceTo(b.Position) >= 2 * radius - 0.01f,
+                            "parked units leave room for the full vehicle length");
+                }
+            }
+            CheckParked();
+            foreach (var unit in sim.Units) sim.CommandUnitMove(unit.EntityId, new(600, 350));
+            TickFor(sim, 25);
+            CheckParked();
+            Assert(sim.Units.All(unit => unit.Position.X > 300), "the whole group crosses to its shared destination");
+        }
+    }
+
+    private static void ValidateSimultaneousOrders(SmokeTestContext context)
+    {
+        var sim = ProductionFixture(context.Catalog, Player, ContentIds.Units.Rover);
+        sim.AddStartingBuilding(ContentIds.Buildings.Barracks, new(325, -200));
+        var rover = Queue(sim, Player, ContentIds.Units.Rover);
+        var infantry = Queue(sim, Player, ContentIds.Units.Grunt);
+        Assert(rover.ProducerBuildingEntityId != infantry.ProducerBuildingEntityId, "two different Barracks finish together");
+        rover.RemainingSeconds = infantry.RemainingSeconds = 0;
+        for (var i = 0; i < 60; i++)
+        {
+            sim.Step();
+            Assert(sim.Units.Count == 2, "both paid units appear");
+            foreach (var unit in sim.Units) AssertClear(sim, unit);
+            var a = sim.Units[0];
+            var b = sim.Units[1];
+            Assert(a.Position.DistanceTo(b.Position) >= RtsSimulation.UnitRadius(a) + RtsSimulation.UnitRadius(b),
+                "simultaneous departures clear one another on every step");
+        }
+        Assert(sim.Units.All(u => u.MoveTarget == null), "simultaneous departures settle");
+        Assert(sim.Events.Count(e => e.MessageKey == "sim.event.training_complete") == 2, "one completion per paid order");
+
+        var tight = ProductionFixture(context.Catalog, Player, ContentIds.Units.Rover);
+        AddPocket(tight, 280);
+        Queue(tight, Player, ContentIds.Units.Rover).RemainingSeconds = 0;
+        tight.Step();
+        Assert(tight.Units.Count == 0 && tight.ProductionOrders.Count == 1,
+            "a 92 px pocket fits travel width but cannot accept the entire new hull");
+    }
+
+    private static void ValidateCrowdedExits(SmokeTestContext context)
+    {
+        foreach (var side in new[] { Player, Enemy })
+        foreach (var id in new[] { ContentIds.Units.Grunt, ContentIds.Units.Rover })
+        {
+            var sim = ProductionFixture(context.Catalog, side, id);
+            var door = sim.Buildings[0].ExitPoint!.Value;
+            var parked = sim.AddUnit(ContentIds.Units.Rifleman, side, door);
+            var orders = new[] { Queue(sim, side, id), Queue(sim, side, id) };
+            for (var i = 0; i < orders.Length; i++)
+            {
+                orders[i].RemainingSeconds = 0;
+                sim.Step();
+                Assert(sim.Units.Count == i + 2, "a crowded door has a legal fallback");
+                TickFor(sim, 2);
+                var next = sim.Units.Last();
+                AssertClear(sim, next);
+                Assert(sim.Units.Where(u => u != next).All(u => u.Position.DistanceTo(next.Position) >=
+                    RtsSimulation.ToWorldRadius(u.Definition.SpawnRadius + next.Definition.SpawnRadius) - 0.001f),
+                    "a new departure leaves room for units and vehicle hulls");
+            }
+            Assert(parked.Position == door, "departures do not displace the guard");
+        }
+
+        var blocked = ProductionFixture(context.Catalog, Player, ContentIds.Units.Rover);
+        AddPocket(blocked);
+        var guard = blocked.AddUnit(ContentIds.Units.Grunt, Player, blocked.Buildings[0].ExitPoint!.Value);
+        Queue(blocked, Player, ContentIds.Units.Rover).RemainingSeconds = 0;
+        TickFor(blocked, 1);
+        Assert(blocked.Units.Count == 1 && blocked.ProductionOrders.Count == 1, "a full pocket holds its paid vehicle");
+        var revision = blocked.GetNavigationGrid().Revision;
+        guard.ApplyDamage(9999, "explosive");
+        TickFor(blocked, 0.4f);
+        Assert(blocked.ProductionOrders.Count == 0 && blocked.GetNavigationGrid().Revision == revision,
+            "a departed guard releases the queue without a terrain change");
+        AssertClear(blocked, blocked.Units.Last());
     }
 
     private static void ValidateProductionUsesDoor(SmokeTestContext context)
     {
         // Tanks are authored-only today. Give a trainable fixture their radius
         // without unlocking tank production in either mission.
-        var tankRadiusCatalog = ContentCatalog.LoadFromGameData(new SpawnDataReader(context.GameRoot,
-            gruntRadius: context.Catalog.GetUnit(ContentIds.Units.Tank).CollisionRadius));
+        ContentCatalog TankFixture(string id) => ContentCatalog.LoadFromGameData(new SpawnDataReader(context.GameRoot,
+            vehicle: context.Catalog.GetUnit(id)));
         foreach (var faction in new[] { Player, Enemy })
         foreach (var (catalog, unitId) in new[]
         {
             (context.Catalog, ContentIds.Units.Grunt),
             (context.Catalog, ContentIds.Units.Rover),
-            (tankRadiusCatalog, ContentIds.Units.Grunt)
+            (TankFixture(ContentIds.Units.MediumTank), ContentIds.Units.Grunt),
+            (TankFixture(ContentIds.Units.Tank), ContentIds.Units.Grunt)
         })
         {
             var simulation = ProductionFixture(catalog, faction, unitId);
@@ -44,6 +152,8 @@ internal static class HubSpawnSmoke
             Assert(unit.Position.DistanceTo(hub.ExitPoint!.Value) < RtsSimulation.ToWorldRadius(unit.Definition.CollisionRadius),
                 "production starts at the authored door for both factions and all current radius classes");
             AssertClear(simulation, unit);
+            Assert(hub.Footprint.DistanceTo(unit.Position) >= RtsSimulation.ToWorldRadius(unit.Definition.SpawnRadius),
+                "the new unit clears the south wall including the Rover's rear hull");
             TickFor(simulation, 2);
             Assert(unit.Position.Y > hub.ExitPoint.Value.Y + 20 && unit.MoveTarget is null, "both factions step clear of the door");
 
@@ -60,10 +170,10 @@ internal static class HubSpawnSmoke
 
     private static void ValidateAuthoredOffset(SmokeTestContext context)
     {
-        var catalog = ContentCatalog.LoadFromGameData(new SpawnDataReader(context.GameRoot, exit: new(4.75f, 0)));
+        var catalog = ContentCatalog.LoadFromGameData(new SpawnDataReader(context.GameRoot, exit: new(-6f, 0)));
         var simulation = ProductionFixture(catalog, Player, ContentIds.Units.Grunt, hubPosition: new(-400, 100));
         var hub = simulation.Buildings.Single(building => building.Definition.Id == ContentIds.Buildings.ColonyHub);
-        Assert(hub.ExitPoint == new SimVector2(-286, 100), "the loader scales the authored offset and translates it by the building position");
+        Assert(hub.ExitPoint == new SimVector2(-544, 100), "the loader scales the authored offset and translates it by the building position");
         Queue(simulation, Player, ContentIds.Units.Grunt).RemainingSeconds = 0;
         simulation.Step();
         Assert(simulation.Units.Single().Position.DistanceTo(hub.ExitPoint!.Value) < 14.4f,
@@ -76,7 +186,7 @@ internal static class HubSpawnSmoke
         {
             var simulation = ProductionFixture(context.Catalog, Player, unitId);
             var hub = simulation.Buildings.Single(building => building.Definition.Id == ContentIds.Buildings.ColonyHub);
-            Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(0, 117)).Success, "a legal placement can cover the player door");
+            Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(0, 140)).Success, "a legal placement can cover the player door");
             Queue(simulation, Player, unitId).RemainingSeconds = 0;
             simulation.Step();
             var unit = simulation.Units.Single();
@@ -101,14 +211,14 @@ internal static class HubSpawnSmoke
             "production stays in the sealed pocket instead of spawning outside its walls");
         simulation.CommandUnitMove(unit.EntityId, new(0, 400));
         TickFor(simulation, 3);
-        Assert(unit.Position.Y < 162 && MathF.Abs(unit.Position.X) < 78, "a move order cannot free a trapped spawn");
+        Assert(unit.Position.Y < 226 && MathF.Abs(unit.Position.X) < 78, "a move order cannot free a trapped spawn");
     }
 
     private static void ValidateNoSafeSpawnWaits(SmokeTestContext context)
     {
         var simulation = ProductionFixture(context.Catalog, Player, ContentIds.Units.Rover);
         AddPocket(simulation);
-        var blocker = simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(0, 117));
+        var blocker = simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(0, 140));
         Assert(blocker.Success, "the filled pocket uses a legally placed blocker");
         var first = Queue(simulation, Player, ContentIds.Units.Rover);
         var second = Queue(simulation, Player, ContentIds.Units.Rover);
@@ -142,7 +252,8 @@ internal static class HubSpawnSmoke
         Queue(simulation, Player, ContentIds.Units.Grunt).RemainingSeconds = 0;
         simulation.Step();
         var unit = simulation.Units.Single();
-        Assert(simulation.PlayableBounds.Contains(unit.Position), "map-edge production finds an inward free cell");
+        Assert(simulation.PlayableBounds.Contains(unit.Position, -RtsSimulation.UnitRadius(unit)),
+            "map-edge production fits the entire unit inside playable space");
         AssertClear(simulation, unit);
     }
 
@@ -151,7 +262,7 @@ internal static class HubSpawnSmoke
         var markers = EnemyAiMarkers.FirstLanding with { HubPosition = new(0, 0), RallyPosition = new(-350, 0) };
         var simulation = new RtsSimulation(context.Catalog, 4000, [], enemyStartingMaterials: 4000, enemyAiMarkers: markers);
         var hub = simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, markers.HubPosition, Enemy);
-        var candidate = new SimVector2(0, 117);
+        var candidate = new SimVector2(0, 140);
         var grid = simulation.GetNavigationGrid();
         var overlay = grid.WithExtraFootprint(BuildingFootprint.Place(context.Catalog.GetBuilding(ContentIds.Buildings.PowerPlant).Footprint, candidate));
         Assert(PathfindingSystem.CanReach(overlay, hub.Position, markers.RallyPosition, 14.4f, Enemy),
@@ -169,6 +280,20 @@ internal static class HubSpawnSmoke
         {
             var runtime = MissionRuntimeFactory.Create(context.Catalog, missionId);
             var simulation = runtime.Simulation;
+            foreach (var unit in simulation.Units) AssertClear(simulation, unit);
+            foreach (var origin in simulation.Buildings.Where(b => b.Definition.Id == ContentIds.Buildings.ColonyHub))
+            {
+                Assert(origin.Footprint.Contains(origin.Position + new SimVector2(99, 0)), "Hub side armor blocks movement");
+                Assert(!origin.Footprint.Contains(origin.Position + new SimVector2(99, 93)), "clipped Hub corners leave ground open");
+                Assert(!origin.Footprint.Contains(origin.Position + new SimVector2(0, 100)), "the ramp is walkable");
+                Assert(origin.Footprint.DistanceTo(origin.ExitPoint!.Value) >=
+                    RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(ContentIds.Units.MediumTank).CollisionRadius),
+                    "the largest occupant clears the door");
+                foreach (var neighbor in simulation.Buildings.Where(b => b != origin))
+                    Assert(origin.Footprint.DistanceTo(neighbor.Footprint) >= RtsSimulation.ToWorldRadius(
+                        MathF.Max(origin.Definition.PlacementBuffer, neighbor.Definition.PlacementBuffer)),
+                        $"{missionId} keeps {neighbor.Definition.Id} clear of the Hub");
+            }
             var hub = simulation.Buildings.Single(building => building.FactionId == Enemy && building.Definition.Id == ContentIds.Buildings.ColonyHub);
             var grid = simulation.GetNavigationGrid();
             Assert(grid.IsPassableAt(hub.ExitPoint!.Value, 14.4f, Enemy), "authored enemy bases leave their production door open");
@@ -196,12 +321,12 @@ internal static class HubSpawnSmoke
         return result.Order!;
     }
 
-    private static void AddPocket(RtsSimulation simulation)
+    private static void AddPocket(RtsSimulation simulation, int backWall = 320)
     {
         foreach (var x in new[] { -120f, 120f })
-        foreach (var y in new[] { 84f, 168f, 252f })
+        foreach (var y in new[] { 140f, 224f })
             Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(x, y)).Success, "pocket walls use legal six-pixel packing");
-        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(0, 234));
+        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(0, backWall));
     }
 
     private static void AssertClear(RtsSimulation simulation, UnitState unit)
@@ -212,7 +337,7 @@ internal static class HubSpawnSmoke
         Assert(simulation.GetNavigationGrid().IsPassableAt(unit.Position, radius, unit.FactionId), "the spawned unit is on passable ground");
     }
 
-    private sealed class SpawnDataReader(string gameRoot, SimVector2? exit = null, float? gruntRadius = null) : IGameDataReader
+    private sealed class SpawnDataReader(string gameRoot, SimVector2? exit = null, UnitDefinition? vehicle = null) : IGameDataReader
     {
         private readonly FileSystemGameDataReader _source = new(gameRoot);
         public bool FileExists(string path) => _source.FileExists(path);
@@ -221,13 +346,17 @@ internal static class HubSpawnSmoke
         {
             var text = _source.ReadAllText(path);
             var changeDoor = path == "data/buildings/buildings.json" && exit is not null;
-            var changeRadius = path == "data/units/units.json" && gruntRadius is not null;
+            var changeRadius = path == "data/units/units.json" && vehicle is not null;
             if (!changeDoor && !changeRadius) return text;
             var root = JsonNode.Parse(text)!;
             var id = changeDoor ? ContentIds.Buildings.ColonyHub : ContentIds.Units.Grunt;
             var record = root["records"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == id)!;
             if (changeDoor) record["exit_point"] = new JsonObject { ["x"] = exit!.Value.X, ["y"] = exit.Value.Y };
-            else record["collision_radius"] = gruntRadius!.Value;
+            else
+            {
+                record["collision_radius"] = vehicle!.CollisionRadius;
+                record["spawn_radius"] = vehicle.SpawnRadius;
+            }
             return root.ToJsonString();
         }
     }

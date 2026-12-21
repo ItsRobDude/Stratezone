@@ -165,7 +165,8 @@
       },
       "movement_speed": 1.6,
       "sight_range": 11,
-      "collision_radius": 1.1,
+      "collision_radius": 1.3,
+      "spawn_radius": 2.42,
       "train_requirements": {
         "allowed_by_building_id": "building_barracks",
         "required_addon_building_id": "building_vehicle_bay",
@@ -242,7 +243,8 @@
       },
       "movement_speed": 0.85,
       "sight_range": 8,
-      "collision_radius": 1.5,
+      "collision_radius": 1.51,
+      "spawn_radius": 2.48,
       "train_requirements": {
         "allowed_by_building_id": null,
         "spawn_building_id": null
@@ -281,7 +283,8 @@
       },
       "movement_speed": 0.75,
       "sight_range": 8,
-      "collision_radius": 1.5,
+      "collision_radius": 1.8,
+      "spawn_radius": 2.56,
       "train_requirements": {
         "allowed_by_building_id": null,
         "spawn_building_id": null

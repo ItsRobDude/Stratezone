@@ -112,8 +112,9 @@ Required fields:
 - `damage_resistances`
 - `movement_speed`
 - `sight_range`
-- `collision_radius`: content units, greater than 0 and at most 2.5 (the navigation grid tracks clearance up to 64 px). Pathing treats a cell as passable when its clearance is at least this radius, so a gap admits infantry (0.6) but stops a Rover (1.1) or tank (1.5). Movement segments also sweep the full radius against building outlines. It is a first-pass tunable.
+- `collision_radius`: content units, greater than 0 and at most 2.5 (the navigation grid tracks clearance up to 64 px). Pathing treats a cell as passable when its clearance is at least this radius, so a gap admits infantry (0.6) but stops a Rover (1.30), Medium Tank (1.51) or Heavy Tank (1.80). Movement segments also sweep the full radius against building outlines. It is a first-pass tunable.
 - `train_requirements`
+- `spawn_radius` optionally increases clearance at deployment to cover half the vehicle hull length, excluding the barrel. Defaults to `collision_radius`. Maximum 2.6 m within the 64 px clearance field.
 - `spawn_rule`
 - `attack_damage`
 - `attack_range`
@@ -311,11 +312,11 @@ Validation (`tools/validate_content.py`):
 - `placement_buffer` is positive and the same for every building
 - the retired `footprint_radius` field is rejected
 
-Until 3D models exist, outlines are hand-authored to match the current sprite art. They are first-pass and tunable. Ramps, aprons, and dirt pads are walkable decoration, not footprint. Once models exist, the Blender export script writes outlines from each model's ground outline, and a validator flags drift.
+Author footprints from the model's solid ground outline, using sprite estimates for buildings awaiting a model. Keep ramps, aprons and dirt pads walkable. The Hub uses a convex 12-point outline spanning 8.39 × 7.81 m, including low corner armor. The building art checks compare content to imported foundations. Blender export does not yet write gameplay data.
 
 A placed building is legal when every existing footprint is at least the larger of the two buildings' `placement_buffer` away. Two buildings at that minimum gap form a wall.
 
-- **`exit_point`:** required when `provides_spawn_location` is true; omitted or null otherwise. It is a finite numeric `{ "x": ..., "y": ... }` offset in content units from the building origin (+Y = south), outside every footprint part including its boundary. The Colony Hub uses `{ "x": 0, "y": 4.75 }`, with enough clearance for the current tanks as well as infantry. Both factions use this same fixed orientation.
+- **`exit_point`** is required when `provides_spawn_location` is true and omitted or null otherwise. It is a finite numeric `{ "x": ..., "y": ... }` offset in content units from the building origin (+Y = south), outside every footprint part including its boundary. For both factions the Colony Hub uses `{ "x": 0, "y": 5.6 }` at the ramp toe. Vehicle centers start farther along the exit direction when they need extra clearance for the rear of the hull.
 - Production uses the authored point when it fits the unit's `collision_radius`, or the nearest safe navigation cell within 32 square navigation rings (256 px along either grid axis) with a legal escape segment from the exit. A fully blocked exit holds the completed order until navigation obstacles change. Spawned units take a short step away from the Hub along a valid path; a sealed pocket remains a trap.
 
 Tunable placeholder example:
@@ -459,6 +460,26 @@ Planned first-pass map logic fields:
 - `chokepoint_markers`: authored spots intended for Defense Tower wall play, attack lanes, or route proof
 - `visual_lanes`: roads, dirt paths, or open corridors that guide the player visually before any movement-speed bonus exists
 
+### Terrain clearance and dressing
+
+Author collision before scattering art. Use the same map for both factions. Region flags own movement and foundation placement separately. Names and tags guide the artist. They never override the flags.
+
+| Authoring choice | Movement | Foundations | Visual treatment |
+| --- | --- | --- | --- |
+| Meadow or `visual_lane` | Open | Normal placement rules | Short grass, tire tracks, flush stones and low brush |
+| `rough_ground` | Open | Blocked | Disturbed or soggy soil, low reeds, no solid props |
+| `blocked_terrain` | Blocked | Blocked | Dense stands of trees, outcrops, boulders or an individual solid trunk |
+| `water` | Blocked except at intact crossings | Blocked | Water and banks with a visible bridge deck where passable |
+| `resource_basin` | Open until occupied | Normal well reservation rules | Shallow ore seam, low rim and loose stone |
+
+The table describes editor presets. In build-restricted scenarios the existing clearing requirement still applies. Give trunks and solid rock a matching blocked core, using several circles or rectangles to outline a grove. Place tall foliage inside that core and keep overhanging crowns away from traffic. Leave gaps as actual open ground. Roads grant no movement bonus. Scattered cosmetic grass, pebbles and shadows never change a route. An exhausted, unoccupied well leaves no extra blocker.
+
+Use **F5 → P** to inspect the edited mission's starting layout. Check the four unit sizes in the actual clearance grid and use Shift-click twice to test an exact route. Shift-P switches sides for energy walls. A unit fitting at one point does not guarantee a connected route. Test both directions and leave extra room for formation traffic on main lanes. Use short gaps between solid obstacles for infantry shortcuts. Check each gap after moving it because rasterization depends on grid alignment. No hidden vehicle bans or individual leaf collisions.
+
+The preview samples the Rifleman, Rover, Medium Tank and Heavy Tank radii from content. The bands describe clearance for the unit center at the 8 px cell centers. A route that would stop at a substitute destination counts as disconnected. The preview includes starting structures, power links and bridge overrides. It excludes construction and destruction later in the match.
+
+**Art clearance.** At 24 px per metre, the Rover's pathing diameter is 2.60 m and the tanks use 3.02 and 3.60 m. The [rendered widths](../art/units/vehicles_rts/README.md) are 2.60, 3.02 and 3.598 m. Start with about 0.5 m of low shoulder inside each blocked edge next to traffic. Fill that margin with gravel or brush. Set the hard faces of rocks and trunks farther back at turns, where the full hull swings wider. This is a dressing guideline. Check approaches in motion at the gameplay camera. For an example, two straight openings of 44 px and 76 px in the test layout admit infantry and a Rover respectively. Rotation, alignment and neighboring obstacles matter.
+
 First-pass `map_objects` bridge shape:
 
 ```json
@@ -489,9 +510,9 @@ First-pass map ID:
 
 Prototype rules:
 
-- First Landing starts as a small greybox map.
+- First Landing retains its original map ID and uses an authored meadow with circular forest and rock cores. Both flags must block movement and construction for the `forest` or `rocks` tag to replace a circle with 3D scenery.
 - The map should include a player start, enemy edge-of-fog reveal, central choke, contested well, and enemy pylon weak point.
-- Terrain and art values are placeholders until the first playable map exists.
+- The F5 map shows the exact blocker shapes. An open resource seam stays walkable. An installed Extractor blocks its own footprint.
 - Milestone 3 should make terrain regions real enough to support Level 2 route proof, with the F5 in-game map editor/tuner used as an internal Stratezone-shaped authoring aid for mission markers, terrain regions, and map objects. It may create, move, resize, delete, inspect, validate, export snippets, and guarded-save owned marker/region/object arrays, but content JSON remains the canonical reviewable data store.
 - Milestone 4 should prove at least one blocked terrain feature, one readable base/expansion pocket, one resource basin, and one Defense Tower wall chokepoint. Base missions should not use buildable pockets as a hidden whitelist unless explicitly specified.
 

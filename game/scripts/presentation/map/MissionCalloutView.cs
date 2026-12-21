@@ -1,6 +1,7 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 
-public readonly record struct MissionCalloutSnapshot(Vector2 Position, string Text);
+public readonly record struct MissionCalloutSnapshot(Vector2 Position, string Text, float? SouthEdge);
 
 public partial class MissionCalloutView : Node2D
 {
@@ -34,7 +35,10 @@ public partial class MissionCalloutView : Node2D
             }
 
             var textSize = CalloutFont.GetStringSize(callout.Text, HorizontalAlignment.Left, -1, fontSize);
-            var origin = callout.Position + new Vector2(12.0f, -18.0f);
+            DrawSetTransform(callout.Position, 0, MissionUnitLayer.BillboardScale);
+            var origin = callout.SouthEdge is float edge
+                ? new Vector2(-textSize.X / 2, (edge + 12) * MissionUnitLayer.MapScale.Y + fontSize + 6)
+                : new Vector2(12.0f, -18.0f);
             var rect = new Rect2(origin + new Vector2(-6.0f, -fontSize - 4.0f), textSize + new Vector2(12.0f, 8.0f));
             DrawRect(rect, UiPalette.PanelBg with { A = 0.78f });
             DrawRect(rect, UiPalette.PanelOutline, false, 1.0f / Mathf.Max(0.6f, _cameraZoom));

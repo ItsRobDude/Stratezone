@@ -1,6 +1,6 @@
 ---
 name: art-check
-description: Verify and capture Stratezone's existing Colony Hub, Rifleman, Rover and tree studies with fresh asset receipts; use for art/export review and stale-preview checks, not for creating art or approving production quality.
+description: Verify and capture Stratezone's existing Colony Hub, Rifleman and industrial candidate, Rover, tree and field-building studies with fresh asset receipts; use for art/export review and stale-preview checks, not for creating art or approving production quality.
 ---
 
 # Stratezone Art Check (Codex entry point)

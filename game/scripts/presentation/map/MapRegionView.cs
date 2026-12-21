@@ -4,6 +4,15 @@ using Stratezone.Simulation.Content;
 
 public partial class MapRegionView : Node2D
 {
+    private bool _showModels;
+    public void ShowTerrainModels(bool enabled)
+    {
+        if (_showModels == enabled) return;
+        _showModels = enabled;
+        ZIndex = enabled ? -8 : -10;
+        QueueRedraw();
+    }
+
     private IReadOnlyList<MapRegionDefinition> _regions = [];
     private IReadOnlyList<BridgeState> _bridges = [];
 
@@ -31,6 +40,7 @@ public partial class MapRegionView : Node2D
     {
         foreach (var region in _regions)
         {
+            if (_showModels && Stratezone.Presentation.World3D.MeadowScatter.IsCore(region)) continue;
             DrawRegion(region);
         }
 
@@ -87,7 +97,8 @@ public partial class MapRegionView : Node2D
 
     private static Color GetFill(MapRegionDefinition region)
     {
-        if (region.BlocksMovement || region.BlocksBuilding)
+        if (!region.BlocksMovement && region.BlocksBuilding) return new Color("8967bb54");
+        if (region.BlocksMovement)
         {
             return new Color(0.17f, 0.19f, 0.20f, 0.72f);
         }
@@ -96,14 +107,15 @@ public partial class MapRegionView : Node2D
         {
             "resource_basin" => new Color(0.70f, 0.56f, 0.16f, 0.22f),
             "buildable_clearing" => new Color(0.20f, 0.45f, 0.28f, 0.18f),
-            "chokepoint_marker" => new Color(0.20f, 0.70f, 0.95f, 0.10f),
+            "chokepoint_marker" or "visual_lane" => new Color(0.20f, 0.70f, 0.95f, 0.10f),
             _ => new Color(0.45f, 0.45f, 0.45f, 0.12f)
         };
     }
 
     private static Color GetOutline(MapRegionDefinition region)
     {
-        if (region.BlocksMovement || region.BlocksBuilding)
+        if (!region.BlocksMovement && region.BlocksBuilding) return new Color("b496dcab");
+        if (region.BlocksMovement)
         {
             return new Color(0.42f, 0.46f, 0.48f, 0.90f);
         }
@@ -112,7 +124,7 @@ public partial class MapRegionView : Node2D
         {
             "resource_basin" => new Color(0.95f, 0.76f, 0.22f, 0.82f),
             "buildable_clearing" => new Color(0.42f, 0.78f, 0.42f, 0.65f),
-            "chokepoint_marker" => new Color(0.38f, 0.86f, 1.0f, 0.70f),
+            "chokepoint_marker" or "visual_lane" => new Color(0.38f, 0.86f, 1.0f, 0.70f),
             _ => new Color(0.60f, 0.60f, 0.60f, 0.60f)
         };
     }

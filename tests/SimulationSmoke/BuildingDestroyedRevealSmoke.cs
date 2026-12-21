@@ -8,6 +8,8 @@ internal static class BuildingDestroyedRevealSmoke
         ValidateBarracksReveal(context);
         ValidatePowerPlantReveal(context);
         ValidateHubOccupantReveal(context);
+        ValidateTightSite(context);
+        ValidateDelayedOccupant(context);
         ValidateNoRevealBuilding(context);
         ValidateMaterialTrade(context);
     }
@@ -67,6 +69,50 @@ internal static class BuildingDestroyedRevealSmoke
         occupant.ApplyDamage(9999, "explosive");
         TickFor(simulation, 0.1f);
         Assert(simulation.MissionState.Status == MissionStatus.Won, "mission can complete after the hostile Hub occupant dies");
+    }
+
+    private static void ValidateDelayedOccupant(SmokeTestContext context)
+    {
+        // A little arena leaves room for a single tank. A friendly Rover
+        // passing across the wreck temporarily occupies every legal spot.
+        var map = context.WellsAtTheRidgeMap with
+        {
+            PlayableBounds = new(-110, 110, -105, 105), TerrainRegions = [], MapObjects = []
+        };
+        var sim = new RtsSimulation(context.Catalog, 0, [], map: map);
+        var hub = sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(0, 0), ContentIds.Factions.PrivateMilitary);
+        hub.ApplyDamage(9999, "explosive");
+        var rover = sim.AddUnit(ContentIds.Units.Rover, ContentIds.Factions.PlayerExpedition, new(0, 0));
+        sim.Step();
+        Assert(sim.Units.Count == 1 && sim.MissionState.Status == MissionStatus.Active, "a blocked release does not win the mission");
+        rover.ApplyDamage(9999, "explosive");
+        TickFor(sim, 0.5f);
+        var tank = sim.Units.Single(u => u.IsColonyHubOccupant);
+        Assert(!tank.IsDestroyed && sim.MissionState.Status == MissionStatus.Active, "the occupant releases once the site clears");
+        tank.ApplyDamage(9999, "explosive");
+        sim.Step();
+        Assert(sim.MissionState.Status == MissionStatus.Won, "defeating the delayed occupant allows victory");
+    }
+
+    private static void ValidateTightSite(SmokeTestContext context)
+    {
+        var sim = new RtsSimulation(context.Catalog, 1000, []);
+        var hub = sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(0, 0));
+        var pylon = sim.AddStartingBuilding(ContentIds.Buildings.Pylon, new(125, 45));
+        hub.ApplyDamage(9999, "explosive");
+        sim.Step();
+        var tank = sim.Units.Single();
+        Assert(tank.IsColonyHubOccupant && pylon.Footprint.DistanceTo(tank.Position) >=
+            RtsSimulation.ToWorldRadius(tank.Definition.SpawnRadius), "a released tank cannot clip the adjacent Pylon");
+
+        var barracks = sim.AddStartingBuilding(ContentIds.Buildings.Barracks, new(-300, 0));
+        sim.AddUnit(ContentIds.Units.Rifleman, hub.FactionId, barracks.Position);
+        barracks.ApplyDamage(9999, "explosive");
+        sim.Step();
+        var cadets = sim.Units.Where(u => u.Definition.Id == ContentIds.Units.Cadet).ToArray();
+        Assert(cadets.Length == 3 && cadets.All(u => sim.Units.Where(v => u != v).All(v =>
+            u.Position.DistanceTo(v.Position) >= RtsSimulation.UnitRadius(u) + RtsSimulation.UnitRadius(v))),
+            "Cadets avoid a crowded demolition site and each other");
     }
 
     private static void ValidateNoRevealBuilding(SmokeTestContext context)

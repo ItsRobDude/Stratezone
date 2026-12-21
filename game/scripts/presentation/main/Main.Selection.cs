@@ -83,7 +83,7 @@ public partial class Main
             if (unit.State.FactionId != ContentIds.Factions.PlayerExpedition ||
                 unit.State.IsDestroyed ||
                 !unit.Visible ||
-                !box.HasPoint(unit.GlobalPosition))
+                !(box.HasPoint(unit.GlobalPosition) || box.HasPoint(unit.PickCenter)))
             {
                 continue;
             }
@@ -237,7 +237,7 @@ public partial class Main
                 continue;
             }
 
-            var distance = unit.GlobalPosition.DistanceTo(worldPosition);
+            var distance = unit.PickDistance(worldPosition);
             if (distance <= unit.SelectionRadius && distance < nearestDistance)
             {
                 nearest = unit;
@@ -275,8 +275,8 @@ public partial class Main
         return _simUnitViews.Values
             .Where(view => view.Visible && view.State.FactionId == ContentIds.Factions.PrivateMilitary && !view.State.IsDestroyed)
             .Where(view => _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, view.State.Position))
-            .Where(view => view.GlobalPosition.DistanceTo(worldPosition) <= view.SelectionRadius)
-            .OrderBy(view => view.GlobalPosition.DistanceTo(worldPosition))
+            .Where(view => view.PickDistance(worldPosition) <= view.SelectionRadius)
+            .OrderBy(view => view.PickDistance(worldPosition))
             .Select(view => view.State)
             .FirstOrDefault();
     }

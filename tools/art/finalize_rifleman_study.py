@@ -1,7 +1,7 @@
-"""Verify and re-export the saved, editable Rifleman study in Blender 5.2.
+"""Verify and re-export the saved, editable Rifleman study in the pinned Blender build.
 
-Pass art/units/rifleman/rifleman_study.blend to Blender --background before
---python. This is a saved-source export, not a new Mixamo upload. The final
+Use tools/blender.ps1 with -Blend art/units/rifleman/rifleman_study.blend
+and -Script tools/art/finalize_rifleman_study.py. The final
 shared-master extraction removes unrelated scenes in this disposable process.
 """
 from pathlib import Path
@@ -20,7 +20,7 @@ import rig_infantry_study as R
 
 def finalize():
     if not bpy.app.background:
-        raise RuntimeError('Run this finalizer in a separate Blender --background process')
+        raise RuntimeError('Run this finalizer in a separate background process via tools/blender.ps1')
     scene = bpy.data.scenes[C.SCENE]
     bpy.context.window.scene = scene
     rig = bpy.data.objects[R.RIG]

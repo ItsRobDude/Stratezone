@@ -1,8 +1,9 @@
 """Author the first Colony Hub look study in Blender, without replacing other scenes.
 
 Run through Blender MCP with runpy.run_path, then call build() in the returned
-namespace. Also runs headlessly with Blender --background --python this_file.
-The editable study and its GLB are deliberately outside the live mission wiring.
+namespace. For a background rebuild in a disposable copy, use
+tools/blender.ps1 -Script tools/art/build_colony_hub_study.py.
+Use polish_buildings.py for the saved mission finish.
 """
 from pathlib import Path
 import json
@@ -373,7 +374,6 @@ def stage():
     scene=bpy.context.scene
     ground=box("Study_ground",(0,0,-.085),(200,200,.1),"ground",bevel=0,collection="Study_Stage")
     world=bpy.data.worlds.new("SZ_Hub_Daylight")
-    world.use_nodes=True
     bg=next(n for n in world.node_tree.nodes if n.type=="BACKGROUND")
     bg.inputs[0].default_value=(.32,.40,.50,1)
     bg.inputs[1].default_value=.6
@@ -564,11 +564,14 @@ def export_glb():
     bpy.context.view_layer.update()
     dg=bpy.context.evaluated_depsgraph_get()
     vertices,faces,colors,indices,smoothing,normals=[],[],[],[],[],[]
+    trim_uv = []
     mats=[bpy.data.materials["SZ_Hub_"+k] for k in ("Paint","Frame","Team","Glass")]
     for obj in bpy.data.collections["Hub_Editable"].objects:
         evaluated=obj.evaluated_get(dg)
         data=evaluated.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
         offset=len(vertices)
+        if "Trim" in data.uv_layers:
+            trim_uv.extend(tuple(loop.uv) for loop in data.uv_layers["Trim"].data)
         vertices.extend(tuple(obj.matrix_world@v.co) for v in data.vertices)
         attr=data.color_attributes["Tint"]
         colors.extend(tuple(c.color) for c in attr.data)
@@ -588,6 +591,9 @@ def export_glb():
         p.material_index=idx
         p.use_smooth=smooth
     data.normals_split_custom_set(normals)
+    if trim_uv:
+        from building_trim import finish_export
+        finish_export(data, trim_uv)
     obj=bpy.data.objects.new("ColonyHub_Study",data)
     bpy.context.scene.collection.objects.link(obj)
     obj["study_only"]=True

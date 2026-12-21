@@ -42,10 +42,10 @@ Check locked design rules for every mission against data and docs:
 python .\plugins\stratezone-mission-steward\scripts\check_content_drift.py
 ```
 
-Launch Godot only through the repo launcher. It resolves the Godot .NET build matching the `Godot.NET.Sdk` pin in `game/Stratezone.csproj` and fails on engine/C# errors even when Godot exits 0:
+Launch Godot only through the repo launcher. It accepts any stable Godot .NET 4.7.x release and checks engine and C# errors even when Godot exits 0. The project pins the C# SDK separately. Godot 4.8 and later require a compatibility review under “Godot compatibility” in `docs/engineering-standards.md`.
 
 ```powershell
-pwsh -NoProfile -File tools/godot.ps1 -Which    # show resolved build and pin
+pwsh -NoProfile -File tools/godot.ps1 -Which    # show engine build and C# SDK pin
 pwsh -NoProfile -File tools/godot.ps1 -Smoke    # headless main-scene run, error scan
 pwsh -NoProfile -File tools/godot.ps1 -Import   # headless editor import pass, error scan
 pwsh -NoProfile -File tools/godot.ps1           # launch the game windowed
@@ -63,7 +63,7 @@ capture, use `-Check -Script res://../tools/verify_fixed_step_presentation.gd -U
 Use `-UserArgsJson` for script arguments: the launcher appends Godot's user-argument
 delimiter after parsing the JSON string array. Do not add rendering to headless assertions.
 
-For fresh Hub, Rifleman, Rover or tree-study engine captures and asset receipts,
+For fresh Hub, Rifleman, Rover, tree or field-building study engine captures and asset receipts,
 read `plugins/stratezone-mission-steward/skills/art-check/SKILL.md`.
 
 ## Workflow

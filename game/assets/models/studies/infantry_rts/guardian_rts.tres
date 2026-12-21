@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/models/studies/infantry_rts/infantry_rts.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/studies/infantry_rts/guardian_rts_guardian_surface.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/surface_atlas = ExtResource("2")
+shader_parameter/enemy_fabric_gain = Vector3(1.53, 0.121, 0.099)

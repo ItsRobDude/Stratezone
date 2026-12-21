@@ -326,6 +326,11 @@ def validate_unit_and_building_combat_fields(records: dict[str, dict[str, Any]])
                     f"{record['_source_path']}: {record_id}.collision_radius must be a number in (0, {MAX_COLLISION_RADIUS}]"
                 )
 
+            elif "spawn_radius" in record:
+                spawn = record["spawn_radius"]
+                if not _is_number(spawn) or not radius <= spawn <= 2.6:
+                    errors.append(f"{record['_source_path']}: {record_id}.spawn_radius must be between collision_radius and 2.6")
+
         if record_id.startswith("building_"):
             missing = sorted(field for field in building_fields if field not in record)
             for field in missing:

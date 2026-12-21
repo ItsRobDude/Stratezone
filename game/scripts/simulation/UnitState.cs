@@ -37,13 +37,19 @@ public sealed class UnitState
     public bool IsEnemyRoaming { get; internal set; }
     public bool IsEnemyRetreating { get; internal set; }
     public bool IsColonyHubOccupant { get; internal set; }
+    public int? LastIncomingAttackerId { get; private set; }
     public SimVector2? LastIncomingAttackOrigin { get; private set; }
     public SimVector2? LastAttackTargetPosition { get; private set; }
+    // Presentation observes accepted placements and paid repair ticks, never pending orders.
+    public (int BuildingId, SimVector2 Point)? LastPlacement { get; internal set; }
+    public (SimVector2 Point, bool IsBridge)? ActiveRepair { get; internal set; }
     public float HitFlashSeconds { get; private set; }
     public float AttackFlashSeconds { get; private set; }
     public bool IsDestroyed => Health <= 0.0f;
     internal float HealthRatio => Definition.Health <= 0 ? 0.0f : Health / Definition.Health;
 
+    internal bool ReservingStop { get; set; }
+    internal int PathRevision { get; set; }
     internal SimVector2? CurrentWaypoint => CurrentWaypointIndex < _pathWaypoints.Count
         ? _pathWaypoints[CurrentWaypointIndex]
         : null;
@@ -59,6 +65,7 @@ public sealed class UnitState
 
     internal void SetPath(SimVector2 requested, SimVector2 destination, IReadOnlyList<SimVector2> waypoints)
     {
+        ReservingStop = false;
         RequestedMoveTarget = requested;
         MoveTarget = destination;
         _pathWaypoints.Clear();
@@ -70,6 +77,7 @@ public sealed class UnitState
 
     internal void SetPathBlocked(SimVector2 destination, string reason)
     {
+        ReservingStop = false;
         RequestedMoveTarget = destination;
         MoveTarget = destination;
         _pathWaypoints.Clear();
@@ -80,6 +88,7 @@ public sealed class UnitState
 
     internal void ClearPath()
     {
+        ReservingStop = false;
         RequestedMoveTarget = null;
         MoveTarget = null;
         _pathWaypoints.Clear();
@@ -95,6 +104,7 @@ public sealed class UnitState
         TargetBridgeId = null;
         RepairTargetBuildingEntityId = null;
         RepairTargetBridgeId = null;
+        ActiveRepair = null;
         TargetFormationOffset = default;
 
         if (!clearAttackPresentation)
@@ -128,8 +138,9 @@ public sealed class UnitState
         Health = MathF.Max(0.0f, Health - finalDamage);
     }
 
-    internal void RegisterIncomingAttack(SimVector2 origin)
+    internal void RegisterIncomingAttack(int attackerId, SimVector2 origin)
     {
+        LastIncomingAttackerId = attackerId;
         LastIncomingAttackOrigin = origin;
         HitFlashSeconds = 0.28f;
     }
@@ -142,6 +153,7 @@ public sealed class UnitState
 
     internal void TickPresentation(float deltaSeconds)
     {
+        ActiveRepair = null;
         HitFlashSeconds = MathF.Max(0.0f, HitFlashSeconds - deltaSeconds);
         AttackFlashSeconds = MathF.Max(0.0f, AttackFlashSeconds - deltaSeconds);
     }

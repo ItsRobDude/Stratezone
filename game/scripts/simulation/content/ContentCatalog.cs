@@ -129,7 +129,8 @@ public sealed class ContentCatalog
                 record.GetProperty("can_run_over_infantry").GetBoolean(),
                 GetOptionalFloat(record, "run_over_damage"),
                 GetOptionalString(record, "run_over_damage_type") ?? "crush",
-                LoadStringArray(record, "tags")
+                LoadStringArray(record, "tags"),
+                record.TryGetProperty("spawn_radius", out var radius) ? radius.GetSingle() : record.GetProperty("collision_radius").GetSingle()
             );
 
             units.Add(unit.Id, unit);

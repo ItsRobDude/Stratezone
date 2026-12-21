@@ -7,8 +7,8 @@ public sealed partial class RtsSimulation
     internal bool TryPlaceEnemyBuilding(string buildingId, SimVector2 position)
     {
         var factionId = ContentIds.Factions.PrivateMilitary;
-        if (!ValidatePlacementForFaction(factionId, buildingId, position, EnemyMaterials).IsLegal ||
-            WouldWallOffEnemyHub(buildingId, position))
+        if (!ValidatePlacementForFaction(factionId, buildingId, position, EnemyMaterials, out var center).IsLegal ||
+            WouldWallOffEnemyHub(buildingId, center))
         {
             return false;
         }

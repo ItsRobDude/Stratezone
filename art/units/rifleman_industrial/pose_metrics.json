@@ -1,0 +1,30 @@
+{
+  "rifle_ready_idle_loop": {
+    "frames": 232,
+    "max_grip_transform_error_m": 2.4578447942743725e-07,
+    "maximum_baked_support_palm_error_m": 0.0014373195193498258,
+    "maximum_lower_body_matrix_error": 0.0,
+    "maximum_arm_length_error_m": 3.8645986513707875e-06,
+    "first_shoulder_height_m": [
+      1.7300052642822266,
+      1.7302812337875366
+    ],
+    "maximum_elbow_span_m": 0.5755772590637207,
+    "lower_body_tracks_unchanged": true
+  },
+  "rifle_aim_idle_loop": {
+    "frames": 94,
+    "max_grip_transform_error_m": 2.385349660155493e-07,
+    "maximum_baked_support_palm_error_m": 1.1411069513553999e-06,
+    "maximum_lower_body_matrix_error": 0.0,
+    "maximum_arm_length_error_m": 2.9455536371125746e-07,
+    "first_shoulder_height_m": [
+      1.6936990022659302,
+      1.6940134763717651
+    ],
+    "maximum_elbow_span_m": 0.4657279849052429,
+    "lower_body_tracks_unchanged": true
+  },
+  "original_animation_sha256": "8e096995caacac15fbbba1dd166c43a3faa521a1974b4546fa96bccb7ae86813",
+  "run_unchanged": true
+}

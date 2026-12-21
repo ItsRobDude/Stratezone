@@ -1,8 +1,39 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class Main
 {
+    private MissionUnitLayer? _unitLayer;
+    private MissionMeadow? _meadow;
+
+    private void SetupTerrain()
+    {
+        if (_meadow != null)
+        {
+            _meadow.GetParent().RemoveChild(_meadow);
+            _meadow.QueueFree();
+            _meadow = null;
+        }
+        if (_activeMissionId != ContentIds.Missions.FirstLanding || _simulation?.ResourceWells.Count != 2 ||
+            _simulation.Map == null || _worldRoot == null) return;
+        _meadow = new MissionMeadow { Name = "FirstLandingTerrain" };
+        _worldRoot.AddChild(_meadow);
+        if (!_meadow.Build(_simulation, _markersById))
+        {
+            // Source-only checkouts can run the game with the map's 2D regions.
+            _worldRoot.RemoveChild(_meadow);
+            _meadow.QueueFree();
+            _meadow = null;
+        }
+    }
+
+    private void SetupUnitLayer()
+    {
+        _unitLayer = new MissionUnitLayer { Name = "MissionUnits" };
+        _worldRoot!.AddChild(_unitLayer);
+    }
+
     private void SetupPlacementGhost()
     {
         if (_worldRoot is null)
@@ -75,7 +106,9 @@ public partial class Main
         _fogOfWarView = new FogOfWarView
         {
             Name = "FogOfWarView",
-            ZIndex = 20
+            // Hide unexplored ground, wells and links. The depth pass above this
+            // contains only known actors, whose roofs can project over a fog cell.
+            ZIndex = 0
         };
         _worldRoot.AddChild(_fogOfWarView);
     }
@@ -97,6 +130,7 @@ public partial class Main
 
     private void ClearWorldViews()
     {
+        _unitLayer?.Clear();
         foreach (var view in _buildingViews.Values)
         {
             view.GetParent()?.RemoveChild(view);
@@ -127,6 +161,7 @@ public partial class Main
             return;
         }
 
+        _meadow?.UpdateGround(_simulation);
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
         var liveBuildingIds = new HashSet<int>();
@@ -162,7 +197,9 @@ public partial class Main
                     ZIndex = -1
                 };
                 _worldRoot.AddChild(view);
-                view.Initialize(building, _localization);
+                var well = building.ResourceWellId == null ? null :
+                    _simulation.ResourceWells.FirstOrDefault(item => item.Definition.Id == building.ResourceWellId);
+                view.Initialize(building, _localization, well);
                 _buildingViews.Add(building.EntityId, view);
             }
             else
@@ -218,7 +255,7 @@ public partial class Main
                     ZIndex = 2
                 };
                 _worldRoot.AddChild(view);
-                view.Initialize(unit, _localization);
+                view.Initialize(unit, _localization, _unitLayer?.Supports(unit.Definition.Id) == true);
                 _simUnitViews.Add(unit.EntityId, view);
             }
             else
@@ -250,6 +287,7 @@ public partial class Main
         {
             _buildingViews[buildingId].QueueFree();
             _buildingViews.Remove(buildingId);
+            _unitLayer?.ForgetBuilding(buildingId);
             if (_selectedBuildingEntityId == buildingId)
             {
                 _selectedBuildingEntityId = null;
@@ -258,6 +296,7 @@ public partial class Main
 
         foreach (var unitId in _simUnitViews.Keys.Where(id => !liveUnitIds.Contains(id)).ToArray())
         {
+            _unitLayer?.Forget(unitId);
             _simUnitViews[unitId].QueueFree();
             _simUnitViews.Remove(unitId);
             _selectedUnitEntityIds.Remove(unitId);
@@ -290,7 +329,17 @@ public partial class Main
             var text = L(callout.TextKey);
             if (!string.IsNullOrWhiteSpace(text))
             {
-                _calloutBuffer.Add(new MissionCalloutSnapshot(new Vector2(marker.Position.X, marker.Position.Y), text));
+                // Keep well and power-line callouts clear of their hardware at every zoom.
+                var position = new Vector2(marker.Position.X, marker.Position.Y);
+                float? southEdge = null;
+                foreach (var building in _simulation.Buildings)
+                {
+                    if (building.Position != marker.Position || building.IsDestroyed ||
+                        !_buildingViews.TryGetValue(building.EntityId, out var view) || !view.Visible) continue;
+                    southEdge = RtsSimulation.ToWorldRadius(building.Definition.Footprint.SouthExtent);
+                    break;
+                }
+                _calloutBuffer.Add(new MissionCalloutSnapshot(position, text, southEdge));
             }
         }
 

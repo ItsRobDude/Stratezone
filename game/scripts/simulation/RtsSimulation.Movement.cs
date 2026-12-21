@@ -69,7 +69,8 @@ public sealed partial class RtsSimulation
 
     private void MoveUnitToward(UnitState unit, SimVector2 target, float deltaSeconds)
     {
-        if (NeedsNewPath(unit, target))
+        if (unit.MoveTarget == target && unit.RequestedMoveTarget is { } requested) target = requested;
+        if ((_navigationGrid != null && unit.PathRevision != _navigationGrid.Revision) || NeedsNewPath(unit, target))
         {
             SetUnitPathTo(unit, target);
         }
@@ -94,19 +95,26 @@ public sealed partial class RtsSimulation
             if (remainingDistance <= 0) break;
             var traveled = MathF.Min(remainingDistance, distance);
             var start = unit.Position;
-            unit.Position = traveled >= distance ? waypoint : start + direction.Normalized() * traveled;
+            var step = traveled >= distance ? waypoint : start + direction.Normalized() * traveled;
+            unit.Position = SteerPastAllies(unit, waypoint, step, traveled);
+            if (unit.Position == start) break;
             CombatResolver.TryCrushInfantry(unit, start, unit.Position, _units, _crushContactsThisStep);
             remainingDistance -= traveled;
-            if (traveled >= distance) unit.AdvanceWaypoint();
+            if (unit.Position == waypoint) unit.AdvanceWaypoint();
             else break;
         }
-        if (unit.CurrentWaypoint is null) unit.ClearPath();
+        if (unit.CurrentWaypoint is null)
+        {
+            unit.ClearPath();
+            SpreadArrival(unit);
+        }
     }
 
     private void SetUnitPathTo(UnitState unit, SimVector2 target)
     {
         DebugPathRequestCount++;
         var path = FindUnitPath(unit, target);
+        unit.PathRevision = _navigationGrid!.Revision;
 
         if (path.Success)
         {

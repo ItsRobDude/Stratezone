@@ -12,17 +12,27 @@ public partial class MapEditorOverlay
             return;
         }
 
-        DrawPathingDebugLayer();
+        _legendTransform = GetViewportTransform();
+        if (PathingDebugEnabled) DrawPathingDebugLayer();
         DrawRegions();
-        DrawMapObjects();
-        DrawLivePowerAndWalls();
-        DrawMarkerWallLinks();
+        if (!PathingDebugEnabled)
+        {
+            DrawMapObjects();
+            DrawLivePowerAndWalls();
+            DrawMarkerWallLinks();
+        }
+        else DrawPathingObjects();
         DrawMarkers();
+        if (PathingDebugEnabled) DrawRoutes();
         DrawSelectionHandles();
         DrawCreationPreview();
         DrawPointerDimensionHint();
-        DrawLegend();
-        DrawHoverInfoCard();
+        if (PathingDebugEnabled) DrawPathingLegend();
+        else
+        {
+            DrawLegend();
+            DrawHoverInfoCard();
+        }
     }
 
     private void CompleteShapeCreation(Vector2 endWorld)
@@ -313,22 +323,6 @@ public partial class MapEditorOverlay
         return tags.Count > 2 ? $"{text} ..." : text;
     }
 
-    private void DrawPathingDebugLayer()
-    {
-        if (!PathingDebugEnabled || _simulation is null)
-        {
-            return;
-        }
-
-        var cells = _simulation.SampleBlockedPathingCells(sampleSize: 32.0f);
-        foreach (var cell in cells)
-        {
-            var size = new Vector2(cell.Size, cell.Size);
-            var rect = new Rect2(ToGodot(cell.Center) - (size * 0.5f), size);
-            DrawRect(rect, new Color(0.03f, 0.03f, 0.04f, 0.22f));
-        }
-    }
-
     private void DrawRegions()
     {
         foreach (var region in _session.Regions)
@@ -336,7 +330,8 @@ public partial class MapEditorOverlay
             var selected = _session.SelectionKind == MapEditorSelectionKind.Region &&
                 string.Equals(_session.SelectedId, region.Id, StringComparison.Ordinal);
             var hovered = IsHovered(MapEditorSelectionKind.Region, region.Id);
-            var fill = RegionFill(region);
+            var fill = PathingDebugEnabled && (region.BlocksMovement || !region.BlocksBuilding)
+                ? Colors.Transparent : RegionFill(region);
             var outline = selected
                 ? new Color(1.0f, 0.94f, 0.35f, 0.95f)
                 : RegionOutline(region);
@@ -501,7 +496,12 @@ public partial class MapEditorOverlay
             var hovered = IsHovered(MapEditorSelectionKind.Marker, marker.Id);
             var color = MarkerColor(marker);
             var position = ToGodot(marker.Position);
-            DrawMarkerRanges(marker);
+            if (PathingDebugEnabled && !selected && !hovered)
+            {
+                DrawCircle(position, 4.0f, color);
+                continue;
+            }
+            if (!PathingDebugEnabled) DrawMarkerRanges(marker);
             DrawCircle(position, selected ? MarkerDrawRadius + 4.0f : MarkerDrawRadius, color);
             DrawArc(position, selected ? MarkerDrawRadius + 7.0f : MarkerDrawRadius + 3.0f, 0, Mathf.Tau, 32, new Color(1.0f, 1.0f, 1.0f, selected ? 0.95f : 0.55f), selected ? 3.0f : 1.4f);
             if (hovered)
@@ -585,20 +585,22 @@ public partial class MapEditorOverlay
 
     private void DrawLegend()
     {
-        var origin = GetViewportTransform().AffineInverse() * new Vector2(18, 18);
+        DrawSetTransformMatrix(_legendTransform.AffineInverse());
+        var origin = new Vector2(LegendLeft + 8, 31);
         var lines = new[]
         {
             $"F5 editor | tool: {_toolMode} | snap: {(_snapEnabled ? "10" : "off")}",
-            "Gray: blocked terrain",
-            "Green: buildable hint",
-            "Gold: resource basin/well",
-            "Blue: chokepoint/lane",
-            "Tan/red: bridge intact/broken",
-            PathingDebugEnabled ? "P: pathing blocked layer ON" : "P: pathing blocked layer off"
+            "Gray   Blocks movement",
+            "Green   Buildable hint",
+            "Gold   Resource basin or well",
+            "Blue   Choke or lane",
+            "Tan or red   Intact or broken bridge",
+            "Violet   Walkable, no foundations",
+            "P   Unit clearance and routes"
         };
 
         var lineHeight = 16.0f;
-        var width = 240.0f;
+        var width = 294.0f;
         var height = (lines.Length * lineHeight) + 14.0f;
         DrawRect(new Rect2(origin - new Vector2(8, 16), new Vector2(width, height)), new Color(0.02f, 0.025f, 0.03f, 0.68f));
         for (var index = 0; index < lines.Length; index++)
@@ -612,11 +614,13 @@ public partial class MapEditorOverlay
                 12,
                 new Color(0.90f, 0.96f, 1.0f, 0.90f));
         }
+        DrawSetTransformMatrix(Transform2D.Identity);
     }
 
     private static Color RegionFill(MapEditorRegion region)
     {
-        if (region.BlocksMovement || region.BlocksBuilding)
+        if (!region.BlocksMovement && region.BlocksBuilding) return new Color("ad82ef62");
+        if (region.BlocksMovement)
         {
             return new Color(0.19f, 0.21f, 0.23f, 0.42f);
         }
@@ -625,14 +629,15 @@ public partial class MapEditorOverlay
         {
             "resource_basin" => new Color(0.82f, 0.64f, 0.20f, 0.16f),
             "buildable_clearing" => new Color(0.20f, 0.62f, 0.34f, 0.13f),
-            "chokepoint_marker" => new Color(0.22f, 0.72f, 1.0f, 0.11f),
+            "chokepoint_marker" or "visual_lane" => new Color(0.22f, 0.72f, 1.0f, 0.11f),
             _ => new Color(0.50f, 0.54f, 0.58f, 0.10f)
         };
     }
 
     private static Color RegionOutline(MapEditorRegion region)
     {
-        if (region.BlocksMovement || region.BlocksBuilding)
+        if (!region.BlocksMovement && region.BlocksBuilding) return new Color("c2a3fc");
+        if (region.BlocksMovement)
         {
             return new Color(0.72f, 0.76f, 0.80f, 0.70f);
         }
@@ -641,7 +646,7 @@ public partial class MapEditorOverlay
         {
             "resource_basin" => new Color(1.0f, 0.76f, 0.22f, 0.78f),
             "buildable_clearing" => new Color(0.46f, 0.96f, 0.54f, 0.62f),
-            "chokepoint_marker" => new Color(0.38f, 0.86f, 1.0f, 0.68f),
+            "chokepoint_marker" or "visual_lane" => new Color(0.38f, 0.86f, 1.0f, 0.68f),
             _ => new Color(0.68f, 0.72f, 0.76f, 0.58f)
         };
     }

@@ -5,6 +5,18 @@ extends SceneTree
 const CaptureCheck = preload("res://../tools/art/capture_check.gd")
 var output = CaptureCheck.new()
 
+func scene_path():
+    return "res://scenes/studies/RiflemanStudy.tscn"
+
+func asset_id():
+    return "rifleman"
+
+func verify_extra(_soldier):
+    pass
+
+func capture_extra(_study):
+    return true
+
 func _initialize():
     call_deferred("capture")
 
@@ -12,7 +24,7 @@ func capture():
     if not output.begin(self): return
     root.size = Vector2i(1280, 800)
     root.msaa_3d = Viewport.MSAA_4X
-    var study = load("res://scenes/studies/RiflemanStudy.tscn").instantiate()
+    var study = load(scene_path()).instantiate()
     root.add_child(study)
     current_scene = study
     for i in range(15): await process_frame
@@ -24,6 +36,7 @@ func capture():
     assert(meshes.size() == 1 and meshes[0].mesh.get_surface_count() == 1, "Expected one mesh/surface")
     print("RIFLEMAN_VERIFY: bones=", skeleton.get_bone_count(), " mesh=1 surface=1")
     assert(meshes[0].get_active_material(0) is ShaderMaterial, "Team shader must import with model")
+    verify_extra(soldier)
     var lib = player.get_animation_library("")
     assert(lib.get_animation_list().size() == 3)
     for name in lib.get_animation_list():
@@ -45,6 +58,7 @@ func capture():
         assert(changed > 0.001, "Animation must move the shared skeleton")
         print("RIFLEMAN_CLIP: ", name, " duration=", anim.length, " tracks=", anim.get_track_count(), " left_leg_motion_rad=", changed)
     study.call("SelectClip", "rifle_ready_idle"); player.seek(0, true); player.speed_scale=0
+    study.call("SetClose", false)
     if not await output.capture("godot_hub_scale"): return
     study.call("SetClose", true)
     if not await output.capture("godot_reference"): return
@@ -54,5 +68,6 @@ func capture():
     study.call("SelectClip", "rifle_ready_idle");player.seek(0, true);player.speed_scale=0
     meshes[0].set_instance_shader_parameter("team_color", Color("e0473f"))
     if not await output.capture("godot_enemy"): return
+    if not await capture_extra(study): return
     print("RIFLEMAN_VERIFY: shared library bindings and screenshots complete")
-    output.finish("rifleman")
+    output.finish(asset_id())

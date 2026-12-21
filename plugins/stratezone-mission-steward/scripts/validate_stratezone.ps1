@@ -54,8 +54,7 @@ try {
     }
 
     if (-not $SkipGodot) {
-        # tools/godot.ps1 resolves the Mono build matching the csproj pin and fails on
-        # engine errors in the log, not just on the exit code.
+        # The launcher checks the supported .NET engine series and scans the engine log.
         if ($GodotExe) {
             $env:GODOT_EXE = $GodotExe
         }

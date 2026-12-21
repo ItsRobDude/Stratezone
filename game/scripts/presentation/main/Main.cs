@@ -102,6 +102,7 @@ public partial class Main : Node2D
 
         SetupSimulation(ResolveInitialMissionId());
         SetupCamera();
+        SetupUnitLayer();
         SetupHud();
         SetupMissionResultOverlay();
         SetupMapRegionView();
@@ -112,6 +113,7 @@ public partial class Main : Node2D
         SetupFogOfWarView();
         SetupSelectionBoxView();
         SetupPlacementGhost();
+        RefreshWorldPresentation(0);
         UpdateHud();
 
         GD.Print($"{GameInfo.Title} scaffold ready. Mission target: {_activeMissionId}");
@@ -289,6 +291,7 @@ public partial class Main : Node2D
 
         ResetSimulationLoop();
         _simulation = runtime.Simulation;
+        SetupTerrain();
         _mapRegionView?.UpdateFromMap(runtime.Map);
         UpdateMapEditorOverlayData();
     }
@@ -412,6 +415,7 @@ public partial class Main : Node2D
         _mapRegionView?.UpdateFromMap(_simulation?.Map);
         UpdateMapEditorOverlayData();
         SyncWorldViews();
+        RefreshWorldPresentation(0);
         UpdateHud();
     }
 
@@ -553,6 +557,7 @@ public partial class Main : Node2D
         }
         _placementBuildingId = null;
         _placementGhost?.Clear();
+        _unitLayer?.PreviewBuilding(null, default, false);
         _lastActionMessage = L("ui.action.placement_cancelled");
     }
 
@@ -580,6 +585,7 @@ public partial class Main : Node2D
             {
                 _placementBuildingId = null;
                 _placementGhost?.Clear();
+                _unitLayer?.PreviewBuilding(null, default, false);
             }
         });
     }
@@ -591,16 +597,18 @@ public partial class Main : Node2D
             return;
         }
 
-        if (_placementBuildingId is null)
+        if (_placementBuildingId is null || _mapEditorEnabled)
         {
             _placementGhost.Clear();
+            _unitLayer?.PreviewBuilding(null, default, false);
             return;
         }
 
-        var position = GetGlobalMousePosition();
         var definition = _catalog.GetBuilding(_placementBuildingId);
-        var validation = _simulation.ValidatePlacement(_placementBuildingId, ToSim(position));
+        var validation = _simulation.ValidatePlacement(_placementBuildingId, ToSim(GetGlobalMousePosition()), out var center);
+        var position = new Vector2(center.X, center.Y);
         _placementGhost.SetPreview(definition, position, validation.IsLegal);
+        _unitLayer?.PreviewBuilding(_placementBuildingId, position, validation.IsLegal);
     }
 
     private void UpdateHud()

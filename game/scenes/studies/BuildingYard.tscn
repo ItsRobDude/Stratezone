@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/studies/BuildingYard.gd" id="1_yard"]
+[ext_resource type="Shader" path="res://scripts/presentation/studies/yard_ground.gdshader" id="2_ground"]
+
+[sub_resource type="ShaderMaterial" id="Field"]
+shader = ExtResource("2_ground")
+
+[sub_resource type="PlaneMesh" id="Floor"]
+material = SubResource("Field")
+size = Vector2(220, 220)
+
+[node name="BuildingYard" type="Node3D"]
+script = ExtResource("1_yard")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("Floor")
+cast_shadow = 0
+position = Vector3(0, -0.008, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+size = 20.0
+near = 24.0
+far = 110.0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-54, -38, 0)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 1.56
+shadow_enabled = true
+shadow_bias = 0.025
+shadow_normal_bias = 0.5
+directional_shadow_mode = 0
+directional_shadow_max_distance = 94
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-31, 135, 0)
+light_color = Color(0.71, 0.84, 1, 1)
+light_energy = 0.61

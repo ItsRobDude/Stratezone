@@ -1,0 +1,30 @@
+{
+  "blender_version": "5.2.2 LTS",
+  "triangles": 4015,
+  "mesh_count": 1,
+  "material_surfaces": 1,
+  "bones": 25,
+  "maximum_influences": 4,
+  "rest_bounds_min": [
+    -1.571640133857727,
+    -0.30113136768341064,
+    0.017999978736042976
+  ],
+  "rest_bounds_max": [
+    1.1117998361587524,
+    0.355540007352829,
+    2.2070000171661377
+  ],
+  "texture_size": [
+    1024,
+    1024
+  ],
+  "candidate": true,
+  "shared_master_modified": false,
+  "shared_skeleton_rest_unchanged": true,
+  "original_source_sha256": "ab6850d812f4f25eae5efce319e98bc515d85494152d95af230ff54355d7a2e7",
+  "shared_animation_library_sha256": "8e096995caacac15fbbba1dd166c43a3faa521a1974b4546fa96bccb7ae86813",
+  "revision": 3,
+  "pose_revision": 1,
+  "refinement": "Revision 3 human uniform; pose pass 1 narrows collar/yoke and lowers the carrier neckline; revision 2 fabric ramp unchanged"
+}

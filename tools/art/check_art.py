@@ -3,7 +3,7 @@
 
 Builds current C# once before checking existing exports. No Blender execution,
 asset rebuilding, LFS downloads, or visual approval. Python stdlib only; launch
-every engine operation through the pinned Godot wrapper.
+every engine operation through the repository's Godot launcher.
 """
 from __future__ import annotations
 
@@ -28,6 +28,22 @@ ERROR = re.compile(r"SCRIPT ERROR|USER ERROR|^\s*ERROR:|Unhandled exception|Syst
 IMPORT_CACHE = "game/.godot/editor/filesystem_cache10"
 
 ASSETS = {
+    "rifleman_industrial": {
+        "scene": "RiflemanIndustrialStudy", "verifier": "verify_rifleman_industrial.gd",
+        "groups": ["hub", "infantry", "infantry_industrial"],
+        "captures": ["godot_hub_scale", "godot_reference", "godot_rifle_aim_idle", "godot_rifle_run", "godot_enemy", "godot_side", "godot_rear", "godot_sprite_angle", "godot_aim_sprite_angle"] + [f"motion_{clip}_{phase}" for clip in ("rifle_ready_idle", "rifle_aim_idle", "rifle_run") for phase in (0, 25, 50, 75)],
+        "checks": "candidate ready/aim library, original run and rest skeleton, source triangle count and 4500 budget, one surface, 1k atlas and sparse team UVs",
+        "camera_pitch_overrides": {"godot_sprite_angle.png": -20, "godot_aim_sprite_angle.png": -20},
+    },
+    "field_buildings": {
+        "scene": "FieldBuildingsStudy", "verifier": "verify_field_buildings.gd",
+        "groups": ["field_buildings", "utility_buildings", "infantry"],
+        "captures": ["lineup", "barracks_front", "barracks_rear", "power_plant_front", "power_plant_rear",
+                     "defense_tower_front", "defense_tower_rear", "gun_tower_front", "gun_tower_rear",
+                     "rocket_tower_front", "rocket_tower_rear", "defenses", "turrets_rotated", "far_lineup",
+                     "pylon_front", "pylon_rear", "extractor_refinery_front", "extractor_refinery_rear"],
+        "checks": "seven unscaled buildings, bounds/triangles, shared materials, foundations, open extractor bore and turret pivots",
+    },
     "colony_hub": {
         "scene": "ColonyHubStudy", "verifier": "verify_colony_hub_study.gd",
         "groups": ["hub"],
@@ -54,16 +70,25 @@ ASSETS = {
     },
 }
 GROUPS = {
-    "hub": ("art/buildings/colony_hub", "game/assets/models/studies/colony_hub", ["build_colony_hub_study.py"]),
+    "infantry_industrial": ("art/units/rifleman_industrial", "game/assets/models/studies/rifleman_industrial", ["refine_rifleman_candidate.py", "refine_rifleman_poses.py"]),
+    "field_buildings": ("art/buildings/field_buildings", "game/assets/models/studies/field_buildings", ["build_field_buildings.py", "building_study_common.py", "power_plant_study.py", "polish_buildings.py", "building_trim.py"]),
+    "utility_buildings": ("art/buildings/utility_buildings", "game/assets/models/studies/field_buildings", ["build_utility_buildings.py"]),
+    "hub": ("art/buildings/colony_hub", "game/assets/models/studies/colony_hub", ["build_colony_hub_study.py", "polish_buildings.py", "building_trim.py"]),
     "infantry": ("art/units/rifleman", "game/assets/models/studies/rifleman", ["build_rifleman_study.py", "finalize_rifleman_study.py", "rig_infantry_study.py", "infantry_study_common.py"]),
     "rover": ("art/units/rover", "game/assets/models/studies/rover", ["build_rover_study.py", "rover_study_common.py"]),
     "trees": ("art/props/trees", "game/assets/models/props/trees", ["build_tree_props.py"]),
 }
 SOURCE_NAMES = {
+    "infantry_industrial": ["rifleman_industrial.blend"],
+    "field_buildings": ["field_buildings.blend"],
+    "utility_buildings": ["utility_buildings.blend"],
     "hub": ["colony_hub_study.blend"], "rover": ["rover_study.blend"], "trees": ["tree_props.blend"],
     "infantry": ["rifleman_study.blend"],
 }
 EXPORT_NAMES = {
+    "infantry_industrial": ["rifleman_study.glb", "infantry_anims.glb"],
+    "field_buildings": ["barracks.glb", "power_plant.glb", "defense_tower.glb", "gun_tower.glb", "rocket_tower.glb"],
+    "utility_buildings": ["pylon.glb", "extractor_refinery.glb"],
     "hub": ["colony_hub_study.glb"], "rover": ["rover_study.glb"],
     "trees": ["pine_a.glb", "pine_b.glb", "cherry_a.glb", "cherry_b.glb"],
     "infantry": ["rifleman_study.glb", "infantry_anims.glb"],
@@ -106,6 +131,13 @@ def snapshot(root: Path, relative: str, role: str) -> dict:
         match = re.search(rb"oid sha256:([a-f0-9]{64})", header)
         result["lfs_oid"] = match.group(1).decode() if match else None
     return result
+
+
+def import_stamp(cache: Path) -> Path:
+    # Godot's desktop texture cache is <key>.s3tc.ctex, with one <key>.md5 stamp.
+    if cache.name.endswith(".s3tc.ctex"):
+        cache = cache.with_suffix("")
+    return cache.with_suffix(".md5")
 
 
 def collect_inputs(root: Path, asset: str) -> list[dict]:
@@ -173,7 +205,7 @@ def collect_inputs(root: Path, asset: str) -> list[dict]:
             elif dependency_name != "game/project.godot" or role != "config":
                 pending.append((dependency_name, "cache" if "/.godot/" in dependency_name else "runtime"))
                 if path.suffix == ".import" and "/.godot/imported/" in dependency_name:
-                    pending.append((Path(dependency_name).with_suffix(".md5").as_posix(), "cache"))
+                    pending.append((import_stamp(Path(dependency_name)).as_posix(), "cache"))
     # Source stamps let a receipt become stale when current C# differs from the
     # captured DLL. Unrelated resource strings in those files are not study deps.
     for path in (root / "game").rglob("*.cs"):
@@ -185,7 +217,7 @@ def collect_inputs(root: Path, asset: str) -> list[dict]:
 
 
 def import_settings(root: Path) -> dict[str, str]:
-    """Read the pinned Godot 4.7 editor's per-resource import settings stamp.
+    """Read the Godot 4.7 editor's per-resource import settings stamp.
 
     Keep this bounded to the cache10 format; missing or changed formats require
     an explicit editor import rather than silently claiming fresh settings.
@@ -214,13 +246,13 @@ def import_freshness(root: Path, inputs: list[dict]) -> tuple[list[dict], list[s
         sidecar = root / item["path"]
         text = sidecar.read_text(encoding="utf-8-sig")
         source = re.search(r'^source_file="(res://[^"\n]+)"', text, re.M)
-        cache = re.search(r'^path="(res://\.godot/imported/[^"\n]+)"', text, re.M)
+        cache = re.search(r'^path(?:\.s3tc)?="(res://\.godot/imported/[^"\n]+)"', text, re.M)
         if not source or not cache:
             failures.append(f"{item['path']}: missing import source/cache metadata; {hint}")
             continue
         source_path = confined(root, root / "game" / source.group(1)[6:])
         cache_path = confined(root, root / "game" / cache.group(1)[6:])
-        stamp_path = cache_path.with_suffix(".md5")
+        stamp_path = import_stamp(cache_path)
         try:
             stamp_text = stamp_path.read_text(encoding="utf-8")
             raw_md5 = hashlib.md5(source_path.read_bytes()).hexdigest()
@@ -297,7 +329,8 @@ def inspect_outputs(root: Path, output: Path, asset: str, renderer: str) -> tupl
             failures.append("Missing actual engine/GPU capture metadata")
         for item in metadata["captures"]:
             camera = item["camera"]
-            if item["viewport"] != [1280, 800] or camera["projection"] != "orthographic" or camera["size_m"] <= 0 or len(camera["position_m"]) != 3 or abs(camera["rotation_degrees"][0] + 45) > .01:
+            expected_pitch = ASSETS[asset].get("camera_pitch_overrides", {}).get(item["file"], -45)
+            if item["viewport"] != [1280, 800] or camera["projection"] != "orthographic" or camera["size_m"] <= 0 or len(camera["position_m"]) != 3 or abs(camera["rotation_degrees"][0] - expected_pitch) > .01:
                 failures.append(f"Unexpected viewport/camera in {item['file']}")
     except (OSError, ValueError, KeyError, TypeError):
         failures.append("Capture metadata is missing or invalid")
@@ -361,7 +394,7 @@ def run_asset(root: Path, run_dir: Path, asset: str, shell: str, engine: dict, r
     elif build.get("source_inputs") != build_sources(root):
         failures.append("C# sources changed since the build; verifier was not launched")
     if engine.get("status") == "unavailable":
-        failures.append("Pinned Godot is unavailable: " + engine["reason"])
+        failures.append("Compatible Godot .NET engine unavailable: " + engine["reason"])
     command = [shell, "-NoProfile", "-File", str(root / "tools/godot.ps1"), "-Check", "-TimeoutSeconds", str(timeout), "-Script", "res://../tools/art/" + ASSETS[asset]["verifier"], "-UserArgsJson", json.dumps(["--output-dir", str(output)]), "--resolution", "1280x800", "--rendering-method", renderer]
     log, exit_code, metadata, captures = "Preflight blocked; Godot was not launched.\n", None, None, []
     if not failures:

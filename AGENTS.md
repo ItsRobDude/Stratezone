@@ -214,9 +214,11 @@ Individual checks:
 - `python -m unittest discover -s tests/Tooling`: repository tooling regressions.
 - `pwsh -NoProfile -File tools/godot.ps1 -Smoke`: headless engine smoke. `-Which` prints the resolved build, `-Import` runs an editor import pass, and any other arguments launch the game.
 - `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_fixed_step_presentation.gd`: real scene/input assertions without rendering. `-TimeoutSeconds` bounds a checked script run; optional rendered capture uses `-Check -Script res://../tools/verify_fixed_step_presentation.gd -UserArgsJson '["--capture"]'`.
-- `python tools/art/check_art.py --asset rifleman` or `--all`: fresh checks and Godot captures of existing study exports with ignored asset receipts. Asset IDs are `colony_hub`, `rifleman`, `rover`, `trees`. `--check-receipt <path>` checks saved evidence freshness; no builders, exports or LFS downloads run automatically.
+- `python tools/art/check_art.py --asset rifleman` or `--all`: fresh checks and Godot captures of existing study exports with ignored asset receipts. Asset IDs are `colony_hub`, `rifleman`, `rifleman_industrial`, `rover`, `trees`, `field_buildings`. `--check-receipt <path>` checks saved evidence freshness; no builders, exports or LFS downloads run automatically.
 
-Always launch Godot through `tools/godot.ps1`. It resolves the Godot .NET build that matches the `Godot.NET.Sdk` pin in `game/Stratezone.csproj` and fails when the log shows engine or C# errors, because a wrong Godot build can exit 0 without loading any C#.
+Always launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x engine is supported, including 4.7.0. The C# build pins `Godot.NET.Sdk/4.7.0` separately. Godot 4.8 and later require a [compatibility review](docs/engineering-standards.md#godot-compatibility) before adoption. Keep the engine and C# log checks because Godot can exit 0 without loading C#.
+
+Use Blender 5.3.1 for Stratezone. Check `& ./tools/blender.ps1 -Which` and run background scripts with `& ./tools/blender.ps1 -Script <path> [-Blend <source>]`. Check `get_addon_status` before live MCP authoring. Preserve edited sources and use disposable copies for rebuild tests.
 
 3D binaries (`.blend`, `.fbx`, `.glb`, `.exr`, and similar) go through Git LFS, with Blender sources under `art/` and only runtime exports under `game/assets/`. Do not download LFS art you do not need: no LFS checkout in CI, and `GIT_LFS_SKIP_SMUDGE=1` for cloud sessions that only touch code or data. See `docs/engineering-standards.md` "Large Files (Git LFS)".
 

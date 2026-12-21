@@ -68,6 +68,7 @@ func check_building_sprites(main: Node) -> int:
         for sprite in view.get_children():
             if not (sprite is Sprite2D) or sprite.texture == null:
                 continue
+            check(sprite.visible, "%s did not show its sprite in the editor" % building_id)
             var drawn: Rect2 = sprite.get_transform() * sprite.get_rect()
             check(absf(drawn.end.y - edges[building_id]) < 0.5, "%s sprite bottom %.2f is off its footprint south edge %.2f" % [building_id, drawn.end.y, edges[building_id]])
             var top: Vector2 = view.to_global(Vector2(0, drawn.position.y + 2.0))
@@ -96,6 +97,7 @@ func run():
     main.call("ToggleMapEditor")
     for frame in range(3): await process_frame
     check(fog_draws[0] > before_draws, "editor reveal did not redraw fog")
+    check(check_building_sprites(main) >= 4, "First Landing editor building sprites were not available to check")
     before_draws = fog_draws[0]
     main.call("ToggleMapEditor")
     for frame in range(3): await process_frame
@@ -104,7 +106,6 @@ func run():
     await load_mission(main, "mission_first_landing")
     for frame in range(3): await process_frame
     check(fog_draws[0] > before_draws, "same-mission reload did not redraw its new fog instance")
-    check(check_building_sprites(main) >= 4, "First Landing building sprites were not available to check")
     var expected: Variant = null
     for fps in [30, 40, 60, 120, 144, 240]:
         await load_mission(main, "mission_first_landing")
@@ -148,6 +149,16 @@ func run():
     var before := building_count(main, "building_power_plant")
     main.call("EnterPlacementMode", "building_power_plant")
     main.call("TryPlaceSelectedBuilding", Vector2(-170, 40))
+    main.call("ProcessSimulation", 0.05)
+    check(building_count(main, "building_power_plant") == before, "foundation overlapped the Commander")
+    cancel_placement(main)
+    main.call("EnterPlacementMode", "building_power_plant")
+    main.call("TryPlaceSelectedBuilding", Vector2(110, -159))
+    main.call("ProcessSimulation", 0.05)
+    check(building_count(main, "building_power_plant") == before, "foundation overlapped the northern rock spur")
+    cancel_placement(main)
+    main.call("EnterPlacementMode", "building_power_plant")
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 40))
     main.call("ProcessSimulation", 0.049)
     check(building_count(main, "building_power_plant") == before, "placement ran before its step")
     main.call("ProcessSimulation", 0.001)
@@ -158,7 +169,7 @@ func run():
     main.call("SelectSingleAt", grunt.position)
     before = building_count(main, "building_power_plant")
     main.call("EnterPlacementMode", "building_power_plant")
-    main.call("TryPlaceSelectedBuilding", Vector2(-170, 40))
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 40))
     main.call("ProcessSimulation", 0.049)
     cancel_placement(main)
     main.call("ProcessSimulation", 0.001)
@@ -171,17 +182,17 @@ func run():
     main.call("SelectSingleAt", grunt.position)
     before = building_count(main, "building_power_plant")
     main.call("EnterPlacementMode", "building_power_plant")
-    main.call("TryPlaceSelectedBuilding", Vector2(-170, 40))
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 40))
     cancel_placement(main)
     main.call("EnterPlacementMode", "building_power_plant")
-    main.call("TryPlaceSelectedBuilding", Vector2(-170, 60))
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 60))
     main.call("ProcessSimulation", 0.049)
     cancel_placement(main)
     main.call("EnterPlacementMode", "building_power_plant")
-    main.call("TryPlaceSelectedBuilding", Vector2(-170, 80))
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 80))
     main.call("ProcessSimulation", 0.001)
     check(building_count(main, "building_power_plant") == before + 1, "replacement should create exactly one building")
-    check(has_building_at(main, "building_power_plant", Vector2(-170, 80)), "replacement click did not place at the latest site")
+    check(has_building_at(main, "building_power_plant", Vector2(-135, 80)), "replacement click did not place at the latest site")
 
     # Loading a different mission must not inherit a fractional step or pending input.
     var rover := unit_view(main, "unit_rover")

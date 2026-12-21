@@ -13,7 +13,10 @@ public sealed partial class MapEditorSession
         "blocked_terrain",
         "buildable_clearing",
         "resource_basin",
-        "chokepoint_marker"
+        "chokepoint_marker",
+        "visual_lane",
+        "rough_ground",
+        "water"
     ];
 
     private readonly List<MapEditorSnapshot> _undoStack = [];
@@ -131,7 +134,7 @@ public sealed partial class MapEditorSession
             blocksMovement: true,
             blocksBuilding: true,
             allowsBuilding: false,
-            [DefaultRegionTypeForCreation()]);
+            []);
         _regions.Add(region);
         _selectionKind = MapEditorSelectionKind.Region;
         _selectionIndex = _regions.Count - 1;
@@ -757,6 +760,12 @@ public sealed partial class MapEditorSession
                 region.BlocksBuilding = false;
                 region.AllowsBuilding = true;
                 break;
+            case "rough_ground":
+                region.BlocksMovement = false;
+                region.BlocksBuilding = true;
+                region.AllowsBuilding = false;
+                break;
+            case "visual_lane":
             case "chokepoint_marker":
                 region.BlocksMovement = false;
                 region.BlocksBuilding = false;

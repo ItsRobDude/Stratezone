@@ -1,6 +1,6 @@
 # Rover / infantry / Hub scale study
 
-2026-10-03, Blender 5.2.2 LTS via MCP, Godot 4.7 .NET on Windows.
+2026-10-03 study via Blender MCP. Use Blender 5.3.1 and Godot 4.7 .NET on Windows.
 Art and presentation implementation; **provisional scale study**, not final
 surface quality or mission integration. The existing Rifleman remains a rough
 blockout requiring major polish, as requested in review.
@@ -82,8 +82,9 @@ temporary materials. Proper textures, trim detail and wear remain future art.
 
 ## Reproduction and validation
 
-From an empty Blender session, run `build_rover_study.py` through MCP/runpy,
-or `blender --background --factory-startup --python tools/art/build_rover_study.py`.
+From PowerShell at the repository root, run
+`& ./tools/blender.ps1 -Script tools/art/build_rover_study.py`.
+Alternatively run `build_rover_study.py` through MCP/runpy in an empty Blender session.
 The builder imports the crew from the saved Rifleman source if it is not open.
 It refuses to overwrite an existing Rover scene; edit the source instead.
 Rebuilding writes the source, metrics and GLB. Back up local art edits first.
@@ -113,8 +114,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-s
 git diff --check
 ```
 
-Height/radar revision checks also ran
-`blender --background --factory-startup --python artifacts/hub-radar-revision/verify_rebuild.py`.
+The original height/radar revision used a local scratch reproduction check.
 The scratch outputs matched both canonical assets' triangle counts and bounds;
 reapplying either revision was a no-op. Before replacement, a source-vertex
 hash verified the Rover chassis, crew and wheels stayed unchanged. Blender

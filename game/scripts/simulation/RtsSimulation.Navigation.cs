@@ -29,11 +29,6 @@ public sealed partial class RtsSimulation
         return _navigationGrid;
     }
 
-    internal IReadOnlyList<PathfindingDebugCell> SampleBlockedPathingCells(float sampleSize)
-    {
-        return PathfindingSystem.SampleBlockedCells(GetNavigationGrid(), SmallestUnitRadius, ContentIds.Factions.PlayerExpedition, sampleSize);
-    }
-
     private PathResult FindUnitPath(UnitState unit, SimVector2 target)
     {
         return PathfindingSystem.FindPath(GetNavigationGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId);

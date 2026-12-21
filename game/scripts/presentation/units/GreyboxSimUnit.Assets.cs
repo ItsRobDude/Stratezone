@@ -42,8 +42,8 @@ public partial class GreyboxSimUnit
         {
             Centered = false,
             Texture = initialTexture,
-            Scale = Vector2.One * DirectionalSpriteScale,
-            Position = GetSpriteOriginOffset(initialTexture)
+            Scale = _billboard * DirectionalSpriteScale,
+            Position = GetSpriteOriginOffset(initialTexture) * _billboard
         };
         AddChild(_directionalSprite);
     }

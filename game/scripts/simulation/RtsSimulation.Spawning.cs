@@ -1,3 +1,5 @@
+using Stratezone.Simulation.Content;
+
 namespace Stratezone.Simulation;
 
 public sealed partial class RtsSimulation
@@ -5,38 +7,76 @@ public sealed partial class RtsSimulation
     private const int SpawnFallbackRings = 32;
     internal int DebugSpawnSearchCount { get; private set; }
 
-    private bool TryFindHubSpawnPoint(NavigationGrid grid, BuildingState hub, float radius, out SimVector2 point)
+    // A hull needs room to appear at rest, even when its travel width is smaller.
+    // Treat other departures as reservations, including ones earlier in this tick.
+    private bool IsSpawnSpaceFree(SimVector2 point, float radius, UnitState? except = null)
     {
-        DebugSpawnSearchCount++;
-        var exit = hub.ExitPoint ?? throw new InvalidOperationException("A spawning building needs an exit point.");
-        if (grid.IsPassableAt(exit, radius, hub.FactionId) &&
-            grid.HasLineOfSight(exit, grid.CellCenter(grid.CellIndexAt(exit)), radius, hub.FactionId))
+        foreach (var other in _units)
         {
-            point = exit;
+            if (other == except || other.IsDestroyed) continue;
+            var separation = radius + ToWorldRadius(other.Definition.SpawnRadius);
+            if (point.DistanceTo(other.Position) < separation ||
+                (other.ReservingStop && other.MoveTarget is { } stop && point.DistanceTo(stop) < separation))
+                return false;
+        }
+        return true;
+    }
+
+    private bool TryFindSpawnPoint(NavigationGrid grid, SimVector2 origin, SimVector2 preferred, UnitDefinition definition,
+        string faction, out SimVector2 point, out bool crowded)
+    {
+        var radius = ToWorldRadius(definition.SpawnRadius);
+        var width = ToWorldRadius(definition.CollisionRadius);
+        var occupied = false;
+        bool Fits(SimVector2 candidate)
+        {
+            if (!grid.IsPassableAt(candidate, radius, faction) ||
+                !grid.CanEscapeTo(origin, candidate, width, faction)) return false;
+            if (IsSpawnSpaceFree(candidate, radius)) return true;
+            occupied = true;
+            return false;
+        }
+
+        origin = grid.ClampToBounds(origin);
+        if (Fits(preferred) && grid.HasLineOfSight(preferred, grid.CellCenter(grid.CellIndexAt(preferred)), width, faction))
+        {
+            point = preferred;
+            crowded = false;
             return true;
         }
 
-        // At the map edge, search inward from its boundary. Otherwise the escape
-        // starts at the door and cannot jump a wall into another pocket.
-        var origin = grid.ClampToBounds(exit);
-        var cell = grid.FindNearestCell(origin, SpawnFallbackRings, candidate =>
-            grid.IsPassable(candidate, radius, hub.FactionId) &&
-            grid.CanEscapeTo(origin, grid.CellCenter(candidate), radius, hub.FactionId));
-        point = cell < 0 ? exit : grid.CellCenter(cell);
+        var cell = grid.FindNearestCell(origin, SpawnFallbackRings, index => Fits(grid.CellCenter(index)));
+        point = cell < 0 ? origin : grid.CellCenter(cell);
+        crowded = occupied;
         return cell >= 0;
     }
 
-    private void StepUnitClearOfHub(UnitState unit, BuildingState hub)
+    private void StepUnitClearOfHub(NavigationGrid grid, UnitState unit, BuildingState hub)
     {
-        var outward = (hub.ExitPoint!.Value - hub.Position).Normalized();
-        var target = unit.Position + outward * MathF.Max(ContentUnitScale, UnitRadius(unit) * 2.0f);
         DebugPathRequestCount++;
-        var path = FindUnitPath(unit, target);
-        if (path.Success && path.Destination.DistanceTo(unit.Position) > 0.001f)
+        var forward = (hub.ExitPoint!.Value - hub.Position).Normalized();
+        var across = new SimVector2(forward.Y, -forward.X);
+        var radius = ToWorldRadius(unit.Definition.SpawnRadius);
+        var stride = 2 * radius + 4;
+        // Only short, unobstructed segments. If the pocket has no room to step,
+        // keep the already legal spawn rather than pathing around a wall.
+        ReadOnlySpan<float> angles = [0, -65, 65, -90, 90, -30, 30];
+        foreach (var degrees in angles)
         {
-            // Follow the resolved point so a blocked step-out does not repath
-            // toward its original, unreachable target every simulation tick.
-            unit.SetPath(path.Destination, path.Waypoints);
+            var radians = degrees * MathF.PI / 180;
+            var heading = forward * MathF.Cos(radians) + across * MathF.Sin(radians);
+            var stop = unit.Position + heading * stride;
+            if (!grid.IsPassableAt(stop, radius, unit.FactionId) ||
+                !IsSpawnSpaceFree(stop, radius, unit) ||
+                !grid.HasLineOfSight(unit.Position, stop, UnitRadius(unit), unit.FactionId)) continue;
+            if (_units.Any(other => other != unit && !other.IsDestroyed &&
+                SimulationGeometry.DistancePointToSegment(other.Position, unit.Position, stop) <
+                UnitRadius(unit) + UnitRadius(other))) continue;
+
+            unit.SetPath(stop, [stop]);
+            unit.ReservingStop = true;
+            unit.PathRevision = grid.Revision;
+            return;
         }
     }
 }

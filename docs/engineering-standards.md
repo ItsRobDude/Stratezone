@@ -86,8 +86,12 @@ Recommended editor setup:
 
 - Godot Editor for scenes, project settings, maps, UI, and runtime checks
 - VS Code or JetBrains Rider for C# editing
-- Blender 5.1 for 3D modeling, rigging, animation, and scripted (bpy) cleanup/export to GLB. Pipeline scripts belong in `tools/` and must run headless.
+- Blender 5.3.1 for modeling, rigging, animation and GLB export. Run background scripts under `tools/art/` through `tools/blender.ps1`.
 - Photoshop/Illustrator for textures, UI, and concept cleanup
+
+Run `& ./tools/blender.ps1 -Which` in PowerShell to check the executable and exact version. The launcher uses the standard Windows install or the executable specified by `BLENDER_EXE`. An incorrect version stops the run before loading the source. Use `-Script` for the Python entry point, `-Blend` for a saved input and `-ScriptArgs` for arguments after Blender's `--`. The launcher starts a separate background process with factory settings. Scripts can overwrite their outputs, so use a disposable copy for compatibility tests.
+
+For interactive modeling, check that Blender MCP reports 5.3.1 with `get_addon_status` before editing. Follow each study README for the split between live authoring and background export. Version fields in saved metrics describe the original export.
 
 Do not add a second engine, custom renderer, or large framework without a concrete reason tied to the first playable mission. The 3D presentation uses stock Godot 3D features.
 
@@ -247,7 +251,15 @@ Current validation commands it runs:
 
 `tools/validate_content.py` also validates the first-pass English localization catalog under `game/data/i18n/en.json`.
 
-Do not call a Godot executable directly. `tools/godot.ps1` resolves the Godot .NET build matching the `Godot.NET.Sdk` pin in `game/Stratezone.csproj` (`GODOT_EXE` overrides it, but must still match), rejects non-.NET or mismatched builds, and fails headless runs whose log contains engine or C# errors. A non-.NET Godot prints `No loader found for resource: ...cs` and still exits 0, so the exit code alone proves nothing.
+### Godot compatibility
+
+Launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x release is supported, including 4.7.0. The C# build keeps `Godot.NET.Sdk/4.7.0` in `game/Stratezone.csproj` as its compile-time baseline. Installing a newer 4.7 patch requires no project edits.
+
+Run `pwsh -NoProfile -File tools/godot.ps1 -Which` to see the engine version, executable and SDK pin. Set `GODOT_EXE` to select a specific executable. An incompatible override fails without falling back to another installation. The launcher rejects older series, prereleases and builds without .NET support. It also checks the engine log because Godot can exit 0 even when C# scripts fail to load.
+
+**Godot 4.8 and later require a compatibility review before adoption.** In a disposable checkout, review engine and C# API changes, test the candidate SDK and engine together, run the full validation stack and verify asset imports and art receipts. Record the tested versions, results and any required migrations. Update the reviewed series in `tools/godot.ps1`, the SDK baseline, launcher tests and documentation together once the review passes. Changing the SDK pin alone cannot enable a new engine series.
+
+### Scene and input checks
 
 The standard interaction check drives the real scene/input adapter through placement cancellation/replacement, fog redraw on editor reveal/resume and mission reload, selected-path redraw during interpolation, and controlled frame schedules. It runs headless without waiting for a screenshot. Use `-Check -TimeoutSeconds 120 -Script <script path>` for a bounded script run; `-Check` checks completion, exit code and the engine log. An optional rendered capture is a separate command:
 
@@ -266,9 +278,9 @@ The Claude-compatible Stop hook in `.claude/settings.json` runs content/drift ch
 
 ### Study Art Evidence
 
-Use `python tools/art/check_art.py --asset rifleman` (asset IDs: `colony_hub`, `rifleman`, `rover`, `trees`) or `python tools/art/check_art.py --all` for fresh checks and real Godot captures of existing study exports. The runner compiles the current C# adapters before capturing. It writes one ignored `artifacts/art-check/` folder per run with logs, captures and a receipt of asset hashes, engine/camera settings, check results and unchecked items. It does not rebuild or export art, finalize Blender sources, download LFS assets or overwrite tracked previews. Missing required runtime/check inputs, including LFS pointers, block a pass. Unavailable authoring sources are recorded separately and leave source provenance unverified even when runtime checks pass.
+Use `python tools/art/check_art.py --asset rifleman` (asset IDs: `colony_hub`, `rifleman`, `rifleman_industrial`, `rover`, `trees`, `field_buildings`) or `python tools/art/check_art.py --all` for fresh checks and real Godot captures of existing study exports. The runner compiles the current C# adapters before capturing. It writes one ignored `artifacts/art-check/` folder per run with logs, captures and a receipt of asset hashes, engine/camera settings, check results and unchecked items. It does not rebuild or export art, finalize Blender sources, download LFS assets or overwrite tracked previews. Missing required runtime/check inputs, including LFS pointers, block a pass. Unavailable authoring sources are recorded separately and leave source provenance unverified even when runtime checks pass.
 
-Use `python tools/art/check_art.py --check-receipt <receipt.json>` to check whether a saved receipt still matches current inputs. The runner also checks Godot's raw-export, cached-resource and import-settings stamps; stale or missing import evidence blocks capture with an explicit `tools/godot.ps1 -Import` instruction. It reads the pinned Godot 4.7 cache format and fails closed if that format cannot establish freshness. Keep structural assertions separate from human sprite/shape/color, animation and readability review. Desktop captures do not prove Steam Deck performance, gameplay footprint integration or production approval. Source/export recovery details live in the shared `art-check` skill and the selected asset README.
+Use `python tools/art/check_art.py --check-receipt <receipt.json>` to check whether a saved receipt still matches current inputs. The runner also checks Godot's raw-export, cached-resource and import-settings stamps. Stale or missing import evidence blocks capture with an explicit `tools/godot.ps1 -Import` instruction. It reads the Godot 4.7 cache format and fails closed if that format cannot establish freshness. Receipts record the exact engine build and C# SDK pin separately. Keep structural assertions separate from human sprite/shape/color, animation and readability review. Desktop captures do not prove Steam Deck performance, gameplay footprint integration or production approval. Source/export recovery details live in the shared `art-check` skill and the selected asset README.
 
 ## Large Files (Git LFS)
 
@@ -315,7 +327,7 @@ Until then, every implementation closeout should report:
 
 Repository skills share one canonical body under `plugins/stratezone-mission-steward/skills/`. Codex uses the `.agents/skills/` entrypoints; Claude Code uses `.claude/skills/`. Grok discovers both directories and, in the verified client, gives `.agents/skills/` priority when names match. All pointers lead to the same canonical files. Keep both sets of `name` and `description` in sync; change the workflow in its canonical file. The existing Codex plugin exposes the same skills. No agent-specific copy of a script or workflow is needed.
 
-- `mission-steward`: validation, pinned Godot launches, mission truth, content drift and implementation closeouts.
+- `mission-steward` covers validation, Godot compatibility checks, mission truth, content drift and implementation closeouts.
 - `art-check`: fresh study export checks/captures, receipt freshness and source/export provenance.
 
 All three agents run the same repository commands. Skill discovery updates take effect according to the client's reload/session behavior; adding a repository entrypoint does not require changing user-level configuration.

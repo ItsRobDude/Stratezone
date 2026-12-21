@@ -21,9 +21,11 @@ internal static class NavigationSmoke
         // A cell-aligned gap needs about twice the radius plus one 8 px cell.
         AssertGap(context, gap: 40.0f, ContentIds.Units.Rifleman, passes: true);
         AssertGap(context, gap: 40.0f, ContentIds.Units.Rover, passes: false);
-        AssertGap(context, gap: 64.0f, ContentIds.Units.Rover, passes: true);
-        AssertGap(context, gap: 64.0f, ContentIds.Units.MediumTank, passes: false);
+        AssertGap(context, gap: 72.0f, ContentIds.Units.Rover, passes: true);
+        AssertGap(context, gap: 72.0f, ContentIds.Units.MediumTank, passes: false);
         AssertGap(context, gap: 84.0f, ContentIds.Units.MediumTank, passes: true);
+        AssertGap(context, gap: 84.0f, ContentIds.Units.Tank, passes: false);
+        AssertGap(context, gap: 96.0f, ContentIds.Units.Tank, passes: true);
     }
 
     private static void AssertGap(SmokeTestContext context, float gap, string unitId, bool passes)

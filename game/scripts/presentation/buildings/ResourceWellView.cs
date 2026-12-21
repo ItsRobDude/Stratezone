@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class ResourceWellView : Node2D
@@ -7,6 +8,7 @@ public partial class ResourceWellView : Node2D
 
     private ResourceWellState? _state;
     private Label? _label;
+    private bool _hasSeam;
     private float _cameraZoom = 1.0f;
 
     public void Initialize(ResourceWellState state)
@@ -36,6 +38,18 @@ public partial class ResourceWellView : Node2D
         QueueRedraw();
     }
 
+    public void SetEditorMode(bool editing, bool hasSeam)
+    {
+        if (_hasSeam != hasSeam)
+        {
+            _hasSeam = hasSeam;
+            QueueRedraw();
+        }
+        if (_label == null) return;
+        _label.Scale = editing ? Vector2.One : MissionUnitLayer.BillboardScale;
+        _label.Position = new Vector2(-58, hasSeam ? 38f : -12 * _label.Scale.Y);
+    }
+
     public void SetCameraZoom(float cameraZoom)
     {
         var nextZoom = Mathf.Max(0.01f, cameraZoom);
@@ -53,7 +67,7 @@ public partial class ResourceWellView : Node2D
 
     public override void _Draw()
     {
-        if (_state is null)
+        if (_state is null || _hasSeam)
         {
             return;
         }

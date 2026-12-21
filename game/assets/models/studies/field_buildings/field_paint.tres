@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/studies/building_trim/building_trim.png" id="1_trim"]
+[ext_resource type="Texture2D" path="res://assets/models/studies/building_trim/building_relief.png" id="2_relief"]
+
+[resource]
+resource_name = "FieldPaint"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_trim")
+vertex_color_is_srgb = false
+roughness = 0.72
+metallic = 0.15
+normal_enabled = true
+normal_scale = 0.65
+normal_texture = ExtResource("2_relief")

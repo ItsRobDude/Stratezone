@@ -1,5 +1,6 @@
 using Godot;
 using Stratezone.Localization;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class GreyboxSimUnit : Node2D
@@ -81,20 +82,69 @@ public partial class GreyboxSimUnit : Node2D
         }
     }
 
-    public void Initialize(UnitState state, LocalizationCatalog? localization = null)
+    private bool _hasModel;
+    private bool _vehicle;
+    private Node2D? _groundOrders;
+    public bool ModelActive { get; private set; }
+    public float HeadingDegrees { get; private set; } = 180;
+    private Vector2 _billboard = MissionUnitLayer.BillboardScale;
+    public Vector2 PickCenter => GlobalPosition + Vector2.Up * (ModelActive ? 16 * _billboard.Y : 0);
+
+    public float PickDistance(Vector2 point)
     {
+        if (!ModelActive) return GlobalPosition.DistanceTo(point);
+        if (_vehicle) return ((point - PickCenter) / _billboard).Length();
+        // Cover the head and the original foot anchor without widening the click target.
+        var offset = (point - GlobalPosition) / _billboard;
+        offset.Y -= Mathf.Clamp(offset.Y, -23, 0);
+        return offset.Length();
+    }
+
+    public void SetEditorMode(bool editing)
+    {
+        var scale = editing ? Vector2.One : MissionUnitLayer.BillboardScale;
+        if (scale == _billboard) return;
+        _billboard = scale;
+        ModelActive = _hasModel && !editing;
+        if (_groundOrders != null) _groundOrders.Visible = _selected && ModelActive;
+        if (editing && _directionalSprite == null) InitializeDirectionalSprite(State.Definition.Id);
+        if (_directionalSprite != null)
+        {
+            _directionalSprite.Visible = !ModelActive;
+            if (!ModelActive) UpdateDirectionalTexture();
+        }
+        UpdateOverlaySize();
+        QueueRedraw();
+    }
+
+    private void UpdateOverlaySize()
+    {
+        SelectionRadius = ModelActive ? (_vehicle ? 52 : 17) : _useCommanderPlaceholder ? 28 : 22;
+        if (_label == null) return;
+        var scale = ModelActive ? 1 / Mathf.Max(0.85f, _cameraZoom) : 1;
+        _label.Scale = _billboard * scale;
+        _label.Position = new Vector2(-48 * scale, ModelActive ? (_vehicle ? -76 : -41) - 24 * scale : -38) * _billboard;
+    }
+
+    public void Initialize(UnitState state, LocalizationCatalog? localization = null, bool hasModel = false,
+        int initialHeading = 180)
+    {
+        _facingAngle = initialHeading;
         _localization = localization;
         _useRiflemanPlaceholder = state.Definition.Id == ContentIds.Units.Rifleman;
         _useCadetPlaceholder = state.Definition.Id == ContentIds.Units.Cadet;
         _useCommanderPlaceholder = state.Definition.Id == ContentIds.Units.Commander;
-        SelectionRadius = _useCommanderPlaceholder ? 28.0f : 22.0f;
-        InitializeDirectionalSprite(state.Definition.Id);
+        _vehicle = state.Definition.Id is ContentIds.Units.Rover or ContentIds.Units.MediumTank or ContentIds.Units.Tank;
+        _hasModel = ModelActive = hasModel;
+        if (!hasModel) InitializeDirectionalSprite(state.Definition.Id);
         _label = new Label
         {
-            Position = new Vector2(-48, -38),
             HorizontalAlignment = HorizontalAlignment.Center,
             Size = new Vector2(96, 24)
         };
+        UpdateOverlaySize();
+        _label.AddThemeConstantOverride("outline_size", 4);
+        _label.AddThemeColorOverride("font_outline_color", new Color("101419"));
         AddChild(_label);
         ApplyZoomDetailVisibility();
         UpdateFromState(state);
@@ -102,7 +152,15 @@ public partial class GreyboxSimUnit : Node2D
 
     public void SetSelected(bool selected)
     {
+        if (_selected == selected) return;
         _selected = selected;
+        if (selected && ModelActive && _groundOrders == null)
+        {
+            _groundOrders = new Node2D { Name = "GroundOrders", ZIndex = -2 };
+            _groundOrders.Draw += () => DrawOrders(_groundOrders);
+            AddChild(_groundOrders);
+        }
+        if (_groundOrders != null) _groundOrders.Visible = selected && ModelActive;
         ApplyZoomDetailVisibility();
         RequestRedrawIfChanged();
     }
@@ -116,6 +174,7 @@ public partial class GreyboxSimUnit : Node2D
         }
 
         _cameraZoom = nextZoom;
+        UpdateOverlaySize();
         ApplyZoomDetailVisibility();
         RequestRedrawIfChanged();
     }
@@ -128,9 +187,12 @@ public partial class GreyboxSimUnit : Node2D
             ? Mathf.RadToDeg(Mathf.Atan2(d.X, -d.Y))
             : _lastPosition is null ? _facingAngle : _pose.Current.FacingDegrees;
         _pose.Push(new(state.Position, heading));
-        UpdateRunAnimationState(nextPosition);
-        UpdateAttackAnimationState(state);
-        UpdateFacing(state, nextPosition);
+        if (!ModelActive)
+        {
+            UpdateRunAnimationState(nextPosition);
+            UpdateAttackAnimationState(state);
+            UpdateFacing(state, nextPosition);
+        }
 
         _state = state;
         if (_lastPosition is null) Position = nextPosition;
@@ -158,20 +220,29 @@ public partial class GreyboxSimUnit : Node2D
     public void RenderInterpolated(float alpha)
     {
         var pose = _pose.Sample(alpha);
+        HeadingDegrees = pose.FacingDegrees;
         Position = new Vector2(pose.Position.X, pose.Position.Y);
         var angle = Mathf.PosMod(Mathf.RoundToInt(pose.FacingDegrees / 45f) * 45, 360);
         if (angle != _facingAngle)
         {
             _facingAngle = angle;
-            UpdateDirectionalTexture();
+            if (!ModelActive) UpdateDirectionalTexture();
             RequestRedrawIfChanged();
         }
+        if (_selected && ModelActive) _groundOrders?.QueueRedraw();
         if (_selected || _state?.AttackFlashSeconds > 0 || _state?.HitFlashSeconds > 0) QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
-        if (_directionalSprite is null || _directionalAssetSlug is null)
+        var hovered = Visible && PickDistance(GetGlobalMousePosition()) <= SelectionRadius;
+        if (hovered != _hovered)
+        {
+            _hovered = hovered;
+            ApplyZoomDetailVisibility();
+        }
+
+        if (ModelActive || _directionalSprite is null || _directionalAssetSlug is null)
         {
             return;
         }
@@ -185,13 +256,6 @@ public partial class GreyboxSimUnit : Node2D
         if (_attackEngagementGraceSeconds > 0.0f)
         {
             _attackEngagementGraceSeconds = MathF.Max(0.0f, _attackEngagementGraceSeconds - deltaSeconds);
-        }
-
-        var hovered = GlobalPosition.DistanceTo(GetGlobalMousePosition()) <= SelectionRadius;
-        if (hovered != _hovered)
-        {
-            _hovered = hovered;
-            ApplyZoomDetailVisibility();
         }
 
         if (_isMoving && _runMovementGraceSeconds <= 0.0f)

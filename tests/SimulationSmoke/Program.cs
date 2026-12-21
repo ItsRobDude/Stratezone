@@ -331,7 +331,9 @@ var spawnedCadets = spawnSpreadSimulation.Units
 Assert(spawnedCadets.Length == 2, "spawn spread test produced two Cadets");
 Assert(spawnedCadets.All(unit => unit.Position.Y > spawnDoorHub.ExitPoint!.Value.Y &&
     spawnDoorHub.Footprint.DistanceTo(unit.Position) >= RtsSimulation.ToWorldRadius(unit.Definition.CollisionRadius)),
-    "trained units emerge outside the Hub and step clear of its door; crowd separation is Track A6");
+    "trained units emerge outside the Hub and step clear of its door");
+Assert(spawnedCadets[0].Position.DistanceTo(spawnedCadets[1].Position) >= 2 * RtsSimulation.UnitRadius(spawnedCadets[0]),
+    "successive Cadets stop at separate positions");
 
 var enemyConstructionSimulation = new RtsSimulation(
     catalog,
@@ -638,6 +640,7 @@ FirstLandingMissionSmoke.Run(context);
 WellsAtTheRidgeSmoke.Run(context);
 MissionTriggerSmoke.Run(context);
 MapEditorSmoke.Run(context);
+MapEditorPathingSmoke.Run(context);
 CombatRobustnessSmoke.Run(context);
 BuildingDestroyedRevealSmoke.Run(context);
 EnemyAiBehaviorSmoke.Run(context);
@@ -645,6 +648,7 @@ PowerDirtySmoke.Run(context);
 FootprintSmoke.Run(context);
 NavigationSmoke.Run(context);
 HubSpawnSmoke.Run(context);
+LandingClearanceSmoke.Run(context);
 RenderSnapshotSmoke.Run(context);
 FixedStepSmoke.Run(context);
 

@@ -29,7 +29,7 @@ public sealed partial class RtsSimulation
     private readonly PlayableBounds _playableBounds;
     private readonly FogOfWarState _playerFog;
     private readonly FogOfWarState _enemyFog;
-    private readonly HashSet<int> _destroyedBuildingReveals = [];
+    private readonly Dictionary<int, int> _releasedUnitCounts = [];
     private readonly EnemyAiSystem _enemyAi;
     private readonly MissionObjectiveSystem _missionObjectives;
     private readonly MissionTriggerSystem _missionTriggers;
@@ -131,6 +131,7 @@ public sealed partial class RtsSimulation
     {
         var definition = _catalog.GetBuilding(buildingId);
         var targetWell = FindCompatibleResourceWell(definition, BuildingFootprint.Place(definition.Footprint, position));
+        position = targetWell?.Position ?? position;
         var building = new BuildingState(_nextEntityId++, definition, factionId, position, targetWell?.Definition.Id)
         {
             IsPowered = !definition.RequiresPower
@@ -151,13 +152,24 @@ public sealed partial class RtsSimulation
 
     public PlacementValidation ValidatePlacement(string buildingId, SimVector2 position)
     {
-        return ValidatePlacementForFaction(ContentIds.Factions.PlayerExpedition, buildingId, position, Materials);
+        return ValidatePlacement(buildingId, position, out _);
     }
 
-    private PlacementValidation ValidatePlacementForFaction(string factionId, string buildingId, SimVector2 position, float availableMaterials)
+    public PlacementValidation ValidatePlacement(string buildingId, SimVector2 requested, out SimVector2 position)
+    {
+        return ValidatePlacementForFaction(ContentIds.Factions.PlayerExpedition, buildingId, requested, Materials, out position);
+    }
+
+    private PlacementValidation ValidatePlacementForFaction(
+        string factionId, string buildingId, SimVector2 requested, float availableMaterials, out SimVector2 position)
     {
         var definition = _catalog.GetBuilding(buildingId);
         EnsurePowerCurrent();
+        // Overlap picks a well. The preview and all legality checks use the machine's final foundation.
+        var footprint = BuildingFootprint.Place(definition.Footprint, requested);
+        var targetWell = FindCompatibleResourceWell(definition, footprint);
+        position = targetWell?.Position ?? requested;
+        if (position != requested) footprint = BuildingFootprint.Place(definition.Footprint, position);
 
         if (definition.Id == ContentIds.Buildings.ColonyHub &&
             HasLiveBuilding(factionId, ContentIds.Buildings.ColonyHub))
@@ -189,7 +201,6 @@ public sealed partial class RtsSimulation
                 SimulationMessage.Args(("amount", definition.Cost)));
         }
 
-        var footprint = BuildingFootprint.Place(definition.Footprint, position);
         foreach (var building in _buildings)
         {
             if (building.IsDestroyed)
@@ -210,7 +221,9 @@ public sealed partial class RtsSimulation
             }
         }
 
-        if (_map?.BlocksBuildingAt(footprint) == true)
+        if (_map?.BlocksBuildingAt(footprint) == true || footprint.Parts.Any(part => part.IsCircle
+            ? !_playableBounds.Contains(part.Center, -part.Radius)
+            : part.Points.Any(point => !_playableBounds.Contains(point))))
         {
             return new PlacementValidation(
                 false,
@@ -237,7 +250,6 @@ public sealed partial class RtsSimulation
                 "sim.placement.requires_buildable_clearing");
         }
 
-        var targetWell = FindCompatibleResourceWell(definition, footprint);
         if (definition.ProvidesResourceExtraction && targetWell is null)
         {
             return new PlacementValidation(false, "Extractor must be placed on an open resource well.", null, "sim.placement.extractor_requires_well");
@@ -268,6 +280,11 @@ public sealed partial class RtsSimulation
             return new PlacementValidation(false, "Must be placed inside powered support.", null, "sim.placement.requires_powered_support");
         }
 
+        if (_units.Any(unit => !unit.IsDestroyed && footprint.IsWithin(unit.Position, ToWorldRadius(unit.Definition.SpawnRadius))))
+        {
+            return new PlacementValidation(false, "sim.placement.blocked_by_unit", null, "sim.placement.blocked_by_unit");
+        }
+
         return new PlacementValidation(true, "Placement legal.", targetWell?.Definition.Id, "sim.placement.legal");
     }
 
@@ -276,10 +293,10 @@ public sealed partial class RtsSimulation
         return TryPlaceBuildingForFaction(ContentIds.Factions.PlayerExpedition, buildingId, position);
     }
 
-    internal PlacementResult TryPlaceBuildingForFaction(string factionId, string buildingId, SimVector2 position)
+    internal PlacementResult TryPlaceBuildingForFaction(string factionId, string buildingId, SimVector2 requested)
     {
         var availableMaterials = GetMaterialsForFaction(factionId);
-        var validation = ValidatePlacementForFaction(factionId, buildingId, position, availableMaterials);
+        var validation = ValidatePlacementForFaction(factionId, buildingId, requested, availableMaterials, out var position);
         if (!validation.IsLegal)
         {
             return new PlacementResult(false, validation.Reason, null, validation.MessageKey, validation.MessageArgs);
@@ -343,6 +360,7 @@ public sealed partial class RtsSimulation
         _enemyAi.Tick(this, deltaSeconds);
         _missionTriggers.Tick(this, _elapsedSeconds);
         TickProduction(deltaSeconds);
+        if (_navigationGrid != null) GetNavigationGrid(); // Refresh active path revisions once before movement.
         TickEnemyPressure(deltaSeconds);
         TickBuildingAttacks(deltaSeconds);
 

@@ -1,0 +1,41 @@
+{
+  "status": "authorized bounded static form experiment; no adoption",
+  "authorization": "Go ahead with your recommended test",
+  "maximum_complete_attempts": 2,
+  "subject": "Rifleman: shared infantry body, uniform and equipment control",
+  "source_references": "game/assets/units/rifleman/directional/rifleman_000..315.png",
+  "scale_m": 2.2,
+  "geometry_budget_triangles": [1000, 2000],
+  "pose": "static two-hand ready reference pose; no rig or clips in this gate",
+  "views": {
+    "camera": "orthographic, fixed 20-degree elevation, same scale; camera yaw = 155 minus sprite filename angle",
+    "reference_caveat": "Illustrations are not calibrated orthographic projections. The 155-degree common yaw offset approximates the illustrated quarter view; no per-view deformation or camera fitting is allowed.",
+    "outputs": ["eight original-sprite comparisons", "neutral clay", "flat material colors", "black silhouettes", "front and side diagnostic views"]
+  },
+  "primary_form_targets": [
+    "Compact low helmet with flattened brow, side coverage and distinct goggles; avoid a large round mushroom dome",
+    "Short visible neck, substantial collar and trapezius-to-shoulder transition",
+    "Shoulder armor wraps the outer upper arm and connects to chest mass; no small round discs",
+    "Broad layered carrier above a narrower utility belt; preserve a visible chest-to-waist taper",
+    "Relaxed clothed thigh and calf volumes, identifiable knee pads, separate laced-boot mass and sole",
+    "Substantial rectangular radio pack with side mass and antenna visible from oblique and rear views",
+    "Short deep bullpup chassis, stock and optic; compact barrel; two-hand reference carry"
+  ],
+  "landmarks_m": {
+    "helmet_top": 2.20,
+    "chin": 1.85,
+    "shoulder_top": 1.84,
+    "carrier_bottom": 1.27,
+    "belt": 1.14,
+    "crotch": 1.02,
+    "kneecap": 0.69,
+    "boot_cuff": 0.29,
+    "shoulder_span": 0.77,
+    "helmet_width": 0.34
+  },
+  "landmark_status": "Initial reference-guided design targets, not claimed measured orthographic ground truth. Review whole-form agreement across views.",
+  "permitted_changes": "New isolated outer garment/body and gear geometry. Old sources, rigs, clips and exports remain untouched.",
+  "excluded_work": ["textures and atlas", "new animations", "rig changes", "runtime integration", "roster propagation", "marks and small surface detail", "performance qualification"],
+  "acceptance": "Independent whole-design judgment against the actual sprites, followed by Rob's visual decision; technical counts and relative improvement alone do not pass the test.",
+  "stop_rule": "After two rejected complete blockouts stop this construction approach. Preserve evidence and report the failure; do not continue numbered polish passes."
+}

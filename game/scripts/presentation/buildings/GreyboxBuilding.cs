@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Godot;
 using Stratezone.Localization;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class GreyboxBuilding : Node2D
@@ -17,7 +18,12 @@ public partial class GreyboxBuilding : Node2D
     private static readonly Dictionary<string, Texture2D> DirectionalTextureCache = [];
 
     private BuildingState? _state;
+    private ResourceWellState? _well;
+    internal bool WellDepleted => _well?.IsDepleted == true;
     private Sprite2D? _directionalSprite;
+    private string? _spriteId;
+    private BuildingSilhouette? _model;
+    private Vector2 _billboard = Vector2.One;
     private Label? _label;
     private LocalizationCatalog? _localization;
     private bool _selected;
@@ -62,29 +68,50 @@ public partial class GreyboxBuilding : Node2D
         }
     }
 
-    public void Initialize(BuildingState state, LocalizationCatalog? localization = null)
+    public void Initialize(BuildingState state, LocalizationCatalog? localization = null, ResourceWellState? well = null)
     {
+        _well = well;
         _localization = localization;
-        InitializeDirectionalSprite(state.Definition.Id);
         _label = new Label
         {
             Position = new Vector2(-54, -72),
             HorizontalAlignment = HorizontalAlignment.Center,
-            Size = new Vector2(108, 24),
+            Size = new Vector2(well == null ? 108 : 250, 24),
             ZIndex = 20
         };
         AddChild(_label);
         UpdateFromState(state);
     }
 
+    internal void SetModel(BuildingSilhouette? model, bool editing)
+    {
+        var scale = editing ? Vector2.One : MissionUnitLayer.BillboardScale;
+        if (_model == model && _billboard == scale) return;
+        _model = model;
+        _billboard = scale;
+        if (_state != null) UpdateFromState(_state);
+        QueueRedraw();
+    }
+
     public void UpdateFromState(BuildingState state)
     {
         _state = state;
         Position = ToGodot(state.Position);
+        if (_spriteId != state.Definition.Id)
+        {
+            _spriteId = state.Definition.Id;
+            if (_directionalSprite != null)
+            {
+                _directionalSprite.Visible = false;
+                _directionalSprite.QueueFree();
+                _directionalSprite = null;
+            }
+            InitializeDirectionalSprite(_spriteId);
+        }
 
         if (_directionalSprite is not null)
         {
-            _directionalSprite.Visible = !state.IsDestroyed;
+            _directionalSprite.Visible = !state.IsDestroyed && _model == null;
             _directionalSprite.Modulate = GetSpriteModulate(state);
             UpdateDirectionalSpriteLayout(state);
         }
@@ -93,7 +120,8 @@ public partial class GreyboxBuilding : Node2D
         {
             var powerPrefix = ShouldShowPoweredBolt(state) ? "⚡ " : string.Empty;
             var factionPrefix = state.FactionId == ContentIds.Factions.PrivateMilitary ? "E " : string.Empty;
-            _label.Text = $"{factionPrefix}{powerPrefix}{ShortName(state)}{HealthSuffix(state)}";
+            var remaining = _well == null ? string.Empty : $" · {_well.Remaining:0}";
+            _label.Text = $"{factionPrefix}{powerPrefix}{ShortName(state)}{remaining}{HealthSuffix(state)}";
             _label.Modulate = state.IsDestroyed
                 ? new Color(0.62f, 0.62f, 0.62f)
                 : state.IsPowered ? Colors.White : new Color(1.0f, 0.45f, 0.35f);
@@ -131,14 +159,15 @@ public partial class GreyboxBuilding : Node2D
             return false;
         }
 
-        // The footprint is what blocks; the 2D sprite also takes clicks because it is what you see.
-        return _state.Footprint.IsWithin(ToSim(worldPosition), padding) ||
-            GetSpriteRect() is { } spriteRect && spriteRect.Grow(padding).HasPoint(ToLocal(worldPosition));
+        if (_state.Footprint.IsWithin(ToSim(worldPosition), padding)) return true;
+        var local = ToLocal(worldPosition);
+        if (_model != null) return _model.RowDistance(local) <= padding;
+        return GetSpriteRect() is { } rect && rect.Grow(padding).HasPoint(local);
     }
 
     public override void _Process(double delta)
     {
-        var hovered = _state is not null &&
+        var hovered = Visible && _state is not null &&
             !_state.IsDestroyed &&
             ContainsInteractionPoint(GetGlobalMousePosition(), padding: 4.0f);
         if (hovered == _hovered)
@@ -158,6 +187,7 @@ public partial class GreyboxBuilding : Node2D
         }
 
         var footprintDistance = _state.Footprint.DistanceTo(ToSim(worldPosition));
+        if (_model != null) return Mathf.Min(footprintDistance, _model.RowDistance(ToLocal(worldPosition)));
         if (GetSpriteRect() is not { } rect)
         {
             return footprintDistance;
@@ -181,8 +211,8 @@ public partial class GreyboxBuilding : Node2D
         var outline = _state.FactionId == ContentIds.Factions.PrivateMilitary
             ? new Color(0.18f, 0.04f, 0.04f)
             : new Color(0.05f, 0.12f, 0.16f);
-        DrawFootprintOutline(_state);
-        if (_directionalSprite is null)
+        if (_model == null) DrawFootprintOutline(_state);
+        if (_model == null && _directionalSprite is null)
         {
             DrawBuildingSilhouette(_state, fill, outline);
         }
@@ -192,12 +222,12 @@ public partial class GreyboxBuilding : Node2D
             DrawArc(Vector2.Zero, RtsSimulation.ToWorldRadius(_state.Definition.PowerRadius), 0, Mathf.Tau, 96, new Color(0.35f, 0.8f, 1.0f, 0.35f), 2.0f);
         }
 
-        if (_state.Definition.WallAnchor)
+        if (_model == null && _state.Definition.WallAnchor)
         {
             DrawCircle(Vector2.Zero, 6.0f, new Color(0.8f, 0.95f, 1.0f));
         }
 
-        DrawIncomingAttackFlash();
+        if (!HasIncomingTracer || _model == null) DrawIncomingAttackFlash();
 
         if (_selected)
         {
@@ -254,11 +284,11 @@ public partial class GreyboxBuilding : Node2D
         var scale = GetDirectionalSpriteScale(state.Definition.Id);
         var textureHeight = _directionalSprite.Texture.GetSize().Y;
 
-        _directionalSprite.Scale = Vector2.One * scale;
+        _directionalSprite.Scale = _billboard * scale;
         // The sprite's bottom stands on the footprint's south edge. Offset is in unscaled
         // texture pixels, so convert the edge into that space.
         var southEdge = RtsSimulation.ToWorldRadius(state.Definition.Footprint.SouthExtent);
-        _directionalSprite.Offset = new Vector2(0, (southEdge / scale) - (textureHeight / 2.0f));
+        _directionalSprite.Offset = new Vector2(0, (southEdge / _directionalSprite.Scale.Y) - (textureHeight / 2.0f));
     }
 
     // The sprite's drawn rectangle in this building's local space.
@@ -356,14 +386,9 @@ public partial class GreyboxBuilding : Node2D
             return;
         }
 
-        if (_directionalSprite?.Texture is not null)
-        {
-            var visualBounds = GetVisualBounds();
-            _label.Position = new Vector2(-54, visualBounds.Position.Y - 24.0f);
-            return;
-        }
-
-        _label.Position = new Vector2(-54, -72);
+        _label.Scale = _billboard;
+        var top = _model?.Top ?? GetVisualBounds().Position.Y;
+        _label.Position = new Vector2(-_label.Size.X / 2, top - 24.0f * _billboard.Y);
     }
 
     private void ApplyZoomDetailVisibility()
@@ -405,7 +430,7 @@ public partial class GreyboxBuilding : Node2D
             (_selected ||
                 _hovered ||
                 (ShowAlwaysOnLabel && _cameraZoom >= BuildingLabelZoomThreshold) ||
-                _state?.IsDamaged == true ||
+                _state?.IsDamaged == true || WellDepleted ||
                 _state?.IsPowered == false);
     }
 
@@ -443,6 +468,8 @@ public partial class GreyboxBuilding : Node2D
             ? PylonDirectionalSpriteScale
             : DirectionalSpriteScale;
     }
+
+    internal bool HasIncomingTracer { get; set; }
 
     private void DrawIncomingAttackFlash()
     {

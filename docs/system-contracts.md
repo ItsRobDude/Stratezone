@@ -87,15 +87,15 @@ Prototype behavior:
   - The 2D sprite view also accepts clicks on the drawn sprite, because a tall sprite extends past its footprint. The 3D view picks the model.
   - Implemented in Tracks A1 and A2. Pathing uses an 8 px clearance field, so visible gaps and walkable gaps agree within about one cell.
 - **Buildings are physical walls.**
-  - Units cannot pass through a footprint.
+  - Units cannot pass through a footprint. Reject foundations outside the playable bounds or on a live unit. Check the full deployment radius to protect a vehicle's nose and tail. Recheck active paths when obstacles change. Friendly units steer around one another on open ground and spread at arrival. Treat crowding as soft in tight passages so allies cannot permanently seal a route. Enemy crush contacts still apply.
   - A gap between buildings is passable only if the unit's `collision_radius` fits.
   - Players and enemies may wall off routes with buildings or trap themselves with a bad layout. There is no guaranteed walking lane.
   - The enemy AI must not wall off its own Colony Hub exit by accident. It skips any candidate placement that would block the authored exit or cut its path to the internal AI rally point for the smallest unit. If that route was already cut, rebuilding may continue.
 - **Spawning.** Units produced at the Colony Hub spawn at its authored `exit_point` outside the footprint and take a short step away from the door.
-  - Both factions use the same fixed building orientation. Spawning does not spread farther from the Hub as the unit count grows.
+  - Both factions use the same fixed building orientation. The ramp toe stays fixed. A long vehicle shifts forward enough to clear its rear. Crowding can move a spawn to a nearby opening.
   - The spawn must fit the produced unit's `collision_radius`. A blocked exit uses the nearest safe cell within 32 square navigation rings (256 px along either grid axis), with a legal escape segment from the exit. It cannot cross another obstacle to put the unit outside a sealed pocket.
-  - If no safe spawn exists, the paid, completed order stays at the front of its producer's queue and retries when navigation obstacles change. Training-complete events fire only when the unit appears.
-  - A unit spawned in a walled pocket stays there until a route opens. Authored mission starting units and destroyed-building reveals keep their existing spawn rules.
+  - If no safe spawn exists, the paid, completed order stays at the front of its producer's queue and retries when navigation obstacles change. A crowd alone causes a periodic retry. Reserve room for the whole hull at rest, live units of either side and other departures, then fan out to separate reachable stops. Training-complete events fire only when the unit appears.
+  - A unit spawned in a walled pocket stays there until a route opens. Destruction releases units from the vacated site onto nearby free ground. Defer a blocked release and keep any required enemy occupant outstanding until it appears.
 - The implementation plan for these rules is Track A of `docs/3d-presentation-plan.md`.
 - grunts construct buildings by player command
 - grunts construct Barracks add-ons adjacent to the Barracks by player command
@@ -108,7 +108,7 @@ Prototype behavior:
 Tunable placeholders:
 
 - building buffer: small and uniform (starting proposal 0.25 content units). It only keeps models from touching; it is not an anti-cramming or walkway rule.
-- unit `collision_radius`: per unit type, so a gap a Rifleman fits through can still stop a tank. First pass: infantry 0.6, Rover 1.1, tanks 1.5.
+- unit `collision_radius`: per unit type, so a gap a Rifleman fits through can still stop a tank. First pass: infantry 0.6, Rover 1.30, Medium Tank 1.51, Heavy Tank 1.80.
 - build time: short enough for a 5-10 minute Level 1
 - repair rate: useful but not combat-dominating
 - repair cost: proportional to missing health and cheaper than full replacement unless playtests prove repair is too safe
@@ -156,6 +156,7 @@ Prototype behavior:
 
 - wells are scarce and can deplete
 - open wells are reserved for Extractor/Refinery placement; other buildings cannot cover them
+- An overlapping Extractor preview snaps to the nearest compatible open well. Validate power, clearance and terrain at that center and build there. Destroying the machine leaves the terrain and the well in place.
 - active Extractor/Refinery buildings trickle income
 - destroyed or unpowered extractors stop income
 - destroyed extractors release their resource well claim so either side can rebuild on the well
@@ -257,6 +258,7 @@ Owns:
 Prototype behavior:
 
 - basic infantry follow the meatgrinder rule: they die quickly when caught out of position
+- the simulation resolves hits and cooldowns at attack time and records the incoming source ID and origin for presentation. A visible 3D Rifleman can show the shot and impact in place of the old tracer overlay. Animation timing and visual surface intersections never change damage, range or visibility.
 - Medium and Heavy Tanks are resistant to ballistic fire and force energy, explosive, crush, or other anti-armor answers
 - Cadet is the cheapest and fastest trainable combat unit, with lower cost, health, and damage than Rifleman
 - Rifleman is the baseline basic combat unit, still fast to train but a small step up from Cadet in cost, durability, and damage

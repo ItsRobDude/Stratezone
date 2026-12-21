@@ -46,14 +46,15 @@ class ArtCheckTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def set_import(self, source, cache):
+    def set_import(self, source, cache, s3tc=False):
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_bytes(b"synthetic imported scene")
         source_resource = "res://" + source.relative_to(self.root / "game").as_posix()
         cache_resource = "res://" + cache.relative_to(self.root / "game").as_posix()
         sidecar = Path(str(source) + ".import")
-        sidecar.write_text(f'path="{cache_resource}"\nsource_file="{source_resource}"\n')
-        stamp = cache.with_suffix(".md5")
+        key = "path.s3tc" if s3tc else "path"
+        sidecar.write_text(f'{key}="{cache_resource}"\nsource_file="{source_resource}"\n')
+        stamp = cache.with_suffix("").with_suffix(".md5") if s3tc else cache.with_suffix(".md5")
         stamp.write_text(f'source_md5="{hashlib.md5(source.read_bytes()).hexdigest()}"\ndest_md5="{hashlib.md5(cache.read_bytes()).hexdigest()}"\n')
         settings_cache = self.root / art.IMPORT_CACHE
         settings_cache.parent.mkdir(parents=True, exist_ok=True)
@@ -88,6 +89,24 @@ class ArtCheckTests(unittest.TestCase):
         (self.root / "tools/art/capture_check.gd").write_text("changed helper")
         self.assertIn("Receipt is stale", "\n".join(art.check_receipt(self.root, self.receipt())))
 
+    def test_low_angle_exception_does_not_relax_other_capture_cameras(self):
+        self.run_fixture()
+        output = self.receipt().parent
+        path = output / "capture_metadata.json"
+        metadata = json.loads(path.read_text())
+        first, second = metadata["captures"][:2]
+        overrides = {first["file"]: -20}
+        with patch.dict(art.ASSETS[self.asset], camera_pitch_overrides=overrides):
+            # The explicitly named comparison must actually use its lower angle.
+            self.assertIn(first["file"], "\n".join(art.inspect_outputs(self.root, output, self.asset, "forward_plus")[2]))
+            first["camera"]["rotation_degrees"][0] = -20
+            path.write_text(json.dumps(metadata))
+            self.assertEqual([], art.inspect_outputs(self.root, output, self.asset, "forward_plus")[2])
+            # Normal RTS views must still be 45 degrees.
+            second["camera"]["rotation_degrees"][0] = -20
+            path.write_text(json.dumps(metadata))
+            self.assertIn(second["file"], "\n".join(art.inspect_outputs(self.root, output, self.asset, "forward_plus")[2]))
+
     def test_new_transitive_dependency_invalidates_receipt(self):
         scene = self.root / "game/scenes/studies/ColonyHubStudy.tscn"
         material = self.root / "game/assets/new.tres"
@@ -112,6 +131,17 @@ class ArtCheckTests(unittest.TestCase):
         self.run_fixture()
         cache.write_bytes(b"updated import cache")
         self.assertIn("Receipt is stale", "\n".join(art.check_receipt(self.root, self.receipt())))
+
+    def test_desktop_trim_texture_uses_common_stamp_and_checks_compressed_bytes(self):
+        source = self.root / "game/assets/models/studies/colony_hub/trim.png"
+        source.write_bytes(b"trim sheet")
+        cache = self.root / "game/.godot/imported/trim.png-fixture.s3tc.ctex"
+        self.set_import(source, cache, s3tc=True)
+        inputs = [i for i in art.collect_inputs(self.root, self.asset) if "trim.png" in i["path"]]
+        self.assertIn("game/.godot/imported/trim.png-fixture.md5", {i["path"] for i in inputs})
+        self.assertFalse(art.import_freshness(self.root, inputs)[1])
+        cache.write_bytes(b"stale texture")
+        self.assertIn("stale export/import cache", "\n".join(art.import_freshness(self.root, inputs)[1]))
 
     def test_raw_export_changed_without_import_blocks_verifier(self):
         (self.root / "game/assets/models/studies/colony_hub/colony_hub_study.glb").write_bytes(b"new export without reimport")

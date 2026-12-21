@@ -86,9 +86,12 @@ public sealed partial class RtsSimulation
                 var bridgeRepair = CommandUnitRepairBridge(c.UnitId, c.BridgeId);
                 return new(bridgeRepair.Success, bridgeRepair.MessageKey, bridgeRepair.MessageArgs);
             case PlaceBuildingCommand c:
-                if (!IsPlayerUnit(c.BuilderId) || FindLiveUnit(c.BuilderId)!.Definition.CanConstruct != true)
+                var builder = FindLiveUnit(c.BuilderId);
+                if (builder == null || !IsPlayerUnit(c.BuilderId) || !builder.Definition.CanConstruct)
                     return new(false, "ui.action.select_grunt_before_building");
                 var placement = TryPlaceBuilding(c.BuildingId, c.Position);
+                if (placement.Success && placement.Building is { } placed)
+                    builder.LastPlacement = (placed.EntityId, placed.Footprint.ClosestPoint(builder.Position));
                 return new(placement.Success, placement.MessageKey, placement.MessageArgs);
             case TrainUnitCommand c:
                 var production = TryQueueUnit(c.UnitId, c.BarracksId);

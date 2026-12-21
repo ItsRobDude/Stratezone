@@ -75,15 +75,37 @@ The durable rule does not change: *RimWorld for colony stakes, Dominion/C&C-styl
 
 - **Scene:** `Main` is a Node2D with `WorldRoot` (Node2D) and `UiRoot` (CanvasLayer). Views are layered by ZIndex.
 - **Camera:** Camera2D with WASD/arrow pan and wheel zoom 0.55–1.8. No rotation.
-- **Units:** Sprite2D with 8 directional frames. Animation state is guessed from position deltas and timers. There are no health bars and no death animations.
-- **Buildings:** Sprite2D (south frame only). Before A1, the placement ghost was a square while the sim used circles; both now use the authored footprint outline.
-- **Map:** `_Draw` rects and circles. Level 1 has no terrain regions.
+- **Mission view.** Both missions render the five infantry types, Rover, Medium Tank and Heavy Tank through [MissionUnitLayer](../game/scripts/presentation/world3d/MissionUnitLayer.cs). One transparent orthographic viewport tilted at 45° handles units, buildings, shadows and depth. Camera2D scales ground Y by sin(45°). A model metre spans 24 world pixels along either ground axis before projection. Text and sprite art compensate for the tilt. The editor uses a top-down map and directional sprites.
+- **Buildings.** The Hub, Barracks, Power Plant, Pylon, Extractor, Defense Tower, Gun Tower and Rocket Tower share this pass. Other buildings and missing GLBs use the existing sprite fallback. The simulation determines visibility before instantiation. Known roofs draw over fog at the edge of explored ground. The map shows the wall line and a beam connects visible powered tower models for each live link.
+- **Wells.** The simulation snaps the preview and final Extractor to the well center and checks the centered footprint. The map owns the pit and ground beneath the open bore. First Landing keeps the seam visible through the bore and after demolition. The ore turns grey when depleted. The remaining amount appears in the Extractor label.
+- **Map.** First Landing renders the meadow beneath fog in a separate viewport that redraws for camera changes, new ground scuffs or depleted wells. The editor, Level 2 and missing art use the 2D regions.
 - **Fog:** 64 px cells.
-- **Picking:** 2D canvas only (`GetGlobalMousePosition`, world-space box select).
+- **Picking:** Canvas clicks cover the projected unit body and its ground anchor. Box selection accepts either point.
 - **Scale:** 1 content unit = 24 px.
   - Level 1 is about 102×61 units.
   - Level 2 is about 142×92 units.
 - **Renderer:** Godot 4.7 .NET, Forward+.
+
+### Reviewing mission models
+
+The [lineup](../game/scenes/studies/MissionUnitLineup.tscn) draws both factions with the same models, lighting, scale and pose code as the missions. Its grass is a review backdrop. The scene has no AI or training rules. Use **1** and **2** for each faction, **Home** for both, middle drag to pan and the wheel to zoom. Hover over a unit for its label.
+
+With the RTS GLBs present through Git LFS, run from the repository root in PowerShell.
+
+```powershell
+dotnet build game/Stratezone.csproj
+pwsh -NoProfile -File tools/godot.ps1 -Import
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_units.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifleman_action.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_buildings.gd
+& .\tools\godot.ps1 -GodotArgs @('res://scenes/studies/MissionUnitLineup.tscn','--resolution','1600x900')
+```
+
+The [Cadet, Guardian and Rifleman](../art/units/infantry_rts/README.md#cadet-and-guardian-actions) have authored running, raising, aiming and firing clips shared across teams. The Cadet carries his compact weapon low, then extends both arms. The Guardian braces his energy cannon at the hip. The Rifleman shoulders his bullpup. The simulation owns hit timing and damage. A short presentation windup prepares the first shot, then the soldier stays in position between shots. Flash and tracer start at the animated barrel. The [Commander](../art/units/infantry_rts/README.md#commander-and-grunt-actions) runs with his pistol low and fires one-handed.
+
+The Grunt runs with a cable-fed welder. He turns toward the nearest wall or bridge edge and works while repairs restore health. Placement is instantaneous, so a stationary Grunt makes one short pass after a successful build. Running, including flight, takes priority. Both roles use distance-driven run clips.
+
+Vehicle movement drives wheels, steering and tracks, with a scanning radar on the Rover and independent turret and barrel motion on tanks. Death clips, terrain height, camera rotation and Deck frame times remain open. This is an intermediate step toward P1.
 
 ## Track A: Footprints And Pathfinding
 
@@ -149,8 +171,7 @@ The rule this track delivers: **buildings block exactly where their walls are.**
   - A small uniform placement buffer (proposed 0.25 content units, about 6 px) keeps models from touching or clipping. It is not a spacing rule.
   - **Sources:**
     - Until 3D models exist, outlines are hand-authored to match the current building art.
-    - Once models exist, the Blender export script takes the model's ground outline (a slice just above ground, simplified and split into convex parts) and writes it into content data.
-    - A validator flags drift between a model and its footprint.
+    - The current models use measured foundation outlines authored in content. The Hub and field building art checks compare imported ground geometry to these outlines. Automatic export of simplified convex parts remains future work.
   - **Everything uses the same shape:**
     - placement overlap
     - pathing
@@ -160,8 +181,8 @@ The rule this track delivers: **buildings block exactly where their walls are.**
   - This closes the open footprint/buffer item in `docs/product-roadmap.md`.
   - **Implemented baseline (2026-10-11).**
     - `footprint` parts (`rect`, `circle`, `polygon`) replace `footprint_radius` in `buildings.json`. `placement_buffer` is 0.25 for every building. Schema and validation are in `docs/content-data-spec.md`.
-    - **First-pass outlines,** sized from each sprite's base. All are tunable:
-      - Hub: 6 × 6
+    - **Current outlines** use measured foundations where models exist and sprite estimates elsewhere.
+      - Hub: 8.39 × 7.81 m, clipped corners, excluding the south ramp
       - Barracks: 4 × 5.5, long axis north–south
       - Vehicle Bay: 5.75 × 4.5
       - Power Plant: 3.5 × 3.25
@@ -172,7 +193,7 @@ The rule this track delivers: **buildings block exactly where their walls are.**
       - Logistics Pad: 4.75 × 4.5
       - Artillery Battery: a radius-2 circle, until it has art
     - `BuildingFootprint` and `ConvexShape` own the geometry. The old circle uses are gone: placement, pathing blockers, power reach, resource wells, add-on adjacency (a gap of at most 1.5 units), energy-wall placement, attack and repair range and approach, tower reach, splash damage, and building sight.
-    - The 2D ghost, outline, selection ring, and hit flash draw the real shape. The sprite's drawn bottom stands on the footprint's south edge. Picking takes the footprint plus the drawn sprite rectangle.
+    - Placement shows the blocking outline and buffer under a translucent model. Ground picking uses the footprint. A cached projected silhouette adds wall and roof clicks, excluding the low ramp. A fallback sprite stands on the south edge and accepts clicks in its drawn rectangle.
     - **Pathing cannot always bring a unit right up to a wall.**
       - `PathfindingSystem.MaxApproachGap(radius)` is the unit's radius plus one cell diagonal: the farthest a unit sent toward a wall may stop.
       - Grunts repair from a point just inside `max(1.5 units, MaxApproachGap)` of the nearest wall. With A2's 8 px grid, that is 1.5 units again. A Grunt that ends its path still out of reach drops the order.
@@ -188,10 +209,10 @@ The rule this track delivers: **buildings block exactly where their walls are.**
 - **A2. "Fits if it looks like it fits".**
   - **Cached obstacle grid:** building shapes, terrain blockers, energy walls, and broken bridges are drawn into a cached 8 px grid (1/3 content unit).
   - **Clearance field:** from that grid, compute a distance-to-nearest-obstacle field. A cell is passable for a unit when that distance is at least the unit's radius. Visible gaps and real gaps then agree to within about 4 px.
-  - **Per-unit radius:** units get a `collision_radius` in content data. Proposed starting values:
-    - infantry about 0.6
-    - Rover about 1.1
-    - tanks about 1.5
+  - **Per-unit radius:** units get a `collision_radius` in content data. Ground travel radii follow body and hull widths.
+    - infantry 0.60
+    - Rover 1.30
+    - Medium Tank 1.51 and Heavy Tank 1.80
   - So a gap that lets a Rifleman through can still stop a tank.
   - The grid and field update locally when a building, wall, or bridge changes (a revision counter, like the power dirty flag), not on every path request.
   - **Navmesh fallback:** if the grid proves too slow or imprecise with many building shapes, the fallback is a navigation mesh, for example DotRecast (a pure C#, zlib-licensed library). That is a new dependency and needs approval first.
@@ -204,7 +225,7 @@ The rule this track delivers: **buildings block exactly where their walls are.**
     - **Rebuilds:**
       - Each layer rebuilds only when its inputs change: live building footprints, wall anchors and owners, or bridge integrity.
       - Re-stamping every building is cheap, so "local" updates are whole-layer re-stamps for now.
-    - **`collision_radius`:** infantry 0.6, Rover 1.1, Medium Tank and Heavy Tank 1.5. A cell is passable when its clearance is at least the unit's radius. A cell-aligned gap needs about twice the radius plus one 8 px cell.
+    - **`collision_radius`:** infantry 0.6, Rover 1.30, Medium Tank 1.51 and Heavy Tank 1.80. A cell is passable when its clearance is at least the unit's radius. A cell-aligned gap needs about twice the radius plus one 8 px cell.
     - **A4:**
       - Connected-region labels per (radius, faction) answer reachability without A*. Repeated point queries are cached until obstacles change. A free destination must belong to the start's component; a building target may be reached at its outline. A movement fallback is not proof that the requested point is reachable.
       - AI placement candidates use a temporary read-only footprint overlay and a goal-directed connectivity search with reused scratch buffers. They do not copy the grid, relabel the entire map, or construct an A* path.
@@ -219,18 +240,18 @@ The rule this track delivers: **buildings block exactly where their walls are.**
   - If a bad layout walls the exit, units spawn at the nearest free cell. If that's inside a walled pocket, they're stuck until the player opens it. That is intended.
   - The whole-path "ignore buildings near my start" exemption is removed. A unit that starts inside blocked space paths out from its nearest free cell.
   - **Implemented baseline (2026-10-12).**
-    - `exit_point` is an authored offset in content units. The Hub uses `(0, 4.75)`, south of its 6 × 6 footprint, with clearance for the largest current unit radius. Both factions use the same orientation.
-    - Production uses that point when the unit fits, otherwise the nearest safe cell within 32 square navigation rings (256 px along either grid axis) with a legal escape segment from the exit. At a map edge, it searches inward from the boundary. A spawn never crosses another obstacle to escape a sealed pocket.
-    - A completed, paid order with no safe spawn stays at the front of its producer's queue. It retries only after the navigation revision changes and announces completion only when its unit appears.
-    - New units follow one short path away from the door. A blocked step-clear target keeps its resolved endpoint, avoiding repeated requests. Crowd separation remains A6.
+    - The Hub uses `exit_point` at `(0, 5.6)`, at the south ramp toe with 1.68 m of clearance from the front wall. Both factions use the same orientation.
+    - Production uses that point for infantry. Long vehicles start farther out to clear the wall with the rear of their hull. A blocked spawn uses the nearest safe cell within 32 square navigation rings (256 px along either grid axis) with a legal escape segment from the exit. At a map edge, it searches inward from the boundary. A spawn never crosses another obstacle to escape a sealed pocket.
+    - A completed, paid order with no safe spawn stays at the front of its producer's queue. It retries when the navigation revision changes, or every quarter second for a crowd. It announces completion only when its unit appears.
+    - Each departure reserves a separate stop on a clear short segment. Both sides check live units and departing traffic, including the longer deployment radius of a vehicle.
     - The AI guard checks that the authored exit is passable and connects to its internal rally for the smallest unit, including candidate placements that cover the exit itself. Already disconnected routes do not freeze rebuilding.
-    - Authored mission starts and destroyed-building reveals keep their existing spawn rules and occupant behavior.
+    - Destroyed structures release occupants from the vacated site using the same clearance checks. Pending releases keep victory from firing early.
     - Coverage: `HubSpawnSmoke.cs` exercises both factions, repeated production, all current radius classes, a different authored door offset, blocked exits, sealed pockets, waiting/retry behavior, map edges, the AI guard, and both missions' enemy exits. `test_validate_content_exit_points.py` rejects missing, malformed, non-finite, or inside-footprint exits.
 - **A4. Reachability.**
   - Connected-region labels (per unit-radius class) answer "can I get there?" instantly.
   - When a target is walled off, the unit moves to the nearest reachable point with one search. Today that can mean about 168 full searches.
 - **A5. Straight paths.** Line-of-sight string-pulling over the grid path, using the clearance field, so open-ground moves are 1–2 straight segments.
-- **A6. Separation.** A spatial hash plus separation steering, so units don't stack. Group arrivals spread using the existing formation offsets.
+- **A6. Separation.** A local spatial hash supports friendly steering. Check both the step and the return to the waypoint against navigation. Preserve passage through crowded chokes and reserve separate stops at shared destinations. Group orders keep their existing formation offsets.
 - **A6b. Group moves path once.**
   - A move or attack order for several units runs **one search per radius class** (infantry together, vehicles together) from the group's center to the destination.
   - Each member follows the shared path plus its formation offset, with separation steering (A6) handling the crowding.
@@ -578,14 +599,12 @@ Decided 2026-09-30:
   - **Ground:** 32 m chunks with a 4-layer splat shader (grass, dirt, rock, mud).
   - **Water:** sunken bed, water plane, and a shoreline foam band.
   - **Cliff and rock regions:** raised rock kit meshes.
-  - **Forest regions:** `MultiMesh` tree and undergrowth scatter, with edge falloff.
+  - **Forest regions:** `MultiMesh` tree and undergrowth scatter, with edge falloff. Place trunks and solid stone within authored blockers. Reserve traversable margins for low dressing. Verify gaps using the [terrain clearance rules](content-data-spec.md#terrain-clearance-and-dressing) and the F5 route preview. Changing the art seed must preserve the same paths.
   - **Resource basins:** orange dirt splat and ore rocks.
   - **Bridges:** kit meshes, intact and broken.
   - **A 20–30 m border skirt**, so rotation never shows the void.
 - **Roads are decoration,** derived from lane centerlines, bridges, and base markers. An explicit non-gameplay `decor` list is added to map data only if needed.
-- **Textures:** Poly Haven CC0 ground textures to start.
-- **Props:** CC0 low-poly trees and rocks, restyled to one palette.
-- **Level 1** needs its first terrain regions authored.
+- **First Landing.** The meadow uses a procedural ground shader and [adapted Crimson Moon props](../art/props/meadow/README.md). The 18 groves and 11 outcrops follow the blocking circles tagged `forest` and `rocks`. The northern pass, southern spur and outside tank lane have regression coverage in `LandingClearanceSmoke.cs`.
 - This closes the "editor can't show the vibe" gap: regions drawn in the F5 editor become real terrain in 3D.
 - **Water look:** color comes from water depth (shallow turquoise to deep blue, as in the mockup), with foam where the water surface meets the bank. The shape of the bed is what sells it, which is where Gaea helps (next section).
 

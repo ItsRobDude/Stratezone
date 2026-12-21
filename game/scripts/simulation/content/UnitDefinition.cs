@@ -28,5 +28,6 @@ public sealed record UnitDefinition(
     bool CanRunOverInfantry,
     float RunOverDamage,
     string RunOverDamageType,
-    IReadOnlyList<string> Tags
+    IReadOnlyList<string> Tags,
+    float SpawnRadius
 );

@@ -75,9 +75,9 @@ internal static class FirstLandingMissionSmoke
                 end.FactionId == ContentIds.Factions.PrivateMilitary;
         }), "destroying the enemy Pylon drops the enemy tower-wall route");
         enemyCentralExtractor.ApplyDamage(9999, "explosive");
-        Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(-170, 40)).Success, "retake route places player power");
+        Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(-135, 25)).Success, "retake route places player power");
         Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-220, 160)).Success, "retake route places first player Pylon");
-        Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-10, 120)).Success, "retake route chains player Pylon toward the central well");
+        Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-10, 192)).Success, "retake route chains player Pylon toward the central well");
         Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(140, 210)).Success, "retake route avoids the enemy wall anchors while extending support");
         Assert(routeSimulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(300, 170)).Success, "retake route reaches the central well with powered support");
         var centralRetakeValidation = routeSimulation.ValidatePlacement(ContentIds.Buildings.ExtractorRefinery, missionMarkers["central_well"]);

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "pylon",
+    "triangles": 2080,
+    "surfaces": 2,
+    "mesh_parts": 1,
+    "bounds_min": [
+      -0.625,
+      -0.625,
+      0.0
+    ],
+    "bounds_max": [
+      0.625,
+      0.625,
+      6.139999866485596
+    ],
+    "dimensions": [
+      1.25,
+      1.25,
+      6.139999866485596
+    ],
+    "footprint_m": [
+      1.25,
+      1.25
+    ],
+    "turret_pivot_z_m": null,
+    "editable_objects": 92
+  },
+  {
+    "id": "extractor_refinery",
+    "triangles": 5685,
+    "surfaces": 2,
+    "mesh_parts": 1,
+    "bounds_min": [
+      -2.5,
+      -2.5,
+      0.0
+    ],
+    "bounds_max": [
+      2.5,
+      2.5,
+      3.134999990463257
+    ],
+    "dimensions": [
+      5.0,
+      5.0,
+      3.134999990463257
+    ],
+    "footprint_m": [
+      5.0,
+      5.0
+    ],
+    "turret_pivot_z_m": null,
+    "editable_objects": 140
+  }
+]

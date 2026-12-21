@@ -82,7 +82,7 @@ internal sealed partial class NavigationGrid
     // diagonal crossing it checks both orthogonal cells, just like GetNeighbors.
     private bool TraversePassableCells(SimVector2 from, SimVector2 to, float radius, string factionId, bool escaping)
     {
-        if (!_bounds.Contains(from) || !_bounds.Contains(to)) return false;
+        if (!_bounds.Contains(from, escaping ? 0 : -radius) || !_bounds.Contains(to, -radius)) return false;
         var startCell = CellIndexAt(from);
         var endCell = CellIndexAt(to);
         var x = startCell % Columns;

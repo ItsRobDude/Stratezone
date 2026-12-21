@@ -26,6 +26,7 @@ public sealed class BuildingState
     public float Health { get; private set; }
     public bool IsPowered { get; internal set; }
     public float AttackCooldownRemaining { get; internal set; }
+    public int? LastIncomingAttackerId { get; private set; }
     public SimVector2? LastIncomingAttackOrigin { get; private set; }
     public float HitFlashSeconds { get; private set; }
     private readonly HashSet<string> _completedBarracksUpgradeIds = [];
@@ -65,8 +66,9 @@ public sealed class BuildingState
         return Health - previousHealth;
     }
 
-    internal void RegisterIncomingAttack(SimVector2 origin)
+    internal void RegisterIncomingAttack(int attackerId, SimVector2 origin)
     {
+        LastIncomingAttackerId = attackerId;
         LastIncomingAttackOrigin = origin;
         HitFlashSeconds = 0.28f;
     }

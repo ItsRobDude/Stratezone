@@ -285,16 +285,23 @@ public sealed partial class RtsSimulation
         }
 
         var grid = GetNavigationGrid();
-        if (order.SpawnBlockedNavigationRevision == grid.Revision) return false;
-        var radius = ToWorldRadius(_catalog.GetUnit(order.UnitId).CollisionRadius);
-        if (!TryFindHubSpawnPoint(grid, hub, radius, out var spawnPoint))
+        if (order.SpawnBlockedNavigationRevision == grid.Revision && StepIndex < order.RetrySpawnAt) return false;
+        DebugSpawnSearchCount++;
+        var exit = hub.ExitPoint ?? throw new InvalidOperationException("A spawning building needs an exit point.");
+        var definition = _catalog.GetUnit(order.UnitId);
+        // Keep the authored door at the ramp toe. Move the center of a long
+        // hull outward just enough for its tail plus half a grid cell.
+        var extra = ToWorldRadius(definition.SpawnRadius) + NavigationGrid.CellSize * 0.5f - hub.Footprint.DistanceTo(exit);
+        var preferred = exit + (exit - hub.Position).Normalized() * MathF.Max(0, extra);
+        if (!TryFindSpawnPoint(grid, exit, preferred, definition, hub.FactionId, out var spawnPoint, out var crowded))
         {
             order.SpawnBlockedNavigationRevision = grid.Revision;
+            order.RetrySpawnAt = crowded ? StepIndex + StepsPerSecond / 4 : long.MaxValue;
             return false;
         }
 
         var unit = AddUnit(order.UnitId, order.FactionId, spawnPoint);
-        StepUnitClearOfHub(unit, hub);
+        StepUnitClearOfHub(grid, unit, hub);
         _events.Add(new SimulationEvent(
             order.FactionId,
             "sim.event.training_complete",

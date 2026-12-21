@@ -29,50 +29,35 @@ public sealed partial class RtsSimulation
 
     private void RevealDestroyedBuildingUnits()
     {
-        // Intentional: destroyed-building reveals do not raise player-facing events.
-        // They are quiet on-map consequences documented in system contracts.
-        foreach (var building in _buildings.Where(building =>
-            building.IsDestroyed &&
-            building.Definition.DestroyedReveal is not null &&
-            !_destroyedBuildingReveals.Contains(building.EntityId)).ToArray())
+        foreach (var building in _buildings)
         {
-            var reveal = building.Definition.DestroyedReveal!;
-            if (reveal.Count <= 0 || string.IsNullOrWhiteSpace(reveal.UnitId))
+            if (!building.IsDestroyed || building.Definition.DestroyedReveal is not { } reveal) continue;
+            var released = _releasedUnitCounts.GetValueOrDefault(building.EntityId);
+            if (released >= reveal.Count) continue;
+
+            // The demolished foundation is the one site guaranteed to have been
+            // clear when built. Search from there, never from a fixed side offset.
+            var grid = GetNavigationGrid();
+            var definition = _catalog.GetUnit(reveal.UnitId);
+            while (released < reveal.Count && TryFindSpawnPoint(grid, building.Position, building.Position, definition,
+                building.FactionId, out var point, out _))
             {
-                continue;
+                _releasedUnitCounts[building.EntityId] = ++released;
+                AddUnit(reveal.UnitId, building.FactionId, point, reveal.Occupant);
             }
-
-            _destroyedBuildingReveals.Add(building.EntityId);
-            foreach (var offset in GetDestroyedBuildingRevealOffsets(reveal.Count, reveal.Occupant))
-            {
-                AddUnit(reveal.UnitId, building.FactionId, building.Position + offset, reveal.Occupant);
-            }
-        }
-    }
-
-    private static IEnumerable<SimVector2> GetDestroyedBuildingRevealOffsets(int count, bool occupant)
-    {
-        if (occupant && count == 1)
-        {
-            yield return new SimVector2(85, 45);
-            yield break;
-        }
-
-        var spacing = 34.0f;
-        for (var index = 0; index < count; index++)
-        {
-            var column = index - ((count - 1) * 0.5f);
-            yield return new SimVector2(column * spacing, 44.0f);
         }
     }
 
     private void UpdateMissionState()
     {
-        if (MissionState.Status != MissionStatus.Active)
-        {
-            return;
-        }
+        if (MissionState.Status != MissionStatus.Active) return;
 
-        MissionState = _missionObjectives.Evaluate(_units, _buildings);
+        // An occupied wreck can delay a release. A win must wait for those
+        // enemies, even if another AddUnit triggers evaluation during this tick.
+        var result = _missionObjectives.Evaluate(_units, _buildings);
+        if (result.Status == MissionStatus.Won && _buildings.Any(b =>
+            b.IsDestroyed && b.FactionId == ContentIds.Factions.PrivateMilitary &&
+            b.Definition.DestroyedReveal is { } reveal && _releasedUnitCounts.GetValueOrDefault(b.EntityId) < reveal.Count)) return;
+        MissionState = result;
     }
 }

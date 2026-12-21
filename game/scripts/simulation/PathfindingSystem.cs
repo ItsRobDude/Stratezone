@@ -119,25 +119,6 @@ internal static class PathfindingSystem
         return true;
     }
 
-    public static IReadOnlyList<PathfindingDebugCell> SampleBlockedCells(NavigationGrid grid, float radius, string factionId, float sampleSize)
-    {
-        var cells = new List<PathfindingDebugCell>();
-        var stride = Math.Max(1, (int)MathF.Round(sampleSize / NavigationGrid.CellSize));
-        for (var y = stride / 2; y < grid.Rows; y += stride)
-        {
-            for (var x = stride / 2; x < grid.Columns; x += stride)
-            {
-                var cell = (y * grid.Columns) + x;
-                if (!grid.IsPassable(cell, radius, factionId))
-                {
-                    cells.Add(new PathfindingDebugCell(grid.CellCenter(cell), sampleSize));
-                }
-            }
-        }
-
-        return cells;
-    }
-
     // Both cells share a connected region, so this search always succeeds.
     private static List<int> SearchCells(NavigationGrid grid, int start, int goal, float radius, string factionId)
     {
@@ -243,5 +224,3 @@ internal static class PathfindingSystem
         return grid.HasLineOfSight(from, to, radius, factionId);
     }
 }
-
-internal readonly record struct PathfindingDebugCell(SimVector2 Center, float Size);

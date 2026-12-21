@@ -114,7 +114,7 @@ Current validation command:
 
 - `python tools/validate_content.py`
 
-Godot .NET 4.7 and .NET SDK 8 are the current local tool targets. Launch Godot through `tools/godot.ps1`, which resolves the installed .NET build matching the `Godot.NET.Sdk` pin.
+Use .NET SDK 8 and any stable Godot .NET 4.7.x release. Launch Godot through `tools/godot.ps1`. The C# project keeps its 4.7.0 SDK baseline across patch releases. Godot 4.8 and later require a [compatibility review](engineering-standards.md#godot-compatibility).
 
 Open/compile validation should use:
 

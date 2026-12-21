@@ -7,6 +7,7 @@ namespace Stratezone.Presentation.Studies;
 /// <summary>Isolated asset review. No mission or simulation rules are changed.</summary>
 public partial class RiflemanStudy : Node3D
 {
+    [Export] public bool IndustrialCandidate { get; set; }
     private readonly string[] _clips = { "rifle_ready_idle", "rifle_aim_idle", "rifle_run" };
     private Node3D _soldier = null!;
     private Camera3D _camera = null!;
@@ -19,22 +20,28 @@ public partial class RiflemanStudy : Node3D
     private int _clipIndex;
     private float _yaw = -25f;
     private float _size = 14.5f;
+    private float _pitch = 45;
 
     public override void _Ready()
     {
-        GetWindow().Title = "Stratezone — Rifleman / shared infantry rig study";
+        GetWindow().Title = IndustrialCandidate ? "Stratezone — Rifleman industrial candidate" : "Stratezone — Rifleman / shared infantry rig study";
         _camera = GetNode<Camera3D>("Camera");
-        _soldier = GD.Load<PackedScene>("res://assets/models/studies/rifleman/rifleman_study.glb").Instantiate<Node3D>();
+        _soldier = GD.Load<PackedScene>(IndustrialCandidate
+            ? "res://assets/models/studies/rifleman_industrial/rifleman_study.glb"
+            : "res://assets/models/studies/rifleman/rifleman_study.glb").Instantiate<Node3D>();
         _soldier.Name = "Rifleman";
         AddChild(_soldier);
         _soldier.Position = new Vector3(1.65f, 0, 5.6f);
         _player = new AnimationPlayer { Name = "SharedAnimations" };
         _soldier.AddChild(_player);
-        _player.AddAnimationLibrary("", GD.Load<AnimationLibrary>("res://assets/models/studies/rifleman/infantry_anims.glb"));
+        _player.AddAnimationLibrary("", GD.Load<AnimationLibrary>(IndustrialCandidate
+            ? "res://assets/models/studies/rifleman_industrial/infantry_anims.glb"
+            : "res://assets/models/studies/rifleman/infantry_anims.glb"));
         _player.Play(_clips[0]);
         BuildReviewOverlay();
         UpdateCamera();
         RefreshStatus();
+        if (IndustrialCandidate) SetClose(true);
         GD.Print("Rifleman study: one mesh, shared AnimationLibrary; clips: ", string.Join(", ", _player.GetAnimationList()));
     }
 
@@ -81,6 +88,7 @@ public partial class RiflemanStudy : Node3D
         {
             case Key.Key1: SetClose(true); break;
             case Key.Key2: SetClose(false); break;
+            case Key.Key3: if (IndustrialCandidate) SetSpriteCompare(); break;
             case Key.Home: _yaw = 0; UpdateCamera(); break;
             case Key.R:
                 SelectClip(_clips[(_clipIndex + 1) % _clips.Length]);
@@ -101,10 +109,19 @@ public partial class RiflemanStudy : Node3D
     public void SetClose(bool close)
     {
         _close = close;
+        _pitch = 45;
         _size = close ? 3.7f : 14.5f;
         _yaw = close ? -30 : -25;
         _reference.Visible = close;
         GetNode<Node3D>("Hub").Visible = !close;
+        UpdateCamera();
+    }
+
+    public void SetSpriteCompare()
+    {
+        SetClose(true);
+        _pitch = 20;
+        _size = 3.7f;
         UpdateCamera();
     }
 
@@ -122,15 +139,16 @@ public partial class RiflemanStudy : Node3D
         var yaw = Mathf.DegToRad(_yaw);
         var target = _close ? _soldier.Position + new Vector3(0, 1.08f, 0) : new Vector3(0, 2.6f, 1.2f);
         if (_close) target -= new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw)) * .47f;
-        _camera.Position = target + new Vector3(12 * Mathf.Sin(yaw), 12, 12 * Mathf.Cos(yaw));
+        _camera.Position = target + new Vector3(12 * Mathf.Sin(yaw), 12 * Mathf.Tan(Mathf.DegToRad(_pitch)), 12 * Mathf.Cos(yaw));
         _camera.LookAt(target);
         _camera.Size = _size;
     }
 
     private void RefreshStatus()
     {
-        _status.Text = $"RIFLEMAN STUDY   •   {_clips[_clipIndex]}   {(_paused ? "PAUSED" : "")}\n" +
+        _status.Text = $"RIFLEMAN {(IndustrialCandidate ? "INDUSTRIAL CANDIDATE" : "STUDY")}   •   {_clips[_clipIndex]}   {(_paused ? "PAUSED" : "")}\n" +
             "1: model + sprite   2: beside Hub   R: next clip   Space: pause   T: team color\n" +
-            "Middle drag: rotate   Wheel: zoom   Home: north   |   45° orthographic • meters";
+            "Middle drag: rotate   Wheel: zoom   Home: north   |   " +
+            (IndustrialCandidate ? "3: 20° shape comparison • 1: 45° RTS view • meters" : "45° orthographic • meters");
     }
 }

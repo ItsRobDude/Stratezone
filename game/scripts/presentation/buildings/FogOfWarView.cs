@@ -46,6 +46,23 @@ public partial class FogOfWarView : Node2D
             return;
         }
 
+        // At minimum zoom the viewport can extend well past the last fog cell.
+        // Keep the scenery outside playable space behind the same black mask.
+        if (_visibleWorldBounds is { } view)
+        {
+            var map = new Rect2(_fog.MinX, _fog.MinY, _fog.MaxX - _fog.MinX, _fog.MaxY - _fog.MinY);
+            var inside = view.Intersection(map);
+            if (!inside.HasArea())
+            {
+                DrawRect(view, Colors.Black);
+                return;
+            }
+            DrawRect(new Rect2(view.Position, new Vector2(view.Size.X, inside.Position.Y - view.Position.Y)), Colors.Black);
+            DrawRect(new Rect2(view.Position.X, inside.End.Y, view.Size.X, view.End.Y - inside.End.Y), Colors.Black);
+            DrawRect(new Rect2(view.Position.X, inside.Position.Y, inside.Position.X - view.Position.X, inside.Size.Y), Colors.Black);
+            DrawRect(new Rect2(inside.End.X, inside.Position.Y, view.End.X - inside.End.X, inside.Size.Y), Colors.Black);
+        }
+
         foreach (var cell in _unexploredCellCache)
         {
             var half = cell.Size * 0.5f;

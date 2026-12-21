@@ -150,7 +150,7 @@ internal sealed partial class NavigationGrid
 
     public bool IsPassableAt(SimVector2 point, float radius, string factionId)
     {
-        return _bounds.Contains(point) && IsPassable(CellIndexAt(point), radius, factionId) &&
+        return _bounds.Contains(point, -radius) && IsPassable(CellIndexAt(point), radius, factionId) &&
             IsGeometrySegmentPassable(point, point, radius, factionId);
     }
 
@@ -487,7 +487,10 @@ internal sealed partial class NavigationGrid
     {
         for (var cell = 0; cell < CellCount; cell++)
         {
-            _clearance[cell] = MathF.Min(_terrainClearance[cell], _buildingClearance[cell]);
+            var point = CellCenter(cell);
+            var border = MathF.Min(MathF.Min(point.X - _bounds.MinX, _bounds.MaxX - point.X),
+                MathF.Min(point.Y - _bounds.MinY, _bounds.MaxY - point.Y));
+            _clearance[cell] = MathF.Min(border, MathF.Min(_terrainClearance[cell], _buildingClearance[cell]));
         }
     }
 

@@ -13,6 +13,7 @@ internal static class FootprintSmoke
         ValidateLShapedRangeUsesNearestWall();
         ValidateContentFootprints(context);
         ValidatePlacementPacksToBuffer(context);
+        ValidateExtractorCenter(context);
         ValidatePowerReachesOutline(context);
         ValidateAttackRangeMeasuresToWall(context);
         ValidateFootprintsBlockMovement(context);
@@ -21,6 +22,39 @@ internal static class FootprintSmoke
         ValidateRepairGivesUpWhenWalledOff(context);
         ValidateRetreatStandsDownAtPathEnd(context);
         ValidateEnemyDoesNotWallOffItsHub(context);
+    }
+
+    private static void ValidateExtractorCenter(SmokeTestContext context)
+    {
+        const string extractor = ContentIds.Buildings.ExtractorRefinery;
+        var center = new SimVector2(32, 40);
+        var offset = center + new SimVector2(70, 0);
+        RtsSimulation Fixture(float plantOffset)
+        {
+            var simulation = new RtsSimulation(context.Catalog, 2000, [("well_first_landing_start", center)]);
+            simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-500, 0));
+            simulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, center + new SimVector2(plantOffset, 0));
+            return simulation;
+        }
+
+        var powered = Fixture(-160);
+        Assert(powered.ValidatePlacement(extractor, offset, out var preview).IsLegal && preview == center,
+            "an overlapping preview locks the bore onto the well");
+        var built = powered.TryPlaceBuilding(extractor, offset);
+        Assert(built.Success && built.Building!.Position == center && built.Building.ResourceWellId == "well_first_landing_start",
+            "construction uses the exact preview position and well");
+        Assert(!powered.ValidatePlacement(extractor, offset).IsLegal, "a claimed well cannot be extracted twice");
+        built.Building!.ApplyDamage(10000, "explosive");
+        Assert(powered.TryPlaceBuilding(extractor, offset).Building?.Position == center, "rebuilding reuses the same terrain center");
+
+        var blocked = Fixture(-96);
+        Assert(!blocked.ValidatePlacement(extractor, offset, out var rejected).IsLegal && rejected == center,
+            "offset placement cannot bypass a building blocking the well center");
+        var distant = Fixture(290);
+        Assert(distant.ValidatePlacement(extractor, offset).MessageKey == "sim.placement.requires_powered_support",
+            "power must reach the centered foundation even when the cursor is in range");
+        Assert(distant.ValidatePlacement(extractor, center + new SimVector2(110, 0)).MessageKey == "sim.placement.extractor_requires_well",
+            "placement beyond the capture area remains invalid");
     }
 
     private static void ValidateConvexShapeGeometry()
@@ -178,7 +212,14 @@ internal static class FootprintSmoke
 
                 Assert(simulation.CommandUnitRepairBuilding(grunt.EntityId, hub.EntityId).Success, "Grunt accepts a repair order");
                 var requestsBefore = simulation.DebugPathRequestCount;
-                TickFor(simulation, 15.0f);
+                for (var tick = 0; tick < 15 / RtsSimulation.TickSeconds; tick++)
+                {
+                    var previous = hub.Health;
+                    simulation.Step();
+                    Assert(grunt.ActiveRepair.HasValue == (hub.Health > previous), "only real repair work activates the welder");
+                    if (grunt.ActiveRepair is { } weld)
+                        Assert(!weld.IsBridge && weld.Point == hub.Footprint.ClosestPoint(grunt.Position), "tool faces the nearest wall");
+                }
                 Assert(hub.Health > damagedHealth, $"a Grunt approaching a Hub at {hubPosition} from {startOffset} reaches a wall it can repair");
                 Assert(simulation.DebugPathRequestCount - requestsBefore < 20, $"a repair approach from {startOffset} does not repath every tick");
             }
@@ -202,6 +243,7 @@ internal static class FootprintSmoke
         var requestsBefore = simulation.DebugPathRequestCount;
         TickFor(simulation, 10.0f);
         Assert(hub.Health <= damagedHealth, "a Grunt cannot repair through a ring of buildings");
+        Assert(grunt.ActiveRepair is null, "an unreachable repair leaves the welder off");
         Assert(grunt.RepairTargetBuildingEntityId is null, "a Grunt that cannot reach a building drops the repair order");
         Assert(simulation.DebugPathRequestCount - requestsBefore < 20, "an unreachable repair does not repath every tick");
     }

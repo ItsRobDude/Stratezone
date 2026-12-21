@@ -32,7 +32,7 @@ public partial class Main
         HandleCommandReceipts();
         var alpha = _mapEditorEnabled || _simulation.MissionState.Status != MissionStatus.Active ? 1f : _frameClock.Alpha;
         foreach (var view in _simUnitViews.Values) view.RenderInterpolated(alpha);
-        RefreshWorldPresentation();
+        RefreshWorldPresentation((float)delta);
     }
 
     private void ResetSimulationLoop()
@@ -85,11 +85,25 @@ public partial class Main
             });
     }
 
-    private void RefreshWorldPresentation()
+    protected virtual bool UseBuildingModel(BuildingState building) => true;
+
+    private void RefreshWorldPresentation(float delta)
     {
         if (_simulation is null) return;
-        var bounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var zoom = CurrentCameraZoom();
+        if (_camera != null && _camera.Zoom != MapZoom(zoom)) _camera.Zoom = MapZoom(zoom);
+        var bounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
+        if (_unitLayer != null && _camera != null)
+        {
+            _unitLayer.Visible = !_mapEditorEnabled;
+            if (!_mapEditorEnabled) _unitLayer.Align(_camera);
+            if (_meadow != null)
+            {
+                _meadow.Visible = !_mapEditorEnabled;
+                if (!_mapEditorEnabled) _meadow.Align(_unitLayer);
+            }
+            _mapRegionView?.ShowTerrainModels(_meadow?.Visible == true);
+        }
         foreach (var view in _simUnitViews.Values)
         {
             var unit = view.State;
@@ -97,6 +111,8 @@ public partial class Main
                 (unit.FactionId != ContentIds.Factions.PrivateMilitary || _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, unit.Position)) &&
                 IsCircleInsideWorldBounds(ToSim(view.Position), view.SelectionRadius, bounds);
             view.SetCameraZoom(zoom);
+            view.SetEditorMode(_mapEditorEnabled);
+            _unitLayer?.Present(view, delta);
         }
         foreach (var building in _simulation.Buildings)
             if (_buildingViews.TryGetValue(building.EntityId, out var view))
@@ -105,11 +121,17 @@ public partial class Main
                     (building.FactionId != ContentIds.Factions.PrivateMilitary || _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)) &&
                     IsCircleInsideWorldBounds(building.Position, building.Footprint.BoundingRadius, bounds);
                 view.SetCameraZoom(zoom);
+                _unitLayer?.PresentBuilding(view, building, _mapEditorEnabled, UseBuildingModel(building));
             }
+        if (!_mapEditorEnabled) _unitLayer?.PresentWalls(_simulation.EnergyWalls);
         for (var index = 0; index < _resourceWellViews.Count; index++)
         {
             var view = _resourceWellViews[index];
-            view.Visible = IsCircleInsideWorldBounds(_simulation.ResourceWells[index].Position, 48f, bounds);
+            var well = _simulation.ResourceWells[index];
+            // Only hide the placeholder marker while the occupying building is actually presented.
+            var covered = well.ExtractorEntityId is int id && _buildingViews.TryGetValue(id, out var extractor) && extractor.Visible;
+            view.Visible = (_mapEditorEnabled || !covered) && IsCircleInsideWorldBounds(well.Position, 48f, bounds);
+            view.SetEditorMode(_mapEditorEnabled, _meadow?.Visible == true);
             view.SetCameraZoom(zoom);
         }
         _fogOfWarView?.UpdateFromState(_simulation.PlayerFog, bounds);

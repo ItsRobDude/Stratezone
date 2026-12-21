@@ -121,6 +121,7 @@ public partial class Main
             _mapEditorPalettePanel.AnchorBottom = 1.0f;
             _mapEditorPalettePanel.OffsetLeft = margin;
             _mapEditorPalettePanel.OffsetRight = margin + (64.0f * _uiScale);
+            if (_mapEditorOverlay != null) _mapEditorOverlay.LegendLeft = _mapEditorPalettePanel.OffsetRight + 10;
             _mapEditorPalettePanel.OffsetTop = 96.0f * _uiScale;
             _mapEditorPalettePanel.OffsetBottom = -64.0f * _uiScale;
             if (_mapEditorPaletteList is not null)

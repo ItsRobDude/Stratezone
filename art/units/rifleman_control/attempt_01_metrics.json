@@ -1,0 +1,171 @@
+{
+  "blender": "5.2.2 LTS",
+  "source": "art\\units\\rifleman_control\\attempt_01.blend",
+  "source_sha256": "c11fb1a9a224a860f9ae2c5516cc51f698cf8f098693869d47332319f5cea482",
+  "attempt": 1,
+  "triangles": 1940,
+  "mesh_objects": 59,
+  "source_method": "new explicit reference-form outer surfaces; background bpy authoring; no prior mesh/factory inputs",
+  "rigged": false,
+  "textures": false,
+  "runtime_export": false,
+  "accepted": false,
+  "render_method": {
+    "engine": "Cycles CPU",
+    "samples": 12,
+    "orthographic_height": 2.55,
+    "resolution": [
+      680,
+      920
+    ],
+    "light": "fixed world key/fill/rim",
+    "view_transform": "Standard"
+  },
+  "captures": [
+    {
+      "file": "flat_000.png",
+      "yaw": 155,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_045.png",
+      "yaw": 110,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_090.png",
+      "yaw": 65,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_135.png",
+      "yaw": 20,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_180.png",
+      "yaw": -25,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_225.png",
+      "yaw": -70,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_270.png",
+      "yaw": -115,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "flat_315.png",
+      "yaw": -160,
+      "pitch": 20,
+      "mode": "flat"
+    },
+    {
+      "file": "clay_000.png",
+      "yaw": 155,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_045.png",
+      "yaw": 110,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_090.png",
+      "yaw": 65,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_135.png",
+      "yaw": 20,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_180.png",
+      "yaw": -25,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_225.png",
+      "yaw": -70,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_270.png",
+      "yaw": -115,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "clay_315.png",
+      "yaw": -160,
+      "pitch": 20,
+      "mode": "clay"
+    },
+    {
+      "file": "silhouette_000.png",
+      "yaw": 155,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_045.png",
+      "yaw": 110,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_090.png",
+      "yaw": 65,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_135.png",
+      "yaw": 20,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_180.png",
+      "yaw": -25,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_225.png",
+      "yaw": -70,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_270.png",
+      "yaw": -115,
+      "pitch": 20,
+      "mode": "silhouette"
+    },
+    {
+      "file": "silhouette_315.png",
+      "yaw": -160,
+      "pitch": 20,
+      "mode": "silhouette"
+    }
+  ],
+  "scope": "static whole-form test only; not production or animation acceptance"
+}

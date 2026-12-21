@@ -34,6 +34,14 @@ class CollisionRadiusValidationTests(unittest.TestCase):
         errors = [error for error in VALIDATOR.validate_unit_and_building_combat_fields(self.records) if "collision_radius" in error]
         self.assertEqual(errors, [])
 
+    def test_spawn_radius_reserves_at_least_the_hull_width_within_tracked_clearance(self):
+        for radius in (None, True, 0, 1.1, 2.61, float("nan")):
+            with self.subTest(radius=radius):
+                records = copy.deepcopy(self.records)
+                records["unit_rover"]["spawn_radius"] = radius
+                errors = VALIDATOR.validate_unit_and_building_combat_fields(records)
+                self.assertTrue(any("unit_rover.spawn_radius" in error for error in errors))
+
     def test_missing_radius_is_rejected(self):
         self.assertTrue(self.radius_errors(remove=True))
 

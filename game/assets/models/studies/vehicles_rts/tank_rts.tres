@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/models/studies/vehicles_rts/vehicle_rts.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/studies/vehicles_rts/tank_rts_tank_surface.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/surface_atlas = ExtResource("2")
+shader_parameter/track_length = 10.689575
+shader_parameter/wheel_radius = 0.307
+shader_parameter/shoe_count = 56.0

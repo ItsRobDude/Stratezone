@@ -184,6 +184,7 @@ public sealed partial class RtsSimulation
             return true;
         }
 
+        unit.ActiveRepair = (target.Footprint.ClosestPoint(unit.Position), false);
         SpendMaterialsForFaction(unit.FactionId, repaired * materialPerHealth);
         if (!target.IsDamaged)
         {

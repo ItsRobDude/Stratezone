@@ -69,8 +69,8 @@ public partial class GreyboxSimUnit
             ? animationConfig.SpriteScale
             : DirectionalSpriteScale;
         _directionalSprite.Texture = texture;
-        _directionalSprite.Scale = Vector2.One * spriteScale;
-        _directionalSprite.Position = GetSpriteOriginOffset(texture, spriteScale);
+        _directionalSprite.Scale = _billboard * spriteScale;
+        _directionalSprite.Position = GetSpriteOriginOffset(texture, spriteScale) * _billboard;
     }
 
     private Texture2D? GetCurrentDirectionalTexture(out UnitRunAnimationConfig? animationConfig)

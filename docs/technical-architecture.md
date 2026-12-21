@@ -526,7 +526,7 @@ Current development tooling includes an internal in-game map editor/tuner overla
 The project should continue growing:
 
 - debug overlay for entity IDs, power, passability, and AI state
-- F5 map editor/tuner hardening for route proof, live validation breadth, and map-object/bridge authoring ergonomics
+- F5 map editor/tuner hardening for live validation and bridge authoring. The P layer builds a separate starting simulation from the edited map and mission on demand. It uses the runtime clearance grid and pathfinder for both factions, caches spans by edit revision, and refreshes routes after a drag ends. See [terrain clearance](content-data-spec.md#terrain-clearance-and-dressing).
 - mission event log
 - deterministic test map or scenario
 - fast restart hotkey in development builds

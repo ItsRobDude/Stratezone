@@ -521,7 +521,7 @@ These are not first-prototype commitments:
 
 ## Open Decisions
 
-- Final footprint outlines and buffer value (first-pass sprite-based outlines and a uniform 0.25 buffer landed in Track A1; retune them when 3D models export real outlines), plus unit `collision_radius` values (first pass landed in Track A2: infantry 0.6, Rover 1.1, tanks 1.5).
+- Final footprint outlines and buffer value (first-pass sprite-based outlines and a uniform 0.25 buffer landed in Track A1; retune them when 3D models export real outlines), plus unit `collision_radius` values (current movement radii are 0.60 for infantry, 1.30 for the Rover, 1.51 for the Medium Tank and 1.80 for the Heavy Tank).
 - Grunt replacement cost relative to basic combat units.
 - Exact Level 3 route/map shape for making Vehicle Bay/Rover matter without replacing infantry.
 - Exact Guardian Retrofit cost, build time, and Grunt-count tuning after Level 2 playtests.

@@ -18,7 +18,6 @@
         "success_key": "mission.mission_first_landing.success",
         "failure_key": "mission.mission_first_landing.failure",
         "retry_hint_key": "mission.mission_first_landing.retry_hint",
-        "tactical_note_key": "mission.mission_first_landing.tactical_note",
         "map_callouts": [
           {
             "marker": "central_well",

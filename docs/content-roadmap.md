@@ -1348,7 +1348,8 @@ Purpose: give each mission a reason to exist before the player starts issuing or
 Direction:
 
 - Use short pre-mission briefings, not long cutscenes.
-- Recommended structure: mission title, one situation paragraph, 3-5 objective bullets, starting assets/restrictions, and one tactical note if needed.
+- Recommended structure: mission title, one situation paragraph, 3-5 objective bullets, starting assets/restrictions.
+- Say what to achieve and leave out how. Never explain a trick the map lets the player find. First Landing has no tactical note for that reason.
 - Keep story practical: landed off-course, supplies low, field module online, damaged outpost, extraction, siege, snow route.
 - Avoid lore encyclopedia entries, long named-cast exchanges, or mystery-tech hooks.
 

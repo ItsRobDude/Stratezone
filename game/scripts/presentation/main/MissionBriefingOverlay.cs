@@ -7,6 +7,7 @@ public partial class MissionBriefingOverlay : Panel
     private readonly Label _tactical = new();
     private readonly Label _footer = new();
     private float _uiScale = 1.0f;
+    private Vector2 _viewportSize;
 
     public override void _Ready()
     {
@@ -32,8 +33,9 @@ public partial class MissionBriefingOverlay : Panel
     public void ApplyUiScale(float uiScale, Vector2 viewportSize)
     {
         _uiScale = uiScale;
+        _viewportSize = viewportSize;
         var width = Mathf.Min(720.0f * uiScale, viewportSize.X - (48.0f * uiScale));
-        var height = Mathf.Min(270.0f * uiScale, viewportSize.Y - (96.0f * uiScale));
+        var height = Mathf.Min((_tactical.Text.Length > 0 ? 270.0f : 206.0f) * uiScale, viewportSize.Y - (96.0f * uiScale));
         AnchorLeft = 0.5f;
         AnchorTop = 0.5f;
         AnchorRight = 0.5f;
@@ -58,7 +60,10 @@ public partial class MissionBriefingOverlay : Panel
     {
         _title.Text = title;
         _body.Text = body;
-        _tactical.Text = tactical;
         _footer.Text = footer;
+        if (_tactical.Text == tactical) return;
+        _tactical.Text = tactical;
+        // Without a note the panel is shorter.
+        ApplyUiScale(_uiScale, _viewportSize);
     }
 }

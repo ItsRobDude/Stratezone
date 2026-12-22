@@ -334,8 +334,8 @@ def check_first_landing(mission: dict[str, Any], content: Content, require: Requ
         "First Landing should keep its localized retry hint key.",
     )
     require(
-        presentation.get("tactical_note_key") == "mission.mission_first_landing.tactical_note",
-        "First Landing should keep its localized tactical note key.",
+        not presentation.get("tactical_note_key"),
+        "First Landing has no tactical note. The player finds the power route without being told.",
     )
 
     doc_text = "\n".join(

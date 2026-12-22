@@ -32,9 +32,7 @@ Keep it to this one page. It is here so that missions, maps and factions fit tog
 - Whether there are more human bands with a look and style of their own
 - What a "Stratezone" is, and names for the planet and the bands
 
-## What doesn't match yet
-
-- **The First Landing briefing** says "while communications are restored". It should say that you are trying to reach your own scattered people. Rob is still picking the words.
+## What this means for the game
 
 Aliens being true in the story puts nothing in the game yet. Alien units, buildings or technology still need Rob's go-ahead and a place in the roadmap. Ancient mystery technology stays out.
 

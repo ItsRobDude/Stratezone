@@ -660,6 +660,7 @@ PowerLinkSmoke.Run(context);
 PlacementReachSmoke.Run(context);
 FootprintSmoke.Run(context);
 NavigationSmoke.Run(context);
+ShortcutSmoke.Run(context);
 HubSpawnSmoke.Run(context);
 LandingClearanceSmoke.Run(context);
 RenderSnapshotSmoke.Run(context);

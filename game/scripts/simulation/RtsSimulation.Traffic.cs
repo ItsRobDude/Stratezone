@@ -2,31 +2,74 @@ namespace Stratezone.Simulation;
 
 public sealed partial class RtsSimulation
 {
-    // Rebuild lazily on the first move of each step. A bucket spans two maximum
-    // radii plus a tick's travel. Neighbor lists hold live positions as units move.
+    // Who stands where, so nobody has to look at every unit on the map. Rebuild lazily on the first
+    // use in each step. A bucket spans two maximum radii plus a tick's travel. Units keep moving
+    // during the step, so always check their live position and look StepTravel further.
     private const float TrafficCell = 144;
+    internal const float StepTravel = 24;
     private readonly Dictionary<(int, int), List<UnitState>> _traffic = [];
+    private readonly Dictionary<(int, int), List<(SimVector2 Spot, float Radius)>> _claimedSpots = [];
+    private readonly List<UnitState> _nearEnemyHome = [];
     private readonly List<UnitState> _nearby = [];
     private long _trafficStep = -1;
 
     private static (int, int) TrafficKey(SimVector2 p) =>
         ((int)MathF.Floor(p.X / TrafficCell), (int)MathF.Floor(p.Y / TrafficCell));
 
-    private void GatherTraffic(UnitState mover, float distance)
+    private static void PutInBucket<T>(Dictionary<(int, int), List<T>> buckets, SimVector2 point, T item)
     {
-        if (_trafficStep != StepIndex)
+        var key = TrafficKey(point);
+        if (!buckets.TryGetValue(key, out var bucket)) buckets[key] = bucket = [];
+        bucket.Add(item);
+    }
+
+    private void EnsureTraffic()
+    {
+        if (_trafficStep == StepIndex) return;
+        _trafficStep = StepIndex;
+        foreach (var bucket in _traffic.Values) bucket.Clear();
+        _nearEnemyHome.Clear();
+        var home = ToWorldRadius(EnemyDoctrine.HomeRadius) + StepTravel;
+        foreach (var unit in _units)
         {
-            _trafficStep = StepIndex;
-            foreach (var bucket in _traffic.Values) bucket.Clear();
-            foreach (var unit in _units)
+            if (unit.IsDestroyed) continue;
+            PutInBucket(_traffic, unit.Position, unit);
+            if (IsArmedPlayerTroop(unit) && unit.Position.DistanceTo(_enemyAi.HubPosition) <= home) _nearEnemyHome.Add(unit);
+        }
+    }
+
+    // Of two at the same distance, the one who came first.
+    internal UnitState? FindNearestFoe(SimVector2 from, float range, string factionId)
+    {
+        EnsureTraffic();
+        var needsExploredGround = factionId == ContentIds.Factions.PlayerExpedition;
+        var reach = new SimVector2(range + StepTravel, range + StepTravel);
+        var (firstColumn, firstRow) = TrafficKey(from - reach);
+        var (lastColumn, lastRow) = TrafficKey(from + reach);
+        UnitState? nearest = null;
+        var nearestDistance = range;
+        for (var row = firstRow; row <= lastRow; row++)
+        for (var column = firstColumn; column <= lastColumn; column++)
+        {
+            if (!_traffic.TryGetValue((column, row), out var bucket)) continue;
+            foreach (var candidate in bucket)
             {
-                if (unit.IsDestroyed) continue;
-                var key = TrafficKey(unit.Position);
-                if (!_traffic.TryGetValue(key, out var bucket)) _traffic[key] = bucket = [];
-                bucket.Add(unit);
+                if (candidate.IsDestroyed || candidate.FactionId == factionId) continue;
+                var distance = candidate.Position.DistanceTo(from);
+                if (!(distance < nearestDistance ||
+                    (distance == nearestDistance && (nearest is null || candidate.EntityId < nearest.EntityId)))) continue;
+                if (needsExploredGround && !IsVisibleToFaction(factionId, candidate.Position)) continue;
+                nearest = candidate;
+                nearestDistance = distance;
             }
         }
 
+        return nearest;
+    }
+
+    private void GatherTraffic(UnitState mover, float distance)
+    {
+        EnsureTraffic();
         _nearby.Clear();
         var (x, y) = TrafficKey(mover.Position);
         for (var row = y - 1; row <= y + 1; row++)
@@ -108,10 +151,28 @@ public sealed partial class RtsSimulation
         if (!CanSpread(unit)) return;
 
         var radius = ToWorldRadius(unit.Definition.SpawnRadius);
-        bool Occupied(SimVector2 point) => _units.Any(other =>
-            other != unit && !other.IsDestroyed && other.FactionId == unit.FactionId &&
-            (other.MoveTarget == null || other.ReservingStop) &&
-            point.DistanceTo(other.MoveTarget ?? other.Position) < radius + ToWorldRadius(other.Definition.SpawnRadius));
+        foreach (var bucket in _claimedSpots.Values) bucket.Clear();
+        foreach (var other in _units)
+        {
+            if (other == unit || other.IsDestroyed || other.FactionId != unit.FactionId ||
+                (other.MoveTarget != null && !other.ReservingStop)) continue;
+            var spot = other.MoveTarget ?? other.Position;
+            PutInBucket(_claimedSpots, spot, (spot, ToWorldRadius(other.Definition.SpawnRadius)));
+        }
+
+        bool Occupied(SimVector2 point)
+        {
+            var (x, y) = TrafficKey(point);
+            for (var row = y - 1; row <= y + 1; row++)
+            for (var column = x - 1; column <= x + 1; column++)
+            {
+                if (!_claimedSpots.TryGetValue((column, row), out var bucket)) continue;
+                foreach (var claim in bucket)
+                    if (point.DistanceTo(claim.Spot) < radius + claim.Radius) return true;
+            }
+            return false;
+        }
+
         if (!Occupied(unit.Position)) return;
 
         var grid = GetNavigationGrid();

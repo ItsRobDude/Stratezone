@@ -63,7 +63,7 @@ public sealed partial class RtsSimulation
         return PathfindingSystem.FindPath(GetNavigationGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId);
     }
 
-    private List<NavigationWall> GetNavigationWalls(Func<EnergyWallSegment, bool>? include = null)
+    internal List<NavigationWall> GetNavigationWalls(Func<EnergyWallSegment, bool>? include = null)
     {
         var walls = new List<NavigationWall>(_energyWalls.Count);
         foreach (var wall in _energyWalls)

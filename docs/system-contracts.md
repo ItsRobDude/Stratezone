@@ -394,7 +394,7 @@ Prototype behavior:
 - hostile tower walls use a short end-cap buffer so an authored chokepoint can seal against nearby cliffs/water/blocked terrain instead of being bypassed by walking around the tower. The buffer is drawn as a faded end past each tower, in the preview and on the live wall.
 - tower walls block movement, not line-of-fire; units may shoot through a wall if their weapon range reaches the target
 - building placement cannot cut through an active wall gap
-- pathing uses a cached 8 px clearance field around live building footprints, blocking terrain, and hostile wall segments. A unit passes where the clearance is at least its `collision_radius`.
+- pathing uses a cached 8 px clearance field around live building footprints, blocking terrain, and hostile wall segments. A unit passes where the clearance is at least its `collision_radius`. When a building appears or goes, only the ground around it is measured again.
 - a unit standing in blocked space, such as a building placed on top of it, walks to its nearest passable cell with a legal escape segment. The escape may leave a blocker already intersecting the unit, but cannot cross another obstacle or hostile wall.
 - a blocked or unreachable destination resolves to the nearest reachable point near it, and paths are straightened wherever the unit has line of sight
 - an order to somewhere sealed off by a hostile energy wall takes the unit up to the wall. An attack order carries on by itself when the wall falls; a move order ends at the wall.

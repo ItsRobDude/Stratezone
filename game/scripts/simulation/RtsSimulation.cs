@@ -18,6 +18,7 @@ public sealed partial class RtsSimulation
     private readonly ContentCatalog _catalog;
     private readonly List<BuildingState> _buildings = [];
     private readonly List<UnitState> _units = [];
+    private readonly Dictionary<int, UnitState> _unitsById = [];
     private readonly List<ProductionOrderState> _productionOrders = [];
     private readonly List<ResourceWellState> _resourceWells = [];
     private readonly List<EnergyWallSegment> _energyWalls = [];
@@ -438,6 +439,8 @@ public sealed partial class RtsSimulation
         var unit = new UnitState(_nextEntityId++, _catalog.GetUnit(unitId), factionId, position);
         unit.IsColonyHubOccupant = isColonyHubOccupant;
         _units.Add(unit);
+        _unitsById.Add(unit.EntityId, unit);
+        _trafficStep = -1; // The map of who stands where does not know him yet.
         RecomputeFog();
         UpdateMissionState();
         return unit;
@@ -577,9 +580,9 @@ public sealed partial class RtsSimulation
         return _buildings.FirstOrDefault(building => building.EntityId == entityId && !building.IsDestroyed);
     }
 
-    private UnitState? FindLiveUnit(int entityId)
+    internal UnitState? FindLiveUnit(int entityId)
     {
-        return _units.FirstOrDefault(unit => unit.EntityId == entityId && !unit.IsDestroyed);
+        return _unitsById.TryGetValue(entityId, out var unit) && !unit.IsDestroyed ? unit : null;
     }
 
     private bool HasPoweredBuilding(string factionId, string buildingId)

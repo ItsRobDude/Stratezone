@@ -2,8 +2,15 @@ namespace Stratezone.Simulation;
 
 public sealed class FogOfWarState
 {
-    private readonly HashSet<(int X, int Y)> _visible = [];
-    private readonly HashSet<(int X, int Y)> _explored = [];
+    // Units may look a little past the edge of the map. Nothing further out is kept.
+    private const int Margin = 8;
+
+    // One entry per cell. A cell is visible when it was seen since the last BeginVisibilityUpdate.
+    private readonly int _columns;
+    private readonly int _rows;
+    private readonly int[] _lastSeen;
+    private readonly bool[] _explored;
+    private int _update = 1;
 
     public FogOfWarState(float minX, float maxX, float minY, float maxY, float cellSize)
     {
@@ -12,6 +19,10 @@ public sealed class FogOfWarState
         MinY = minY;
         MaxY = maxY;
         CellSize = cellSize;
+        _columns = ToCellX(maxX) + 1 + (2 * Margin);
+        _rows = ToCellY(maxY) + 1 + (2 * Margin);
+        _lastSeen = new int[_columns * _rows];
+        _explored = new bool[_columns * _rows];
     }
 
     public float MinX { get; }
@@ -24,15 +35,15 @@ public sealed class FogOfWarState
 
     public void BeginVisibilityUpdate()
     {
-        _visible.Clear();
+        _update++;
     }
 
     public void Reveal(SimVector2 position, float radius)
     {
-        var minCellX = ToCellX(position.X - radius);
-        var maxCellX = ToCellX(position.X + radius);
-        var minCellY = ToCellY(position.Y - radius);
-        var maxCellY = ToCellY(position.Y + radius);
+        var minCellX = Math.Max(-Margin, ToCellX(position.X - radius));
+        var maxCellX = Math.Min(_columns - Margin - 1, ToCellX(position.X + radius));
+        var minCellY = Math.Max(-Margin, ToCellY(position.Y - radius));
+        var maxCellY = Math.Min(_rows - Margin - 1, ToCellY(position.Y + radius));
 
         for (var cellX = minCellX; cellX <= maxCellX; cellX++)
         {
@@ -44,9 +55,11 @@ public sealed class FogOfWarState
                     continue;
                 }
 
-                var key = (cellX, cellY);
-                _visible.Add(key);
-                MarkExplored(key);
+                var index = IndexOf(cellX, cellY);
+                _lastSeen[index] = _update;
+                if (_explored[index]) continue;
+                _explored[index] = true;
+                ExploredRevision++;
             }
         }
     }
@@ -58,7 +71,8 @@ public sealed class FogOfWarState
             return true;
         }
 
-        return _visible.Contains(ToCell(position));
+        var index = IndexOf(position);
+        return index >= 0 && _lastSeen[index] == _update;
     }
 
     public bool IsExplored(SimVector2 position)
@@ -68,7 +82,8 @@ public sealed class FogOfWarState
             return true;
         }
 
-        return _explored.Contains(ToCell(position));
+        var index = IndexOf(position);
+        return index >= 0 && _explored[index];
     }
 
     public IEnumerable<FogCell> GetUnexploredCells()
@@ -87,7 +102,7 @@ public sealed class FogOfWarState
         {
             for (var cellY = minCellY; cellY <= maxCellY; cellY++)
             {
-                if (_explored.Contains((cellX, cellY)))
+                if (_explored[IndexOf(cellX, cellY)])
                 {
                     continue;
                 }
@@ -97,9 +112,19 @@ public sealed class FogOfWarState
         }
     }
 
-    private (int X, int Y) ToCell(SimVector2 position)
+    private int IndexOf(int cellX, int cellY)
     {
-        return (ToCellX(position.X), ToCellY(position.Y));
+        return ((cellY + Margin) * _columns) + cellX + Margin;
+    }
+
+    // -1 when the point is too far outside the map.
+    private int IndexOf(SimVector2 position)
+    {
+        var cellX = ToCellX(position.X);
+        var cellY = ToCellY(position.Y);
+        return cellX < -Margin || cellY < -Margin || cellX >= _columns - Margin || cellY >= _rows - Margin
+            ? -1
+            : IndexOf(cellX, cellY);
     }
 
     private int ToCellX(float value)
@@ -117,13 +142,5 @@ public sealed class FogOfWarState
         return new SimVector2(
             MinX + (cellX * CellSize) + (CellSize * 0.5f),
             MinY + (cellY * CellSize) + (CellSize * 0.5f));
-    }
-
-    private void MarkExplored((int X, int Y) cell)
-    {
-        if (_explored.Add(cell))
-        {
-            ExploredRevision++;
-        }
     }
 }

@@ -287,14 +287,7 @@ public sealed partial class RtsSimulation
             return null;
         }
 
-        var range = ToWorldRadius(unit.Definition.AttackRange);
-        return _units
-            .Where(candidate => candidate.FactionId != unit.FactionId && !candidate.IsDestroyed)
-            .Where(candidate => unit.FactionId != ContentIds.Factions.PlayerExpedition ||
-                IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, candidate.Position))
-            .Where(candidate => candidate.Position.DistanceTo(unit.Position) <= range)
-            .OrderBy(candidate => candidate.Position.DistanceTo(unit.Position))
-            .FirstOrDefault();
+        return FindNearestFoe(unit.Position, ToWorldRadius(unit.Definition.AttackRange), unit.FactionId);
     }
 
     private UnitState? FindNearestHostileUnitForBuilding(BuildingState building)

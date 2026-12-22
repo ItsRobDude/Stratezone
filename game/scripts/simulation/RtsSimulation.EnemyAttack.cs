@@ -274,7 +274,7 @@ public sealed partial class RtsSimulation
     }
 
     // Units the mission makes worth chasing wherever they are seen, such as the Commander.
-    private bool IsEnemyPrey(UnitState unit) => EnemyDoctrine.HuntUnitIds.Contains(unit.Definition.Id, StringComparer.Ordinal);
+    internal bool IsEnemyPrey(UnitState unit) => EnemyDoctrine.HuntUnitIds.Contains(unit.Definition.Id, StringComparer.Ordinal);
 
     private UnitState? FindVisibleEnemyPrey()
     {

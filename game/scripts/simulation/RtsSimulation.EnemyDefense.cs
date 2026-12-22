@@ -22,10 +22,10 @@ public sealed partial class RtsSimulation
         return true;
     }
 
-    private static bool IsArmedPlayerTroop(UnitState unit) =>
+    internal static bool IsArmedPlayerTroop(UnitState unit) =>
         unit.FactionId == ContentIds.Factions.PlayerExpedition && !unit.IsDestroyed && unit.Definition.CanAttack;
 
-    private bool IsInsideEnemyHome(UnitState unit) =>
+    internal bool IsInsideEnemyHome(UnitState unit) =>
         unit.Position.DistanceTo(_enemyAi.HubPosition) <= ToWorldRadius(EnemyDoctrine.HomeRadius) &&
         (!EnemyDoctrine.HomeAlarmNeedsSight || IsKnownToEnemy(unit));
 
@@ -463,14 +463,16 @@ public sealed partial class RtsSimulation
             .FirstOrDefault();
     }
 
-    private UnitState? FindEnemyBaseIntruder(UnitState unit)
+    internal UnitState? FindEnemyBaseIntruder(UnitState unit)
     {
         if (!unit.Definition.CanAttack || unit.Definition.AttackRange <= 0.0f)
         {
             return null;
         }
 
-        return _units
+        EnsureTraffic();
+        if (_nearEnemyHome.Count == 0) return null;
+        return _nearEnemyHome
             .Where(candidate => IsArmedPlayerTroop(candidate) && IsInsideEnemyHome(candidate))
             .OrderBy(candidate => IsEnemyPrey(candidate) ? 0 : 1)
             .ThenBy(candidate => candidate.Position.DistanceTo(unit.Position))

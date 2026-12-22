@@ -36,6 +36,8 @@ internal sealed partial class NavigationGrid
     private readonly PriorityQueue<int, float> _reachabilityFrontier = new();
 
     private readonly List<BuildingFootprint> _footprintKey = [];
+    private readonly HashSet<BuildingFootprint> _goneFootprints = [];
+    private readonly List<BuildingFootprint> _newFootprints = [];
     private readonly List<(int Start, int End, string Owner)> _wallKey = [];
     private readonly List<bool> _bridgeKey = [];
     private IReadOnlyList<MapRegionDefinition>? _regionKey;
@@ -111,21 +113,21 @@ internal sealed partial class NavigationGrid
             RebuildTerrain(regions, bridges);
         }
 
-        if (buildingsChanged)
-        {
-            Array.Fill(_buildingClearance, MaxClearance);
-            foreach (var footprint in _footprintKey)
-            {
-                StampFootprint(footprint);
-            }
-        }
-
         if (wallsChanged)
         {
             RebuildWalls(walls);
         }
 
-        CombineLayers();
+        if (buildingsChanged)
+        {
+            RestampChangedFootprints();
+        }
+
+        if (terrainChanged)
+        {
+            CombineLayers(new CellArea(0, 0, Columns - 1, Rows - 1));
+        }
+
         _components.Clear();
         _reachability.Clear();
     }
@@ -381,8 +383,16 @@ internal sealed partial class NavigationGrid
         changed |= !changed && index != _footprintKey.Count;
         if (changed)
         {
+            _goneFootprints.Clear();
+            _goneFootprints.UnionWith(_footprintKey);
+            _newFootprints.Clear();
             _footprintKey.Clear();
-            _footprintKey.AddRange(buildings.Where(building => !building.IsDestroyed).Select(building => building.Footprint));
+            foreach (var building in buildings)
+            {
+                if (building.IsDestroyed) continue;
+                _footprintKey.Add(building.Footprint);
+                if (!_goneFootprints.Remove(building.Footprint)) _newFootprints.Add(building.Footprint);
+            }
         }
 
         return changed;
@@ -442,10 +452,39 @@ internal sealed partial class NavigationGrid
         }
     }
 
-    private void StampFootprint(BuildingFootprint footprint)
+    // One building only changes the clearance around itself, so the rest of the map is left alone.
+    // The result is the same as measuring every building again.
+    private void RestampChangedFootprints()
+    {
+        foreach (var gone in _goneFootprints)
+        {
+            var area = AreaAround(gone);
+            ForEachCellIn(area, cell => _buildingClearance[cell] = MaxClearance);
+            foreach (var footprint in _footprintKey)
+            {
+                StampFootprint(footprint, area.Overlap(AreaAround(footprint)));
+            }
+
+            CombineLayers(area);
+        }
+
+        foreach (var footprint in _newFootprints)
+        {
+            var area = AreaAround(footprint);
+            StampFootprint(footprint, area);
+            CombineLayers(area);
+        }
+    }
+
+    private CellArea AreaAround(BuildingFootprint footprint)
     {
         var reach = new SimVector2(footprint.BoundingRadius + MaxClearance, footprint.BoundingRadius + MaxClearance);
-        ForEachCellIn(footprint.Origin - reach, footprint.Origin + reach, cell =>
+        return AreaBetween(footprint.Origin - reach, footprint.Origin + reach);
+    }
+
+    private void StampFootprint(BuildingFootprint footprint, CellArea area)
+    {
+        ForEachCellIn(area, cell =>
         {
             var distance = footprint.DistanceTo(CellCenter(cell));
             if (distance < _buildingClearance[cell])
@@ -487,65 +526,107 @@ internal sealed partial class NavigationGrid
         }
     }
 
-    private void CombineLayers()
+    private void CombineLayers(CellArea area)
     {
-        for (var cell = 0; cell < CellCount; cell++)
+        ForEachCellIn(area, cell =>
         {
             var point = CellCenter(cell);
             var border = MathF.Min(MathF.Min(point.X - _bounds.MinX, _bounds.MaxX - point.X),
                 MathF.Min(point.Y - _bounds.MinY, _bounds.MaxY - point.Y));
             _clearance[cell] = MathF.Min(border, MathF.Min(_terrainClearance[cell], _buildingClearance[cell]));
-        }
+        });
     }
 
-    private void ForEachCellIn(SimVector2 min, SimVector2 max, Action<int> visit)
+    // Both corners included. Empty when a maximum is below its minimum.
+    private readonly record struct CellArea(int MinX, int MinY, int MaxX, int MaxY)
+    {
+        public CellArea Overlap(CellArea other) => new(
+            Math.Max(MinX, other.MinX), Math.Max(MinY, other.MinY), Math.Min(MaxX, other.MaxX), Math.Min(MaxY, other.MaxY));
+    }
+
+    private CellArea AreaBetween(SimVector2 min, SimVector2 max)
     {
         var minCell = CellIndexAt(min);
         var maxCell = CellIndexAt(max);
-        for (var y = minCell / Columns; y <= maxCell / Columns; y++)
+        return new CellArea(minCell % Columns, minCell / Columns, maxCell % Columns, maxCell / Columns);
+    }
+
+    private void ForEachCellIn(SimVector2 min, SimVector2 max, Action<int> visit) => ForEachCellIn(AreaBetween(min, max), visit);
+
+    private void ForEachCellIn(CellArea area, Action<int> visit)
+    {
+        for (var y = area.MinY; y <= area.MaxY; y++)
         {
-            for (var x = minCell % Columns; x <= maxCell % Columns; x++)
+            for (var x = area.MinX; x <= area.MaxX; x++)
             {
                 visit((y * Columns) + x);
             }
         }
     }
 
-    // Flood fill with the same moves A* uses: diagonals need both orthogonal neighbors open.
+    // Which cells belong together, by the same moves A* uses: diagonals need both orthogonal neighbors open.
+    // A label is the number of one cell in the region. It means nothing by itself, only compare them.
+    // This runs for every unit size whenever the map changes, so it looks at each pair of neighbors once,
+    // joins open ground first, and asks for exact geometry only where that could still join two regions.
     private int[] LabelComponents(float radius, string factionId)
     {
         var labels = new int[CellCount];
-        Array.Fill(labels, -1);
-        var queue = new int[CellCount];
-        var nextLabel = 0;
-        Span<int> neighbors = stackalloc int[8];
-        for (var seed = 0; seed < CellCount; seed++)
+        var isClear = new bool[CellCount];
+        var reach = radius + NeighborReach;
+        for (var cell = 0; cell < CellCount; cell++)
         {
-            if (labels[seed] >= 0 || !IsPassable(seed, radius, factionId))
-            {
-                continue;
-            }
+            labels[cell] = IsPassable(cell, radius, factionId) ? cell : -1;
+            isClear[cell] = labels[cell] >= 0 && IsFarFromObstacles(cell, reach);
+        }
 
-            var head = 0;
-            var tail = 0;
-            labels[seed] = nextLabel;
-            queue[tail++] = seed;
-            while (head < tail)
+        int RootOf(int cell)
+        {
+            while (labels[cell] != cell) cell = labels[cell] = labels[labels[cell]];
+            return cell;
+        }
+
+        void Join(int cell, int neighbor, bool exact)
+        {
+            if (exact == (isClear[cell] && isClear[neighbor])) return;
+            var first = RootOf(cell);
+            var second = RootOf(neighbor);
+            if (first == second || (exact && !IsGeometrySegmentPassable(CellCenter(cell), CellCenter(neighbor), radius, factionId))) return;
+            labels[Math.Max(first, second)] = Math.Min(first, second);
+        }
+
+        foreach (var exact in new[] { false, true })
+        {
+            for (var y = 0; y < Rows; y++)
             {
-                var cell = queue[head++];
-                var count = GetNeighbors(cell, radius, factionId, neighbors);
-                for (var index = 0; index < count; index++)
+                for (var x = 0; x < Columns; x++)
                 {
-                    var neighbor = neighbors[index];
-                    if (labels[neighbor] < 0)
+                    var cell = (y * Columns) + x;
+                    if (labels[cell] < 0) continue;
+                    var west = x > 0 && labels[cell - 1] >= 0;
+                    var north = y > 0 && labels[cell - Columns] >= 0;
+                    var northWest = west && north && labels[cell - Columns - 1] >= 0;
+                    // In the middle of open ground the three of them are joined already.
+                    if (!exact && northWest && isClear[cell] && isClear[cell - 1] && isClear[cell - Columns] && isClear[cell - Columns - 1])
                     {
-                        labels[neighbor] = nextLabel;
-                        queue[tail++] = neighbor;
+                        labels[cell] = labels[cell - 1];
+                        continue;
+                    }
+
+                    if (west) Join(cell, cell - 1, exact);
+                    if (north) Join(cell, cell - Columns, exact);
+                    if (northWest) Join(cell, cell - Columns - 1, exact);
+                    // The other diagonal of the same square.
+                    if (north && x + 1 < Columns && labels[cell + 1] >= 0 && labels[cell - Columns + 1] >= 0)
+                    {
+                        Join(cell, cell - Columns + 1, exact);
                     }
                 }
             }
+        }
 
-            nextLabel++;
+        for (var cell = 0; cell < CellCount; cell++)
+        {
+            if (labels[cell] >= 0) labels[cell] = RootOf(cell);
         }
 
         return labels;

@@ -11,12 +11,12 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 - All infantry have death animations. Bodies fade after a while and the blood stays. Tank shells burst where they land.
 - The Level 1 enemy sends growing attacks, defends its buildings, posts wall guards and starts mining only when a player could have. Its behavior is data in `game/data/ai/enemy_doctrines.json`, see [system contracts](docs/system-contracts.md). Level 2 still uses the older behavior.
 - Idle troops fight back and nearby friends help. Red building spots say why. Pylon links, Power Plant radius and the First Landing layout were reworked. Unit jobs and matchups are in [unit-roster](docs/unit-roster.md).
-- The [crowd test](docs/engineering-standards.md#crowd-test) measures up to 330 fighting units. On an old six-core laptop the 330-unit fight misses 60 fps on 4 to 15% of frames, always on a simulation step. The graphics card is not the limit.
+- The [crowd test](docs/engineering-standards.md#crowd-test) measures up to 330 fighting units. On an old six-core laptop every frame of the 330-unit fight stays above 60 fps since the speed fixes. `ShortcutSmoke.cs` checks each shortcut in the simulation against the slow way of doing it.
 
 ## Next session
 
 1. **Rob plays First Landing by hand.** Nobody has yet since the last round of fixes. Park the Guardian at the enemy wall, and hover and click red building spots near the middle well.
-2. **Make simulation steps cheaper**, waiting for Rob's go-ahead. A throwaway trial made the 330-unit fight almost five times faster with bit-identical results: look units up by ID, search only nearby map squares for foes and free stopping spots, keep fog in flat arrays, and list intruders near the enemy base once per step. Not tried yet: `NavigationGrid.Refresh` restamps every building when one appears or dies, about 5 ms in First Landing on the desktop. Recalculate only around the changed building. Rerun the crowd test here and on the laptop afterwards.
+2. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
 
 Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run, freely rotating the camera and terrain height presentation remain open.
 

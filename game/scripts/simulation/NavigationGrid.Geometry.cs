@@ -5,6 +5,7 @@ namespace Stratezone.Simulation;
 internal sealed partial class NavigationGrid
 {
     private const float GeometryTolerance = 0.0001f;
+    private const float NeighborReach = CellSize * 1.41421356f;
 
     internal bool HasLineOfSight(SimVector2 from, SimVector2 to, float radius, string factionId)
     {
@@ -29,14 +30,14 @@ internal sealed partial class NavigationGrid
     {
         // Most of the map is far enough from obstacles that center clearance alone
         // proves the whole edge is clear. Sweep geometry only near an obstacle.
-        var reach = radius + (CellSize * 1.41421356f);
-        if (_extraFootprint is null && !_nearWalls[cell] && !_nearWalls[neighbor] &&
-            _buildingClearance[cell] >= reach && _buildingClearance[neighbor] >= reach)
-        {
-            return true;
-        }
+        var reach = radius + NeighborReach;
+        return (IsFarFromObstacles(cell, reach) && IsFarFromObstacles(neighbor, reach)) ||
+            IsGeometrySegmentPassable(CellCenter(cell), CellCenter(neighbor), radius, factionId);
+    }
 
-        return IsGeometrySegmentPassable(CellCenter(cell), CellCenter(neighbor), radius, factionId);
+    private bool IsFarFromObstacles(int cell, float reach)
+    {
+        return _extraFootprint is null && !_nearWalls[cell] && _buildingClearance[cell] >= reach;
     }
 
     private bool IsGeometrySegmentPassable(SimVector2 from, SimVector2 to, float radius, string factionId, bool escaping = false)

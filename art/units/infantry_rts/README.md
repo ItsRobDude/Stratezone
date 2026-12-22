@@ -91,6 +91,30 @@ Run these commands from the repo root with imports current. The Blender helper w
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifleman_action.gd
 ```
 
+## Kneeling
+
+The Rifleman, Cadet and Commander go down on the right knee after standing still for two seconds. The Guardian and Grunt have no kneeling clips.
+
+| Godot clip | Frames at 24 fps | Motion |
+| --- | ---: | --- |
+| `KneelReady_<role>` | as `Ready_<role>`, looping | Resting on one knee |
+| `KneelAim_<role>` | as `Aim_<role>`, looping | Aiming from the knee |
+| `KneelFire_<role>` | as `Fire_<role>` | Same recoil as standing |
+| `KneelDown_<role>` | 8 | Going down from the ready pose |
+| `KneelDownAim_<role>` | 8 | Going down while aiming |
+
+[bake_kneeling.py](../../../tools/art/bake_kneeling.py) builds them from each soldier's own standing clips, so no animation pack is needed. The upper body, the weapon and its grip stay exactly as they are. Only the legs, the hip height and the hands that would sink into the raised knee change. Bake kneeling last: after changing a ready, aim or fire clip, run it again. Standing up blends back in the game.
+
+```powershell
+foreach ($role in @('rifleman', 'cadet', 'commander')) {
+    & ./tools/blender.ps1 -Blend "art/units/infantry_rts/${role}_rts.blend" -Script tools/art/bake_kneeling.py -ScriptArgs artifacts/kneeling
+    & ./tools/blender.ps1 -Blend "artifacts/kneeling/${role}_rts.blend" -Script tools/art/verify_kneeling.py
+}
+pwsh -NoProfile -File tools/godot.ps1 -Check -TimeoutSeconds 280 -Script res://../tools/verify_cover.gd
+```
+
+The Godot check runs in the [cover study](../../../game/scenes/studies/CoverStudy.tscn). It watches who goes down, where missed shots end, and deaths from the knee. `-UserArgsJson '["--capture"]'` saves a firefight under `artifacts/cover/`.
+
 ## Deaths
 
 Every soldier leaves a body for five seconds, then fades out. The clips are named for the side the killing shot or vehicle came from. The Guardian has one clip for both sides.

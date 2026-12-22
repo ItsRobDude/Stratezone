@@ -21,6 +21,7 @@ public partial class Main
         AddFlagEdit("Blocks movement", region.BlocksMovement, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(value, region.BlocksBuilding, region.AllowsBuilding)));
         AddFlagEdit("Blocks construction", region.BlocksBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, value, region.AllowsBuilding)));
         AddFlagEdit("Buildable clearing", region.AllowsBuilding, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionFlags(region.BlocksMovement, region.BlocksBuilding, value)));
+        AddFloatEdit("Cover", region.Cover, value => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedRegionCover(value)), "Share of shots across it that miss a soldier beside it. 0.4 is 40%.");
         AddInspectorLineEdit("Tags", string.Join(", ", region.Tags), text => ApplyMapEditorResult(_mapEditorOverlay?.SetSelectedTags(ParseTags(text))), "Comma-separated region tags.");
     }
 

@@ -19,6 +19,10 @@ func check(condition: bool, message: String):
         errors += 1
         push_error(message)
 
+## Standing and kneeling clips do the same job, so "KneelAim_x" counts as "Aim_x".
+func act(player: AnimationPlayer) -> String:
+    return str(player.assigned_animation).trim_prefix("Kneel")
+
 func ticks(count: int):
     for i in count: main.ProcessSimulation(0.05)
 
@@ -151,7 +155,7 @@ func raid(take: String):
         var rig := actor(unit).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
         check(rig.get_bone_count() == 25 and rig.find_bone("weapon") >= 0, "Unexpected skeleton")
         players[role] = player(unit)
-        clips[role] = players[role].assigned_animation
+        clips[role] = act(players[role])
         positions[role] = unit.position
         check(clips[role] == "Ready_" + role, "Expected ready " + role)
         check(players[role].get_animation("Run_" + role).loop_mode == Animation.LOOP_LINEAR, "Run must loop")
@@ -185,7 +189,7 @@ func raid(take: String):
         for role in units:
             var unit: Node2D = units[role]
             var motion: AnimationPlayer = players[role]
-            var clip := motion.assigned_animation
+            var clip := act(motion)
             var meters := unit.position.distance_to(positions[role]) / 24.0
             if clip == "Run_" + role:
                 var phase := motion.current_animation_position / motion.current_animation_length
@@ -217,8 +221,8 @@ func raid(take: String):
             if not flashes:
                 print("Pistol ", f, " launch ", tip)
                 check(tip.distance_to(Vector3(-.113, 1.8044, 1.0965)) < .004, "Pistol launch pose")
-                if shots.is_empty(): height = tip.y
-                else: check(previous == "Aim_commander", "Did not recover between shots")
+                if not shots.is_empty(): check(previous in ["Aim_commander", "DownAim_commander"], "Did not recover between shots")
+                height = tip.y
                 shots.append(f)
                 var z := actor(officer).basis.z
                 var bearing := (enemy.position - officer.position).normalized()
@@ -256,4 +260,4 @@ func raid(take: String):
     for role in units: check(players[role].assigned_animation == "Run_" + role, "Could not break " + role)
     check(not lit(grunt, "Welder") and not lit(officer, "InfantryShot"), "Lingering effects after move")
     ticks(85)
-    for role in units: check(players[role].assigned_animation == "Ready_" + role, "No return to idle " + role)
+    for role in units: check(act(players[role]) == "Ready_" + role, "No return to idle " + role)

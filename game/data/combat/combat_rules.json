@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "id": "combat_rules_default",
+      "kneel_delay_seconds": 2.0,
+      "kneel_miss_chance": 0.25,
+      "cover_reach": 1.5,
+      "max_miss_chance": 0.5,
+      "miss_memory": 0.6,
+      "aimed_damage_types": ["ballistic", "energy"],
+      "balance_status": "tunable_placeholder"
+    }
+  ]
+}

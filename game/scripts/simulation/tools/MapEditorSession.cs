@@ -113,7 +113,7 @@ public sealed partial class MapEditorSession
                     $"id={SelectedRegion.Id}\n" +
                     $"type={SelectedRegion.RegionType} shape={SelectedRegion.Shape}\n" +
                     $"center={FormatVector(SelectedRegion.Center)} size={FormatShapeSize(SelectedRegion.Shape, SelectedRegion.Size, SelectedRegion.Radius)}\n" +
-                    $"blocks_movement={FormatBool(SelectedRegion.BlocksMovement)} blocks_building={FormatBool(SelectedRegion.BlocksBuilding)} allows_building={FormatBool(SelectedRegion.AllowsBuilding)}\n" +
+                    $"blocks_movement={FormatBool(SelectedRegion.BlocksMovement)} blocks_building={FormatBool(SelectedRegion.BlocksBuilding)} allows_building={FormatBool(SelectedRegion.AllowsBuilding)} cover={FormatNumber(SelectedRegion.Cover)}\n" +
                     $"tags={FormatTags(SelectedRegion.Tags)}";
             }
 
@@ -188,7 +188,8 @@ public sealed partial class MapEditorSession
                     region.BlocksMovement,
                     region.BlocksBuilding,
                     region.AllowsBuilding,
-                    region.Tags.ToArray()));
+                    region.Tags.ToArray(),
+                    region.Cover));
             }
 
             foreach (var mapObject in map.MapObjects)
@@ -367,7 +368,8 @@ public sealed partial class MapEditorSession
                     region.BlocksMovement,
                     region.BlocksBuilding,
                     region.AllowsBuilding,
-                    region.Tags.ToArray()))
+                    region.Tags.ToArray(),
+                    region.Cover))
                 .ToArray(),
             MapObjects = _objects
                 .Select(mapObject => new MapObjectDefinition(
@@ -520,6 +522,7 @@ public sealed partial class MapEditorSession
         builder.AppendLine($"  \"blocks_movement\": {FormatBool(region.BlocksMovement)},");
         builder.AppendLine($"  \"blocks_building\": {FormatBool(region.BlocksBuilding)},");
         builder.AppendLine($"  \"allows_building\": {FormatBool(region.AllowsBuilding)},");
+        if (region.Cover > 0.0f) builder.AppendLine($"  \"cover\": {FormatNumber(region.Cover)},");
         builder.AppendLine($"  \"tags\": [{string.Join(", ", region.Tags.Select(tag => $"\"{JsonEscape(tag)}\""))}]");
         builder.Append("}");
         return builder.ToString();

@@ -8,14 +8,17 @@ internal static class CombatResolver
         UnitState attacker,
         UnitState directTarget,
         IReadOnlyList<UnitState> units,
-        IReadOnlyList<BuildingState> buildings)
+        IReadOnlyList<BuildingState> buildings,
+        ShotMiss? miss = null)
     {
         if (!CanAttack(attacker.Definition.AttackDamage, attacker.AttackCooldownRemaining, directTarget.IsDestroyed))
         {
             return false;
         }
 
-        var destroyedBuilding = ResolveDamage(
+        // He notices a shot that misses him, but it does no harm.
+        if (miss is not null) directTarget.RegisterIncomingAttack(attacker.EntityId, attacker.Position, missed: true);
+        var destroyedBuilding = miss is null && ResolveDamage(
             attacker.EntityId,
             attacker.FactionId,
             attacker.Position,
@@ -29,7 +32,7 @@ internal static class CombatResolver
             null,
             units,
             buildings);
-        attacker.RegisterOutgoingAttack(directTarget.Position, directTarget.EntityId);
+        attacker.RegisterOutgoingAttack(directTarget.Position, directTarget.EntityId, miss);
         attacker.AttackCooldownRemaining = MathF.Max(0.05f, attacker.Definition.AttackCooldown);
         return destroyedBuilding;
     }
@@ -68,14 +71,16 @@ internal static class CombatResolver
         BuildingState attacker,
         UnitState directTarget,
         IReadOnlyList<UnitState> units,
-        IReadOnlyList<BuildingState> buildings)
+        IReadOnlyList<BuildingState> buildings,
+        ShotMiss? miss = null)
     {
         if (!CanAttack(attacker.Definition.AttackDamage, attacker.AttackCooldownRemaining, directTarget.IsDestroyed))
         {
             return false;
         }
 
-        var destroyedBuilding = ResolveDamage(
+        if (miss is not null) directTarget.RegisterIncomingAttack(attacker.EntityId, attacker.Position, missed: true);
+        var destroyedBuilding = miss is null && ResolveDamage(
             attacker.EntityId,
             attacker.FactionId,
             attacker.Position,

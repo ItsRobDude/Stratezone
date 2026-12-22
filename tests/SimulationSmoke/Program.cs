@@ -661,6 +661,7 @@ PlacementReachSmoke.Run(context);
 FootprintSmoke.Run(context);
 NavigationSmoke.Run(context);
 ShortcutSmoke.Run(context);
+CoverSmoke.Run(context);
 HubSpawnSmoke.Run(context);
 LandingClearanceSmoke.Run(context);
 RenderSnapshotSmoke.Run(context);

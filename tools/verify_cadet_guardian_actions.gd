@@ -28,6 +28,10 @@ func check(condition: bool, message: String):
         errors += 1
         push_error(message)
 
+## Standing and kneeling clips do the same job, so "KneelAim_x" counts as "Aim_x".
+func act(player: AnimationPlayer) -> String:
+    return str(player.assigned_animation).trim_prefix("Kneel")
+
 func ticks(count: int):
     for i in count: main.ProcessSimulation(0.05)
 
@@ -107,7 +111,8 @@ func exercise(take: String):
     var holds := {"cadet":0, "guardian":0}
     var travel := {"cadet":0.0, "guardian":0.0}
     var effects := {}
-    var heights := {}
+    var launch := {}
+    var sinking := {}  # Fired on the way down to his knee, so his gun sinks as it recoils.
     var peaks := {"cadet":0.0, "guardian":0.0}
     main.get_node("UiRoot").visible = take == "gameplay"
     for role in units:
@@ -121,7 +126,7 @@ func exercise(take: String):
         players[role] = player
         rigs[role] = rig
         check(rig.get_bone_count() == 25 and rig.find_bone("weapon") >= 0, "Unexpected skeleton")
-        check(player.assigned_animation == "Ready_" + role, "Expected ready " + role)
+        check(act(player) == "Ready_" + role, "Expected ready " + role)
         check(player.get_animation("Run_" + role).loop_mode == Animation.LOOP_LINEAR, "Run must loop")
         positions[role] = unit.position
         last_clip[role] = ""
@@ -137,7 +142,7 @@ func exercise(take: String):
             var actor: Node3D = actors[role]
             var player: AnimationPlayer = players[role]
             var rig: Skeleton3D = rigs[role]
-            var clip := str(player.assigned_animation)
+            var clip := act(player)
             if clip == "Run_" + role:
                 var phase := player.current_animation_position / player.current_animation_length
                 if last_clip[role] == clip:
@@ -160,15 +165,16 @@ func exercise(take: String):
                     shots[role].append(f)
                     if not effects.has(role):
                         effects[role] = effect.get_instance_id()
-                        heights[role] = tip.y
                         check(tip.distance_to(LAUNCH[role]) < .003, "Wrong launch point " + role)
                     else:
                         check(effects[role] == effect.get_instance_id(), "Shot was reallocated")
-                        check(last_clip[role] == "Aim_" + role, "Did not settle into aim")
+                        check(last_clip[role] in ["Aim_" + role, "DownAim_" + role], "Did not settle into aim")
                         check(tip.distance_to(last_tip[role]) < 0.004, "Snap at launch")
+                    launch[role] = tip.y
+                    sinking[role] = last_clip[role] == "DownAim_" + role
                     var bearing := (TOWER - unit.position).normalized()
                     check(bearing.dot(Vector2(actor.basis.z.x,actor.basis.z.z)) > .999, "Wrong shot direction")
-                peaks[role] = maxf(peaks[role], tip.y - heights[role])
+                if not sinking[role]: peaks[role] = maxf(peaks[role], tip.y - launch[role])
             was_lit[role] = lit
             last_tip[role] = tip
             last_clip[role] = clip
@@ -192,9 +198,9 @@ func exercise(take: String):
         move(units[role], Vector2(93, units[role].position.y))
     ticks(9)
     for role in units: check(players[role].assigned_animation == "Run_" + role, "Could not break aim " + role)
-    ticks(95)
+    ticks(110)  # The Cadet is down on his knee by then.
     for role in units:
-        check(players[role].assigned_animation == "Ready_" + role, "No return to idle " + role)
+        check(act(players[role]) == "Ready_" + role, "No return to idle " + role)
         var effect := actors[role].get_node_or_null("InfantryShot") as MeshInstance3D
         check(effect != null and not effect.visible, "Lingering shot")
 

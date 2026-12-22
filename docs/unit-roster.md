@@ -11,7 +11,7 @@ Each unit should have one job, something it beats and something that beats it.
 | Grunt | Builds and repairs | Nothing | Everything | Works |
 | Cadet | Cheap, fast filler | Lone or exposed units, by numbers | Riflemen, tanks | Works at 50. Close to even with Riflemen for the money. |
 | Rifleman | Standard infantry | Cadets, other infantry | Tanks, Gun Towers | Works |
-| Guardian | Kills armor | Tanks | Massed Riflemen | Works. Loses a duel with either tank, wins for the same money. |
+| Guardian | Kills armor | Tanks | Massed Riflemen | Works. Loses a duel with either tank, wins for the same money. Cadets and Riflemen beat him for the money. |
 | Rover | Scouts, runs over infantry | Exposed infantry | Guardians, massed fire | Cannot answer when shot (decision 4) |
 | Medium Tank | Breaks infantry lines | Infantry | Guardians | Works |
 | Heavy Tank | Siege | Almost everything | Guardians, Rocket Towers | Works. Only Guardians beat it for the same money. |
@@ -33,11 +33,13 @@ These run in the real simulation, so range, movement, splash and running people 
 
 | | Cadet x42 | Rifleman x21 | Guardian x15 | Medium Tank x7 | Heavy Tank x5 |
 | --- | --- | --- | --- | --- | --- |
-| Cadet | - | leans loss 11% | even | loses 64% | loses 93% |
-| Rifleman | leans win 11% | - | even | loses 70% | loses 94% |
-| Guardian | even | even | - | **wins** 19% | **wins** 18% |
-| Medium Tank | **wins** 64% | **wins** 70% | loses 19% | - | loses 44% |
-| Heavy Tank | **wins** 93% | **wins** 94% | loses 18% | **wins** 44% | - |
+| Cadet | - | even | **wins** 47% | loses 53% | loses 91% |
+| Rifleman | even | - | **wins** 19% | loses 62% | loses 92% |
+| Guardian | loses 47% | loses 19% | - | **wins** 40% | **wins** 22% |
+| Medium Tank | **wins** 53% | **wins** 62% | loses 40% | - | loses 48% |
+| Heavy Tank | **wins** 91% | **wins** 92% | loses 22% | **wins** 48% | - |
+
+These fights are in the open, with kneeling and without cover. Kneeling moved three of them. Without it Cadets beat Riflemen by 18%, Riflemen lean to a 10% loss against Guardians, and Cadets beat Guardians by 42%. Fights with tanks are the same either way, because their shells ignore it and they never kneel.
 
 Rerun after any stat change:
 
@@ -57,7 +59,8 @@ Starting points to argue with.
 ## Decisions
 
 1. **Names: settled.** The Cadet is the low-cost, low-damage soldier. The Grunt stays the builder.
-2. **Cadet price: set to 50.** He now comes close to even with Riflemen and Guardians for the same money. He still takes 3 seconds to train, so a Barracks turns out Riflemen faster per material spent.
+2. **Cadet price: set to 50.** He is even with Riflemen and beats Guardians for the same money. He still takes 3 seconds to train, so a Barracks turns out Riflemen faster per material spent.
 3. **Guardian against Heavy Tanks: set.** Rob's target is that a Heavy Tank beats one Guardian, and Guardians are still very effective against it. Its energy resistance is now -0.75. Only Guardians deal energy damage, so nothing else changed. One Guardian loses with the tank at 62% health, two nearly kill it, and three win with about 45% left. Three Guardians cost 420 and the tank costs 450. A simulation test holds the one and three Guardian results.
 4. **Rover under fire.** It has no gun, so it sits still when shot. It could drive away, or run the shooter over if they are infantry.
 5. **Tank blast size.** Everyone whose center is inside the radius takes full damage. Friendly troops are hit too. The Heavy Tank's radius is 2 m and the Medium Tank's is 1 m, but soldiers in formation stand 2.17 m apart, so either shell hits one soldier in a tidy squad. A Heavy Tank shell hits nine soldiers bunched 1.25 m apart. At 2.5 m it hits five in formation, but three Guardians then barely win and equal money loses again. Suggested: keep it for now. If tanks need more punch, try 3 m with damage fading toward the edge, then retune decision 3. Not tested. Tank shells now draw an explosion whose ring marks the edge of the damage. Rocket Tower and Artillery Battery shells do not have one yet.
+6. **Guardian against Riflemen.** The Guardian does not kneel, so kneeling Riflemen now beat him for the same money (19%) where it used to be close. That fits his job, and explosions or a few Riflemen of his own cover the gap. If he feels too weak in play, a `kneel_miss_chance` of 0.10 to 0.15 brings that fight back to even.

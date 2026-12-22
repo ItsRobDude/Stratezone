@@ -7,10 +7,12 @@ public sealed partial class MapEditorSession
     private const float MinShapeDimension = 20.0f;
     private const float DuplicateOffset = 40.0f;
     private const int UndoLimit = 50;
+    private const float LowCoverMissChance = 0.4f;
 
     private static readonly string[] KnownRegionTypesValue =
     [
         "blocked_terrain",
+        "low_cover",
         "buildable_clearing",
         "resource_basin",
         "chokepoint_marker",
@@ -134,7 +136,8 @@ public sealed partial class MapEditorSession
             blocksMovement: true,
             blocksBuilding: true,
             allowsBuilding: false,
-            []);
+            [],
+            cover: 0.0f);
         _regions.Add(region);
         _selectionKind = MapEditorSelectionKind.Region;
         _selectionIndex = _regions.Count - 1;
@@ -179,7 +182,8 @@ public sealed partial class MapEditorSession
                 original.BlocksMovement,
                 original.BlocksBuilding,
                 original.AllowsBuilding,
-                original.Tags.ToArray());
+                original.Tags.ToArray(),
+                original.Cover);
             _regions.Add(clone);
             _selectionKind = MapEditorSelectionKind.Region;
             _selectionIndex = _regions.Count - 1;
@@ -432,6 +436,25 @@ public sealed partial class MapEditorSession
         SelectedRegion.AllowsBuilding = allowsBuilding;
         Revision++;
         return MapEditorEditResult.ChangedResult("Updated region flags.");
+    }
+
+    public MapEditorEditResult SetSelectedRegionCover(float cover)
+    {
+        if (SelectedRegion is null)
+        {
+            return MapEditorEditResult.Failed("Select a region before changing cover.");
+        }
+
+        var clamped = Math.Clamp(cover, 0.0f, 1.0f);
+        if (MathF.Abs(SelectedRegion.Cover - clamped) < 0.001f)
+        {
+            return MapEditorEditResult.Unchanged("Region cover unchanged.");
+        }
+
+        PrepareChange();
+        SelectedRegion.Cover = clamped;
+        Revision++;
+        return MapEditorEditResult.ChangedResult($"Set region cover to {FormatNumber(clamped)}.");
     }
 
     public MapEditorEditResult SetSelectedTags(IReadOnlyList<string> tags)
@@ -687,7 +710,8 @@ public sealed partial class MapEditorSession
             region.BlocksMovement,
             region.BlocksBuilding,
             region.AllowsBuilding,
-            region.Tags.ToArray());
+            region.Tags.ToArray(),
+            region.Cover);
     }
 
     private static MapEditorObject CloneObject(MapEditorObject mapObject)
@@ -746,8 +770,16 @@ public sealed partial class MapEditorSession
     private static void ApplyRegionTypePreset(MapEditorRegion region, string regionType)
     {
         region.RegionType = regionType;
+        if (regionType != "blocked_terrain") region.Cover = 0.0f; // The author can still give it some by hand.
         switch (regionType)
         {
+            case "low_cover":
+                region.BlocksMovement = true;
+                region.BlocksBuilding = true;
+                region.AllowsBuilding = false;
+                region.Cover = LowCoverMissChance;
+                if (region.Tags.Count == 0) region.Tags = ["rocks"]; // Something has to be seen there.
+                break;
             case "blocked_terrain":
             case "water":
                 region.BlocksMovement = true;

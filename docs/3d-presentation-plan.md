@@ -100,10 +100,13 @@ pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifle
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_buildings.gd
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_hits.gd
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_tank_shells.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_cover.gd
 & .\tools\godot.ps1 -GodotArgs @('res://scenes/studies/MissionUnitLineup.tscn','--resolution','1600x900')
 ```
 
 The [Cadet, Guardian and Rifleman](../art/units/infantry_rts/README.md#cadet-and-guardian-actions) have authored running, raising, aiming and firing clips shared across teams. The Cadet carries his compact weapon low, then extends both arms. The Guardian braces his energy cannon at the hip. The Rifleman shoulders his bullpup. The simulation owns hit timing and damage. A short presentation windup prepares the first shot, then the soldier stays in position between shots. Flash and tracer start at the animated barrel. The [Commander](../art/units/infantry_rts/README.md#commander-and-grunt-actions) runs with his pistol low and fires one-handed.
+
+The [cover study](../game/scenes/studies/CoverStudy.tscn) is First Landing with a row of small rocks and six raiders, playable by hand. **F2** starts it over. No mission has rocks that small yet.
 
 The Grunt runs with a cable-fed welder. He turns toward the nearest wall or bridge edge and works while repairs restore health. Placement is instantaneous, so a stationary Grunt makes one short pass after a successful build. Running, including flight, takes priority. Both roles use distance-driven run clips.
 

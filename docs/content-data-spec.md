@@ -114,6 +114,7 @@ Required fields:
 - `sight_range`
 - `collision_radius`: content units, greater than 0 and at most 2.5 (the navigation grid tracks clearance up to 64 px). Pathing treats a cell as passable when its clearance is at least this radius, so a gap admits infantry (0.6) but stops a Rover (1.30), Medium Tank (1.51) or Heavy Tank (1.80). Movement segments also sweep the full radius against building outlines. It is a first-pass tunable.
 - `train_requirements`
+- `can_kneel` optionally lets a unit go down on one knee when it stands still. Defaults to false. The unit's model needs the kneeling clips, or he keeps standing on screen while his shots still miss him.
 - `spawn_radius` optionally increases clearance at deployment to cover half the vehicle hull length, excluding the barrel. Defaults to `collision_radius`. Maximum 2.6 m within the 64 px clearance field.
 - `spawn_rule`
 - `attack_damage`
@@ -462,6 +463,15 @@ Planned first-pass map logic fields:
 - `chokepoint_markers`: authored spots intended for Defense Tower wall play, attack lanes, or route proof
 - `visual_lanes`: roads, dirt paths, or open corridors that guide the player visually before any movement-speed bonus exists
 
+### Cover
+
+Give any terrain region a `cover` number and infantry beside it are harder to hit from the other side. The number is the share of aimed shots that miss, from 0 to `max_miss_chance`. Leave it out for no cover. The map editor has a Cover field in the region panel. It works with every region shape and does not change movement or building:
+
+- on a region that blocks movement, soldiers take cover behind it
+- on a region they can walk into, such as a crater or a trench, whoever stands inside is covered from every side
+
+All `rocks` regions have 0.4 today. Forests have none.
+
 ### Terrain clearance and dressing
 
 Author collision before scattering art. Use the same map for both factions. Region flags own movement and foundation placement separately. Names and tags guide the artist. They never override the flags.
@@ -471,6 +481,7 @@ Author collision before scattering art. Use the same map for both factions. Regi
 | Meadow or `visual_lane` | Open | Normal placement rules | Short grass, tire tracks, flush stones and low brush |
 | `rough_ground` | Open | Blocked | Disturbed or soggy soil, low reeds, no solid props |
 | `blocked_terrain` | Blocked | Blocked | Dense stands of trees, outcrops, boulders or an individual solid trunk |
+| `low_cover` | Blocked | Blocked | Something waist-high to fight behind: a boulder, sandbags, a wreck. Comes with `cover` 0.4 |
 | `water` | Blocked except at intact crossings | Blocked | Water and banks with a visible bridge deck where passable |
 | `resource_basin` | Open until occupied | Normal well reservation rules | Shallow ore seam, low rim and loose stone |
 
@@ -617,6 +628,19 @@ Prototype rules:
 - wins by destroying all required enemy targets
 - loses if the Commander dies
 - destroying either Colony Hub releases a Medium Tank occupant; hostile Hub occupants are required targets and prevent mission completion while alive
+
+## Combat Rules Definition
+
+`game/data/combat/combat_rules.json` holds one record, `combat_rules_default`, with the numbers behind kneeling and cover. [System contracts](system-contracts.md#combat-system) describe what they do.
+
+- `kneel_delay_seconds`: how long a unit with `can_kneel` stands still before it goes down
+- `kneel_miss_chance`: share of aimed shots that miss a kneeling unit
+- `cover_reach`: how close to a piece of cover a soldier has to be, in content units from his center to its edge
+- `max_miss_chance`: the most that kneeling and cover can add up to. They combine as separate chances, so 0.25 and 0.4 make 0.55 before this limit
+- `miss_memory`: how strongly the last results push the next roll. 0 is plain dice. 1 leaves almost no luck
+- `aimed_damage_types`: the damage types that can miss. A weapon with an `area_radius` never does
+
+`tools/combat_rules_checks.py` checks the ranges.
 
 ## Enemy Doctrine Definition
 

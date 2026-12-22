@@ -24,8 +24,9 @@ internal sealed class InfantryShot
     private Vector3 _forward;
     private float _age;
     private int _sequence;
+    private bool _lands;
     public bool Active { get; private set; }
-    public bool ImpactVisible => Active && _age >= 0.06f;
+    public bool ImpactVisible => Active && _lands && _age >= 0.06f;
 
     public InfantryShot(Node3D parent, string role)
     {
@@ -41,8 +42,10 @@ internal sealed class InfantryShot
         parent.AddChild(_node);
     }
 
-    public void Start(Vector3 muzzle, Vector3 target, Vector3 forward)
+    /// <param name="lands">False for a miss that flies on, so there are no sparks where it ends.</param>
+    public void Start(Vector3 muzzle, Vector3 target, Vector3 forward, bool lands)
     {
+        _lands = lands;
         _origin = muzzle;
         _target = target;
         _forward = forward;
@@ -62,7 +65,8 @@ internal sealed class InfantryShot
     public void Advance(float delta, Vector3 muzzle)
     {
         _age += delta;
-        if (_age >= 0.23f)
+        // An energy bolt leaves no smoke, so one that flies on is gone with its streak.
+        if (_age >= 0.23f || (_energy && !_lands && _age >= 0.09f))
         {
             Hide();
             return;

@@ -531,4 +531,5 @@ These are not first-prototype commitments:
 - Whether Steam starts with the public five-level demo, a separate playtest branch, or a later Early Access candidate.
 - Whether the first paid release targets itch.io first, Steam first, or both after the demo proves itself.
 - Exact elevation numbers after Level 2 playtests: range/sight scaling per meter, the clamps, the hard-block height, and the maximum walkable slope. Also whether crest cover (hill crests blocking shots) is worth adding.
+- When buildings start blocking shots, and what a soldier does when a wall is in his way. Today shots pass through buildings. [Kneeling and cover](system-contracts.md#combat-system) are in, and seeing over low cover from high ground waits for elevation.
 - Whether the optional Gaea terrain dressing pass becomes the standard for map shorelines, cliffs, and borders after a side-by-side trial on Wells at the Ridge in P2.

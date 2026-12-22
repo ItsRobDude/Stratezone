@@ -126,7 +126,8 @@ public sealed record MapRegionDefinition(
     bool BlocksMovement,
     bool BlocksBuilding,
     bool AllowsBuilding,
-    IReadOnlyList<string> Tags)
+    IReadOnlyList<string> Tags,
+    float Cover = 0.0f)
 {
     public bool Contains(SimVector2 position, float padding = 0.0f)
     {
@@ -138,15 +139,19 @@ public sealed record MapRegionDefinition(
         };
     }
 
-    public bool Overlaps(BuildingFootprint footprint)
+    public ConvexShape? ToShape()
     {
-        var shape = Shape switch
+        return Shape switch
         {
             "rect" => ConvexShape.Rect(Center, Size),
             "circle" => ConvexShape.Circle(Center, Radius),
             _ => null
         };
-        return shape is not null && footprint.DistanceTo(shape) <= 0.0f;
+    }
+
+    public bool Overlaps(BuildingFootprint footprint)
+    {
+        return ToShape() is { } shape && footprint.DistanceTo(shape) <= 0.0f;
     }
 
     private bool IsInsideRect(SimVector2 position, float padding)

@@ -9,12 +9,19 @@ internal sealed class InfantryCombatMotion
     // Distance per run cycle and bore cap in weapon bone space from the bake helpers.
     private sealed record Kit(string Role, float StrideMeters, Vector3 BarrelTip)
     {
-        public readonly StringName Ready = $"Ready_{Role}";
-        public readonly StringName Run = $"Run_{Role}";
-        public readonly StringName Raise = $"Raise_{Role}";
-        public readonly StringName Aim = $"Aim_{Role}";
-        public readonly StringName Fire = $"Fire_{Role}";
+        private readonly Dictionary<Act, StringName> _standing = Enum.GetValues<Act>().ToDictionary(act => act, act => new StringName($"{act}_{Role}"));
+        private readonly Dictionary<Act, StringName> _kneeling = new()
+        {
+            // On his knee the blend into the aim raises the gun.
+            [Act.Ready] = $"KneelReady_{Role}", [Act.Raise] = $"KneelAim_{Role}",
+            [Act.Aim] = $"KneelAim_{Role}", [Act.Fire] = $"KneelFire_{Role}"
+        };
+
+        public StringName Clip(Act act, bool kneeling) => kneeling && _kneeling.TryGetValue(act, out var clip) ? clip : _standing[act];
     }
+
+    // The names of the clips. The last two take him down on his knee.
+    private enum Act { Ready, Run, Raise, Aim, Fire, KneelDown, KneelDownAim }
 
     private static readonly Kit Rifle = new("rifleman", 2.64f, new(-0.172314f, -0.086071f, -0.678726f));
     private static readonly Kit Compact = new("cadet", 2.508f, new(0.047732f, 0.067909f, -0.387998f));
@@ -31,8 +38,10 @@ internal sealed class InfantryCombatMotion
     private readonly float _raiseTime;
     private readonly float _recovery;
     private readonly float _breathCycle;
+    private readonly float _downTime;
     private InfantryShot? _shot;
-    private StringName _clip;
+    private Act _act;
+    private bool _shown;
     private Vector3 _target;
     private int? _targetId;
     private float? _lastFlash;
@@ -40,14 +49,18 @@ internal sealed class InfantryCombatMotion
     private float _time;
     private float _breath;
     private float _stride;
+    private int _missSide = 1;
 
-    private bool Aiming => _clip == _kit.Fire || _clip == _kit.Aim;
+    private bool Aiming => _act is Act.Fire or Act.Aim or Act.KneelDownAim;
+
+    /// <summary>On his knee, or on the way down.</summary>
+    public bool Kneeling { get; private set; }
 
     public bool ImpactVisible => _shot is { ImpactVisible: true };
 
     /// <summary>Raising the gun, firing, and the flash and tracer that follow the barrel.</summary>
     public bool NeedsEveryFrame(UnitState unit) =>
-        !(unit.AttackFlashSeconds <= _lastFlash) || _clip == _kit.Raise || _shot is { Active: true };
+        !(unit.AttackFlashSeconds <= _lastFlash) || _act == Act.Raise || _shot is { Active: true };
 
     public static InfantryCombatMotion? Create(Node3D root, UnitState unit)
     {
@@ -65,19 +78,22 @@ internal sealed class InfantryCombatMotion
     private InfantryCombatMotion(Node3D root, int id, Kit kit)
     {
         _kit = kit;
-        _clip = kit.Ready;
         _root = root;
         _player = root.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().Single();
         _skeleton = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().Single();
         _weapon = _skeleton.FindBone("weapon");
         _player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
-        _readyOffset = id * 0.413f % (float)_player.GetAnimation(_kit.Ready).Length;
-        _cycle = (float)_player.GetAnimation(_kit.Run).Length;
-        _raiseTime = (float)_player.GetAnimation(_kit.Raise).Length;
-        _breathCycle = (float)_player.GetAnimation(_kit.Aim).Length;
-        _recovery = (float)_player.GetAnimation(_kit.Fire).Length;
+        _readyOffset = id * 0.413f % Length(Act.Ready);
+        _cycle = Length(Act.Run);
+        _raiseTime = Length(Act.Raise);
+        _breathCycle = Length(Act.Aim);
+        _recovery = Length(Act.Fire);
+        // Zero for a role that never kneels.
+        _downTime = _player.HasAnimation(_kit.Clip(Act.KneelDown, false)) ? Length(Act.KneelDown) : 0;
         Reset();
     }
+
+    private float Length(Act act) => (float)_player.GetAnimation(_kit.Clip(act, false)).Length;
 
     public void CeaseFire() => _shot?.Hide();
 
@@ -87,9 +103,9 @@ internal sealed class InfantryCombatMotion
         _time = _hold = _stride = 0;
         _breath = _readyOffset % _breathCycle;
         _lastFlash = null;
-        _clip = _kit.Ready;
+        _shown = Kneeling = false;
         _player.Stop();
-        _player.Play(_kit.Ready);
+        Play(Act.Ready, 0);
         _player.Seek(_readyOffset, true);
     }
 
@@ -97,6 +113,18 @@ internal sealed class InfantryCombatMotion
     {
         _hold = Mathf.Max(0, _hold - delta);
         _breath = (_breath + delta) % _breathCycle;
+        var kneel = unit.IsKneeling && _downTime > 0;
+        if (!_shown)
+        {
+            // Nobody saw him go down, so he is down already.
+            _shown = true;
+            if (kneel)
+            {
+                Kneeling = true;
+                Play(Act.Ready, 0);
+                _player.Seek(_readyOffset, true);
+            }
+        }
         // On return from fog or camera culling, show a fresh shot but not the tail of an older one.
         var fired = _lastFlash is { } last ? unit.AttackFlashSeconds > last : unit.JustAttacked;
         _lastFlash = unit.AttackFlashSeconds;
@@ -105,61 +133,72 @@ internal sealed class InfantryCombatMotion
             _target = MissionUnitLayer.Ground(new Vector2(hit.X, hit.Y));
             _targetId = unit.LastAttackTargetId;
             _hold = unit.Definition.AttackCooldown + 0.18f;
-            if (!Aiming) Play(_kit.Raise, 0.085);
+            if (!Aiming) Play(Act.Raise, Kneeling ? _raiseTime : 0.085);
         }
 
         // The first shot lifts the gun. Later shots start directly in the settled sight picture.
         var release = Aiming && fired;
-        if (_clip == _kit.Raise)
+        if (_act == Act.Raise)
         {
             _time += delta;
             release = _time >= _raiseTime;
         }
-        else if (!release && (_clip != _kit.Fire || _time >= 0.13f))
+        else if (!release && (_act != Act.Fire || _time >= 0.13f))
         {
             if (distance > 0.0001f)
             {
-                if (_clip != _kit.Run) Play(_kit.Run, 0.115);
+                if (_act != Act.Run) Play(Act.Run, Kneeling ? 0.18 : 0.115);
+                Kneeling = false;
                 _stride = (_stride + distance / _kit.StrideMeters) % 1;
             }
-            else if (_clip != _kit.Ready && (!Aiming || _hold <= 0))
+            else if (_act is Act.KneelDown or Act.KneelDownAim)
             {
-                Play(_kit.Ready, 0.16);
+                if (_time >= _downTime) Settle(0.1);
             }
-            else if (_clip == _kit.Fire && _time >= _recovery - 0.12f)
+            else if (_act != Act.Ready && (!Aiming || _hold <= 0))
             {
-                // Recover into the current breath, so repeated shots don't reset the idle loop.
-                Play(_kit.Aim, 0.12);
-                _player.Seek(_breath);
+                Play(Act.Ready, 0.16);
+            }
+            else if (kneel != Kneeling && _act != Act.Fire)
+            {
+                Kneeling = kneel;
+                if (kneel) Play(Aiming ? Act.KneelDownAim : Act.KneelDown, 0.08);
+                else Settle(0.25);
+            }
+            else if (_act == Act.Fire && _time >= _recovery - 0.12f)
+            {
+                Settle(0.12);
             }
         }
 
         var victim = release ? layer.ShotTarget(_targetId) : null;
         if (victim?.VisiblePosition is { } position) _target = position;
-        if (_clip == _kit.Raise || Aiming)
+        if (_act == Act.Raise || Aiming)
         {
             var aim = _target - _root.Position;
             facing = Mathf.Atan2(aim.X, aim.Z);
         }
-        yaw = release ? facing : Mathf.RotateToward(yaw, facing, (_clip == _kit.Raise ? 26f : 14f) * delta);
+        yaw = release ? facing : Mathf.RotateToward(yaw, facing, (_act == Act.Raise ? 26f : 14f) * delta);
         _root.Rotation = Vector3.Up * yaw;
         if (release)
         {
             // Begin at the current sight position and keep the flash anchored during recoil.
-            Play(_kit.Fire, _clip == _kit.Aim ? 0.055 : 0);
+            Play(Act.Fire, _act switch { Act.Aim => 0.055, Act.KneelDownAim => 0.12, _ => 0 });
             _player.Seek(0, true);
             var muzzle = Muzzle();
-            var end = _target + Vector3.Up * 1.38f;
-            if (victim != null) end = victim.Impact(muzzle, end);
+            var end = _target + Vector3.Up * (victim?.ChestHeight ?? MissionUnitModel.StandingChest);
+            var lands = true;
+            if (unit.LastShotMiss is { } miss) end = MissedAt(miss, muzzle, end, out lands);
+            else if (victim != null) end = victim.Impact(muzzle, end);
             else if (_targetId is { } id) end = layer.BuildingImpact(id, muzzle, end);
             _shot ??= new InfantryShot(_root, _kit.Role);
-            _shot.Start(muzzle, end, _root.Basis.Z);
+            _shot.Start(muzzle, end, _root.Basis.Z, lands);
         }
         else
         {
             // Keep time-based blends even when the run itself is distance driven.
-            if (_clip == _kit.Run) _player.Seek(_stride * _cycle);
-            if (_clip == _kit.Fire) _time += delta;
+            if (_act == Act.Run) _player.Seek(_stride * _cycle);
+            if (_act is Act.Fire or Act.KneelDown or Act.KneelDownAim) _time += delta;
             _player.Advance(delta);
             if (_shot is { Active: true }) _shot.Advance(delta, Muzzle());
         }
@@ -168,10 +207,29 @@ internal sealed class InfantryCombatMotion
 
     private Vector3 Muzzle() => _skeleton.GlobalTransform * (_skeleton.GetBoneGlobalPose(_weapon) * _kit.BarrelTip);
 
-    private void Play(StringName clip, double blend)
+    /// <summary>A miss strikes the cover, or flies past his shoulder and on.</summary>
+    private Vector3 MissedAt(ShotMiss miss, Vector3 muzzle, Vector3 chest, out bool lands)
     {
-        _clip = clip;
+        lands = miss.CoverHit is not null;
+        if (miss.CoverHit is { } cover) return MissionUnitLayer.Ground(new Vector2(cover.X, cover.Y)) + Vector3.Up * 0.5f;
+        var along = (chest - muzzle) with { Y = 0 };
+        along = along.Normalized();
+        _missSide = -_missSide;
+        return chest + along * 3.5f + along.Cross(Vector3.Up) * (0.75f * _missSide) + Vector3.Up * 0.25f;
+    }
+
+    private void Settle(double blend)
+    {
+        var aiming = Aiming;
+        Play(aiming ? Act.Aim : Act.Ready, blend);
+        // Join the current breath, so repeated shots don't reset the idle loop.
+        if (aiming) _player.Seek(_breath);
+    }
+
+    private void Play(Act act, double blend)
+    {
+        _act = act;
         _time = 0;
-        _player.Play(clip, blend, clip == _kit.Run ? 0 : 1);
+        _player.Play(_kit.Clip(act, Kneeling), blend, act == Act.Run ? 0 : 1);
     }
 }

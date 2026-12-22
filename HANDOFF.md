@@ -11,12 +11,14 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 - All infantry have death animations. Bodies fade after a while and the blood stays. Tank shells burst where they land.
 - The Level 1 enemy sends growing attacks, defends its buildings, posts wall guards and starts mining only when a player could have. Its behavior is data in `game/data/ai/enemy_doctrines.json`, see [system contracts](docs/system-contracts.md). Level 2 still uses the older behavior.
 - Idle troops fight back and nearby friends help. Red building spots say why. Pylon links, Power Plant radius and the First Landing layout were reworked. Unit jobs and matchups are in [unit-roster](docs/unit-roster.md).
+- Soldiers kneel when they stand still and can be put behind cover, on both sides and on every map. Missed shots are dice with a memory. The rules are in [system contracts](docs/system-contracts.md#combat-system), the numbers in `game/data/combat/combat_rules.json`. Every existing `rocks` region gives 40% cover. Try it in the [cover study](game/scenes/studies/CoverStudy.tscn).
 - The [crowd test](docs/engineering-standards.md#crowd-test) measures up to 330 fighting units. On an old six-core laptop every frame of the 330-unit fight stays above 60 fps since the speed fixes. `ShortcutSmoke.cs` checks each shortcut in the simulation against the slow way of doing it.
 
 ## Next session
 
-1. **Rob plays First Landing by hand.** Nobody has yet since the last round of fixes. Park the Guardian at the enemy wall, and hover and click red building spots near the middle well.
+1. **Rob plays First Landing by hand.** Nobody has yet since the last round of fixes. Park the Guardian at the enemy wall, and hover and click red building spots near the middle well. See whether kneeling and cover feel right, and whether Guardians now feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)).
 2. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
+3. **Next step for cover:** buildings blocking shots. Not started.
 
 Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run, freely rotating the camera and terrain height presentation remain open.
 
@@ -26,7 +28,7 @@ Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and the pinned 4.7.0 C# 
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-steward/scripts/validate_stratezone.ps1
-foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions') {
+foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover') {
     pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script "res://../tools/verify_$check.gd"
 }
 ```

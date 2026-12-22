@@ -29,5 +29,6 @@ public sealed record UnitDefinition(
     float RunOverDamage,
     string RunOverDamageType,
     IReadOnlyList<string> Tags,
-    float SpawnRadius
+    float SpawnRadius,
+    bool CanKneel
 );

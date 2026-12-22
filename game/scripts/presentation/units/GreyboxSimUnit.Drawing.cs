@@ -49,8 +49,25 @@ public partial class GreyboxSimUnit
             if (!ModelActive || !HasIncomingTracer) DrawIncomingAttackFlash();
         }
 
+        if (_state.IsInCover) DrawCoverShield();
+
         if (_selected && !ModelActive) DrawOrders(this);
     }
+
+    /// <summary>A small shield beside the head of a soldier with cover next to him.</summary>
+    private void DrawCoverShield()
+    {
+        var size = 1 / Mathf.Max(0.85f, _cameraZoom);
+        var center = new Vector2(-15 - 5 * size, ModelActive ? -30 : -24) * _billboard;
+        DrawSetTransform(center, 0, _billboard * size);
+        DrawColoredPolygon(ShieldShape(1.35f), new Color(0.05f, 0.08f, 0.1f, 0.85f));
+        DrawColoredPolygon(ShieldShape(1), new Color(0.86f, 0.93f, 0.97f));
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+    }
+
+    private static Vector2[] ShieldShape(float scale) =>
+        new Vector2[] { new(0, -7), new(6, -5), new(6, 0), new(4, 4.5f), new(0, 8), new(-4, 4.5f), new(-6, 0), new(-6, -5) }
+            .Select(point => point * scale).ToArray();
 
     private void DrawOrders(CanvasItem canvas)
     {
@@ -114,6 +131,14 @@ public partial class GreyboxSimUnit
         var color = _state.FactionId == ContentIds.Factions.PrivateMilitary
             ? new Color(0.55f, 0.92f, 1.0f, alpha)
             : new Color(1.0f, 0.55f, 0.28f, alpha);
+
+        if (_state.LastIncomingMissed)
+        {
+            // It goes past him, and nothing lights up.
+            var aside = new Vector2(-direction.Y, direction.X) * 15.0f;
+            DrawLine(tracerStart + aside, aside - tracerStart, color, 3.0f);
+            return;
+        }
 
         DrawLine(tracerStart, tracerEnd, color, 4.0f);
         DrawCircle(Vector2.Zero, 18.0f + (8.0f * alpha), new Color(1.0f, 0.92f, 0.36f, 0.24f * alpha));

@@ -277,7 +277,7 @@ Purpose: add boundary texture and possible scouting friction.
 Recommendation:
 
 - Use forests mostly as visual boundary and map flavor first.
-- Later, forests can become vision blockers or partial cover if scouting needs more depth.
+- Later, forests can become vision blockers or partial cover if scouting needs more depth. Partial cover is already possible: give the region a [`cover` number](content-data-spec.md#cover).
 - Do not add stealth/hiding rules until fog and visibility have enough debug support.
 
 ### Roads and Clear Lanes

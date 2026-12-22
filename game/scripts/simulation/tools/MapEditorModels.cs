@@ -39,7 +39,8 @@ public sealed class MapEditorRegion
         bool blocksMovement,
         bool blocksBuilding,
         bool allowsBuilding,
-        IReadOnlyList<string> tags)
+        IReadOnlyList<string> tags,
+        float cover)
     {
         Id = id;
         RegionType = regionType;
@@ -51,6 +52,7 @@ public sealed class MapEditorRegion
         BlocksBuilding = blocksBuilding;
         AllowsBuilding = allowsBuilding;
         Tags = tags;
+        Cover = cover;
     }
 
     public string Id { get; set; }
@@ -62,6 +64,8 @@ public sealed class MapEditorRegion
     public bool BlocksMovement { get; set; }
     public bool BlocksBuilding { get; set; }
     public bool AllowsBuilding { get; set; }
+    // The share of shots across it that miss a soldier beside it.
+    public float Cover { get; set; }
     public IReadOnlyList<string> Tags { get; set; }
 
     public float Area => Shape == "circle"

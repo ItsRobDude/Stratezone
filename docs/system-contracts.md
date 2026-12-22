@@ -288,6 +288,7 @@ Prototype behavior:
 - idle armed units on both sides go after whoever shoots them, even from beyond their own range. If they cannot see the shooter they walk to where the shot came from. They give up about 9 m after the last hit and return to their post
 - idle armed player troops also go to help when a friendly unit or building is shot within their own sight range, then return to their post. Someone who is already fighting or following an order carries on with that. The Commander defends himself but never runs to help others. The enemy sends its own help by its doctrine instead
 - friendly splash starts no reaction, and units without a gun do not react
+- soldiers who leave their cover to fight or help walk all the way back to it, not just near it
 - a group ordered to attack spreads out; whoever reaches his place and cannot shoot from there leaves it and goes straight for the target
 - a unit that is as close to its target as it can get waits there until the target moves or the map changes. It does not search for the same route again
 - direct move commands override idle auto-fire and fighting back until the move order finishes
@@ -295,6 +296,19 @@ Prototype behavior:
 - explosive damage is strong against structures
 - normal gunfire does not cause friendly fire
 - explosive damage can cause friendly fire
+
+Kneeling and cover, on both sides and on every map:
+
+- a Cadet, Rifleman or Commander who has stood still for 2 seconds goes down on one knee by himself and gets up when he moves. There is no button. The Guardian and the Grunt stay standing. There is no prone
+- cover is any map region with a `cover` number. It helps infantry within 1.5 m of it, and only against shots that have to cross it, so walking around the side beats it. A region that soldiers can stand in, such as a crater, covers them from every side
+- troops do not look for cover. It works when they are put there. A small shield above a soldier shows that he stands at some
+- kneeling makes 25% of aimed shots miss and today's rocks 40%. Together they make 50% miss, which is the limit
+- only ballistic and energy shots can miss, from units and towers alike. Explosions, running people over, vehicles and buildings are not affected
+- misses are rolled with a memory: each hit makes the next miss likelier and each miss the next hit. Over time exactly the promised share misses, without long lucky or unlucky streaks. The same orders always give the same battle
+- a miss still counts as being shot at: he fights back, and nearby friends help
+- buildings do not block shots or give cover yet, and high ground does not see over cover yet
+
+The rules are in `RtsSimulation.Cover.cs`, the numbers in `game/data/combat/combat_rules.json`.
 
 Tunable placeholders:
 

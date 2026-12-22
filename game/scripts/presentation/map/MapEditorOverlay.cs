@@ -444,6 +444,13 @@ public partial class MapEditorOverlay : Node2D
         return result;
     }
 
+    public MapEditorEditResult SetSelectedRegionCover(float cover)
+    {
+        var result = _session.SetSelectedRegionCover(cover);
+        QueueRedraw();
+        return result;
+    }
+
     public MapEditorEditResult SetSelectedTags(IReadOnlyList<string> tags)
     {
         var result = _session.SetSelectedTags(tags);

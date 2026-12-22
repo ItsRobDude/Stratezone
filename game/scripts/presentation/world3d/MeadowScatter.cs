@@ -7,6 +7,7 @@ namespace Stratezone.Presentation.World3D;
 // Authored regions own the collision. Only the arrangement inside each core is cosmetic.
 internal sealed class MeadowScatter
 {
+    private const float SmallRock = 1.4f;
     private static readonly string[] Trees = ["conifer_broad", "scots_pine_tall", "silver_birch_clump", "sessile_oak_gnarled"];
     private readonly Dictionary<string, List<Transform3D>> _batches = [];
     private readonly Random _random = new(1642);
@@ -34,6 +35,7 @@ internal sealed class MeadowScatter
             var center = Meters(region.Center);
             var radius = region.Radius / ScaleFactor;
             if (region.Tags.Contains("forest")) Grove(center, radius);
+            else if (radius < SmallRock) Boulder(center, radius);
             else Outcrop(center, radius);
         }
         var bounds = map.PlayableBounds;
@@ -93,6 +95,16 @@ internal sealed class MeadowScatter
         // Shrubs fill the shoulder. Trunks stay back from passing vehicles.
         for (var i = 0; i < radius * 5; i++)
             Add("shrub_clump", center + Offset(radius * Range(0.48f, 0.96f)), Range(0.65f, 1.4f));
+    }
+
+    // Cover for one or two soldiers. It fills the blocked circle and is about as tall as a man on his knee.
+    private void Boulder(Vector2 center, float radius)
+    {
+        Add("boulder_round", center, radius * 0.92f);
+        var low = Offset(radius * 0.5f);
+        Add("boulder_low", center + low, radius * 0.36f);
+        Add("boulder_low", center - low, radius * 0.32f);
+        Add("rubble_scatter", center, radius * 1.05f);
     }
 
     private void Outcrop(Vector2 center, float radius)

@@ -65,7 +65,9 @@ public sealed partial class RtsSimulation
             var targetUnit = FindNearestHostileUnitForBuilding(building);
             if (targetUnit is not null)
             {
-                if (CombatResolver.ResolveBuildingAttack(building, targetUnit, _units, _buildings))
+                var gun = building.Definition;
+                var miss = RollMiss(building.Position, gun.DamageType, gun.AreaRadius, gun.TargetFilters, targetUnit);
+                if (CombatResolver.ResolveBuildingAttack(building, targetUnit, _units, _buildings, miss))
                 {
                     MarkPowerDirty();
                     EnsurePowerCurrent();
@@ -264,7 +266,7 @@ public sealed partial class RtsSimulation
         }
     }
 
-    private void TryUnitAttackUnit(UnitState attacker, UnitState target)
+    internal void TryUnitAttackUnit(UnitState attacker, UnitState target)
     {
         if (attacker.AttackCooldownRemaining > 0.0f ||
             target.IsDestroyed ||
@@ -273,7 +275,9 @@ public sealed partial class RtsSimulation
             return;
         }
 
-        if (CombatResolver.ResolveUnitAttack(attacker, target, _units, _buildings))
+        var gun = attacker.Definition;
+        var miss = RollMiss(attacker.Position, gun.DamageType, gun.AreaRadius, gun.TargetFilters, target);
+        if (CombatResolver.ResolveUnitAttack(attacker, target, _units, _buildings, miss))
         {
             MarkPowerDirty();
             EnsurePowerCurrent();

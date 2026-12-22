@@ -58,6 +58,19 @@ public sealed class UnitState
     /// <summary>He attacked in the latest step, so this is no leftover of an older flash.</summary>
     public bool JustAttacked => AttackFlashSeconds > AttackFlashLength - (float)RtsSimulation.TickSeconds / 2;
     public bool IsDestroyed => Health <= 0.0f;
+
+    // RtsSimulation.Cover.cs owns these.
+    public bool IsKneeling { get; internal set; }
+    /// <summary>He stands still beside something that stops shots, on one side or another.</summary>
+    public bool IsInCover { get; internal set; }
+    /// <summary>What became of his latest shot. Null means it hit.</summary>
+    public ShotMiss? LastShotMiss { get; private set; }
+    public bool LastIncomingMissed { get; private set; }
+    internal SimVector2? StoodAt { get; set; }
+    internal float StoodSeconds { get; set; }
+    // How many shots at him should have missed by now but did not. Below zero, he had more luck than promised.
+    internal float OwedMisses { get; set; }
+
     internal float HealthRatio => Definition.Health <= 0 ? 0.0f : Health / Definition.Health;
 
     // Being shot and what the unit is doing about it. RtsSimulation.Reactions.cs owns these.
@@ -182,16 +195,20 @@ public sealed class UnitState
         Health = MathF.Max(0.0f, Health - finalDamage);
     }
 
-    internal void RegisterIncomingAttack(int attackerId, SimVector2 origin)
+    internal void RestoreHealth() => Health = Definition.Health;
+
+    internal void RegisterIncomingAttack(int attackerId, SimVector2 origin, bool missed = false)
     {
+        LastIncomingMissed = missed;
         LastIncomingAttackerId = attackerId;
         LastIncomingAttackOrigin = origin;
         WasShot = true;
         HitFlashSeconds = 0.28f;
     }
 
-    internal void RegisterOutgoingAttack(SimVector2 targetPosition, int? targetId)
+    internal void RegisterOutgoingAttack(SimVector2 targetPosition, int? targetId, ShotMiss? miss = null)
     {
+        LastShotMiss = miss;
         LastAttackTargetPosition = targetPosition;
         LastAttackTargetId = targetId;
         AttackFlashSeconds = AttackFlashLength;

@@ -45,6 +45,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -78,6 +79,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -111,6 +113,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -133,6 +136,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -166,6 +170,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -199,6 +204,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -232,6 +238,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -254,6 +261,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -276,6 +284,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -298,6 +307,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -331,6 +341,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -375,6 +386,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -463,6 +475,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["rocks"]
         },
         {
@@ -568,6 +581,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["north_lane", "rocks", "tower_wall_candidate"]
         },
         {
@@ -579,6 +593,7 @@
           "blocks_movement": true,
           "blocks_building": true,
           "allows_building": false,
+          "cover": 0.4,
           "tags": ["north_lane", "rocks", "tower_wall_candidate"]
         },
         {

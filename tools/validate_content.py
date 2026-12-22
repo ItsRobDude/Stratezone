@@ -12,6 +12,7 @@ from typing import Any
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from combat_rules_checks import validate_combat_rules  # noqa: E402
 from enemy_ai_rules import is_count, is_number, validate_enemy_ai  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -794,6 +795,7 @@ def main() -> int:
     errors.extend(validate_unit_and_building_combat_fields(records))
     errors.extend(validate_mission_profiles(records))
     errors.extend(validate_enemy_ai(records))
+    errors.extend(validate_combat_rules(records))
     errors.extend(validate_whole_numbers(records))
     errors.extend(validate_map_objects(records))
     errors.extend(validate_destroyed_reveals(records))

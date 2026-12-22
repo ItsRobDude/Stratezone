@@ -215,7 +215,9 @@ public sealed partial class RtsSimulation
     {
         unit.ClearPath();
         unit.ReactionTargetId = null;
-        if (unit.Position.DistanceTo(unit.ReactionPost) <= ToWorldRadius(PostTolerance)) unit.ClearReaction();
+        // Near enough is enough, unless he had cover there and has none here.
+        if (unit.Position.DistanceTo(unit.ReactionPost) <= ToWorldRadius(PostTolerance) &&
+            (HasCoverAt(unit, unit.Position) || !HasCoverAt(unit, unit.ReactionPost))) unit.ClearReaction();
         else unit.Reaction = UnitReaction.Return;
     }
 

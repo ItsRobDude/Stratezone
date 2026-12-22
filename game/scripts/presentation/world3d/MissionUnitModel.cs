@@ -8,6 +8,8 @@ internal sealed class MissionUnitModel
 {
     // From far away 20 poses a second look the same as 60. Posing is most of what a crowd costs.
     private const float FarPoseSeconds = 0.05f;
+    public const float StandingChest = 1.38f;
+    private const float KneelingChest = 0.95f;
     private readonly Node3D _root;
     private readonly VehicleRtsModel? _vehicle;
     private readonly GruntMotion? _worker;
@@ -47,6 +49,7 @@ internal sealed class MissionUnitModel
     public bool HasWeaponClips => _shooter != null;
     public InfantryCombatMotion? VisibleShooter => _placed ? _shooter : null;
     public Vector3? VisiblePosition => _placed ? _root.Position : null;
+    public float ChestHeight => _shooter is { Kneeling: true } ? KneelingChest : StandingChest;
     public Vector3 Impact(Vector3 muzzle, Vector3 target)
     {
         if (_vehicle != null) return MissionUnitLayer.SurfaceImpact(_vehicle.Surfaces, muzzle, target);

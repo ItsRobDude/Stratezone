@@ -74,6 +74,9 @@ public sealed partial class RtsSimulation
             enemyProfile,
             enemyProfile.Doctrine ?? catalog.GetEnemyDoctrine(EnemyDoctrineDefinition.BasicId));
         _enemyPatrolRandom = new Random(_enemyAi.Profile.RandomSeed);
+        CombatRules = catalog.CombatRules;
+        _cover = FindCover(map);
+        _dice = (ulong)_enemyAi.Profile.RandomSeed;
         _nextEnemyPatrolDispatchSeconds = _enemyAi.Profile.FirstPatrolDelaySeconds;
         _missionObjectives = new MissionObjectiveSystem(objectiveIds);
         _missionTriggers = new MissionTriggerSystem(missionTriggers);
@@ -390,6 +393,7 @@ public sealed partial class RtsSimulation
         if (_enemyKnownGrid != null) GetEnemyKnownGrid();
         TickEnemyPressure(deltaSeconds);
         TickBuildingAttacks(deltaSeconds);
+        TickStances(deltaSeconds);
 
         foreach (var extractor in _buildings.Where(building => building.Definition.ProvidesResourceExtraction && building.IsPowered && !building.IsDestroyed))
         {

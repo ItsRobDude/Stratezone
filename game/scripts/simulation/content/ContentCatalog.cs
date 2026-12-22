@@ -20,7 +20,8 @@ public sealed class ContentCatalog
         Dictionary<string, ResourceWellDefinition> resourceWells,
         Dictionary<string, MapDefinition> maps,
         Dictionary<string, MissionDefinition> missions,
-        Dictionary<string, EnemyDoctrineDefinition> enemyDoctrines)
+        Dictionary<string, EnemyDoctrineDefinition> enemyDoctrines,
+        CombatRulesDefinition combatRules)
     {
         _units = units;
         _buildings = buildings;
@@ -29,6 +30,7 @@ public sealed class ContentCatalog
         _maps = maps;
         _missions = missions;
         _enemyDoctrines = enemyDoctrines;
+        CombatRules = combatRules;
     }
 
     public IReadOnlyDictionary<string, UnitDefinition> Units => _units;
@@ -37,6 +39,7 @@ public sealed class ContentCatalog
     public IReadOnlyDictionary<string, ResourceWellDefinition> ResourceWells => _resourceWells;
     public IReadOnlyDictionary<string, MapDefinition> Maps => _maps;
     public IReadOnlyDictionary<string, MissionDefinition> Missions => _missions;
+    public CombatRulesDefinition CombatRules { get; }
 
     public UnitDefinition GetUnit(string id)
     {
@@ -105,7 +108,8 @@ public sealed class ContentCatalog
             entry => entry.Key,
             entry => EnemyDoctrineDefinition.Read(entry.Value),
             StringComparer.Ordinal);
-        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions, enemyDoctrines);
+        var combatRules = CombatRulesDefinition.Load(reader, "data/combat/combat_rules.json");
+        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions, enemyDoctrines, combatRules);
     }
 
     private static Dictionary<string, UnitDefinition> LoadUnits(IGameDataReader reader, string path)
@@ -145,7 +149,8 @@ public sealed class ContentCatalog
                 GetOptionalFloat(record, "run_over_damage"),
                 GetOptionalString(record, "run_over_damage_type") ?? "crush",
                 LoadStringArray(record, "tags"),
-                record.TryGetProperty("spawn_radius", out var radius) ? radius.GetSingle() : record.GetProperty("collision_radius").GetSingle()
+                record.TryGetProperty("spawn_radius", out var radius) ? radius.GetSingle() : record.GetProperty("collision_radius").GetSingle(),
+                record.TryGetProperty("can_kneel", out var canKneel) && canKneel.GetBoolean()
             );
 
             units.Add(unit.Id, unit);
@@ -344,7 +349,8 @@ public sealed class ContentCatalog
                 region.TryGetProperty("blocks_movement", out var blocksMovement) && blocksMovement.GetBoolean(),
                 region.TryGetProperty("blocks_building", out var blocksBuilding) && blocksBuilding.GetBoolean(),
                 region.TryGetProperty("allows_building", out var allowsBuilding) && allowsBuilding.GetBoolean(),
-                LoadStringArray(region, "tags")))
+                LoadStringArray(region, "tags"),
+                GetOptionalFloat(region, "cover")))
             .Where(region => region.Id.Length > 0)
             .ToArray();
     }

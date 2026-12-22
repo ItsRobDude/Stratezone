@@ -13,6 +13,9 @@ internal sealed class FallenSoldier
     private const float RestSeconds = 5f;
     private const float FadeSeconds = 0.8f;
     private const float LandedFraction = 0.72f;
+    // Hips lower than this share of their height at the start of a fall mean that he was kneeling.
+    private const float StandingShare = 0.8f;
+    private const string Hips = "mixamorig_Hips";
 
     private readonly Node3D _root;
     private readonly AnimationPlayer _player;
@@ -51,8 +54,31 @@ internal sealed class FallenSoldier
         _root.Name = $"Fallen_{root.Name}";
         _player = player;
         _mesh = root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().First(mesh => mesh.Skin != null);
-        _fallSeconds = (float)player.GetAnimation(clip).Length;
+        var fall = player.GetAnimation(clip);
+        _fallSeconds = (float)fall.Length;
+        // Somebody on his knee joins the fall where it comes past his height. He doesn't get up first.
+        _age = SecondsUntil(fall, HipHeight());
         player.Play(clip, BlendSeconds);
+        if (_age > 0) player.Seek(_age);
+    }
+
+    private float HipHeight()
+    {
+        var rig = _root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().Single();
+        return rig.GetBonePosePosition(rig.FindBone(Hips)).Y;
+    }
+
+    private static float SecondsUntil(Animation fall, float height)
+    {
+        const float Step = 1 / 24f;
+        for (var track = 0; track < fall.GetTrackCount(); track++)
+        {
+            if (fall.TrackGetType(track) != Animation.TrackType.Position3D || fall.TrackGetPath(track).GetConcatenatedSubNames() != Hips) continue;
+            if (height > fall.PositionTrackInterpolate(track, 0).Y * StandingShare) return 0;
+            for (var time = Step; time < fall.Length; time += Step)
+                if (fall.PositionTrackInterpolate(track, time).Y <= height) return time;
+        }
+        return 0;
     }
 
     /// <summary>Returns false once the body is gone.</summary>

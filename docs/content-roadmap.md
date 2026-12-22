@@ -35,7 +35,7 @@ Purpose: teach and prove the core RTS loop under light pressure.
 Frame:
 
 - The expedition has just landed or crash-landed in a strange new area.
-- The player must secure the landing zone, survey the immediate area, neutralize any local threat, and buy time while communications with the home planet, home base, or command network are restored.
+- The player must secure the landing zone, survey the immediate area, neutralize any local threat, and buy time while it tries to reach the rest of its own people, who are [scattered across the planet](story.md#what-is-true).
 - The story framing should stay standard and practical. The mission's job is to teach Stratezone's base/power/resource/combat grammar, not to carry a heavy plot.
 
 Gameplay shape:
@@ -60,7 +60,7 @@ Purpose: prove strategic base-building through terrain and scarce wells while in
 Frame:
 
 - Shortly after First Landing, or weeks later, supplies are running short.
-- New resource wells are detected nearby while the expedition is still cut off from home base or home planet support.
+- New resource wells are detected nearby while the expedition is still on its own and looking for the rest of its people.
 - The enemy is competing for the same wells with similar technology.
 
 Gameplay shape:

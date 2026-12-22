@@ -94,7 +94,10 @@ Read the focused docs before making broad changes:
 10. `docs/release-roadmap.md` for public build, itch.io, and Steam readiness.
 11. `docs/3d-presentation-plan.md` for the 3D presentation overhaul, the building footprint/pathfinding fix, and the controls/hotkey overhaul.
 12. `docs/3d-art-direction.md` for what 3D assets should look like (the existing sprites are the design bible) and how armored characters are rigged and animated.
-13. Code and assets once implementation begins.
+13. `docs/story.md` for what is true in the game's world: who is there, why they fight and what is still open.
+14. Code and assets once implementation begins.
+
+`docs/idea-pile.md` holds undecided ideas. It is not a source of truth, and nothing gets built from it.
 
 If code and docs drift, fix the drift deliberately. Do not silently turn current implementation accidents into product truth.
 
@@ -189,6 +192,7 @@ When adding or changing game direction, update the smallest relevant doc:
 - `docs/engineering-standards.md` for validation and process changes.
 - `docs/product-roadmap.md` for milestone status and open decisions.
 - `docs/unit-roster.md` for unit jobs, matchups and open roster decisions.
+- `docs/story.md` for story facts Rob has decided, and `docs/idea-pile.md` for ideas he has not.
 - `docs/release-roadmap.md` for public-build or storefront-readiness changes.
 - `docs/3d-presentation-plan.md` for 3D presentation, asset pipeline, camera, controls, and footprint/pathing plan changes.
 - `docs/3d-art-direction.md` for 3D asset look, per-asset design notes, palette, and armored-character rigging/animation guidance.

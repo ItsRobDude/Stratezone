@@ -7,6 +7,7 @@ The target feel is **RimWorld-style colony stakes** meeting **late-90s military-
 ## Documentation Map
 
 - [Project Identity](docs/project-identity.md): vision, design pillars, player promise, and scope boundaries.
+- [Story](docs/story.md): what is true in the game's world. Undecided ideas wait on the [Idea Pile](docs/idea-pile.md).
 - [Technical Architecture](docs/technical-architecture.md): intended stack, system ownership, simulation boundaries, and repo shape.
 - [Engineering Standards](docs/engineering-standards.md): contributor process, code quality rules, validation expectations, and AI-assisted development guardrails.
 - [Product Roadmap](docs/product-roadmap.md): milestone direction and open decisions.

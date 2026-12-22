@@ -49,8 +49,10 @@ public partial class MissionUnitLineup : Node2D
     public override void _Process(double delta)
     {
         _layer.Align(_camera);
+        var pointer = GetGlobalMousePosition();
         foreach (var unit in _units)
         {
+            unit.UpdateHover(pointer);
             unit.SetCameraZoom(_camera.Zoom.X);
             _layer.Present(unit, (float)delta);
         }

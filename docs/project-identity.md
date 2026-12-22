@@ -46,7 +46,7 @@ The early goal is not a survival game, giant sandbox, or persistent colony sim. 
 
 The colony should matter, but the player should still feel like an RTS commander.
 
-Grunts, power, production, repairs, and mission objectives should create pressure. Grunts are expensive recruitable units: it is normal for them to die if the base is under attack, but losing them should hurt because replacing them costs resources and slows the base. Grunts are useless in combat and should flee from attackers rather than fight.
+Grunts, power, production, repairs, and mission objectives should create pressure. Grunts are expensive recruitable units: it is normal for them to die if the base is under attack, but losing them should hurt because replacing them costs resources and slows the base. Grunts are useless in combat and should run when badly hurt rather than fight.
 
 The correct balance is:
 
@@ -184,7 +184,7 @@ Avoid making everything too sleek, too magical, too cosmic, or too alien-tech-dr
 - Each level starts as a fresh scenario, closer to a classic RTS campaign structure than a persistent colony.
 - The first demo should be a campaign-like sequence of authored simulation scenarios. Story can stay light until the mission grammar is proven.
 - Grunts are expensive recruitable units. They can die like troops, but replacing them costs resources and slows the outpost.
-- Grunts are useless in combat and flee from attackers.
+- Grunts are useless in combat and run when badly hurt.
 - Grunts require player command for construction and repair in the first prototype.
 - Grunts read as combat engineers or expedition technicians: valuable utility troops, not life-sim colonists.
 - Combat uses individual units with varied cost, strength, and specialty.
@@ -202,7 +202,7 @@ Avoid making everything too sleek, too magical, too cosmic, or too alien-tech-dr
 - Colony Hub is where new units spawn.
 - Barracks controls what can be trained by level, allowed troop count, and upgrade unlocks.
 - Guardian production should be unlocked by upgrading the Barracks itself. Vehicle Bay remains the first planned powered physical Barracks add-on for Rover/heavy-armor capacity.
-- Power Plant generates power in a small radius, and underpowered buildings shut off.
+- Power Plant generates power in a small radius and must be built near the Colony Hub. Underpowered buildings shut off.
 - Pylons link power over long distances.
 - The first enemy faction should rebuild and produce from limited resources, racing the player for new wells, but slower than usual in Level 1.
 - The first mission objective is to destroy all enemies on the map.

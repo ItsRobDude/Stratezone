@@ -116,8 +116,9 @@ Acceptance checks:
 - blocked placement is rejected
 - a grunt can construct a building by command
 - a grunt can construct a powered Barracks add-on adjacent to a Barracks
-- Power Plant powers nearby structures
+- Power Plant powers nearby structures and cannot be built away from the Colony Hub
 - Pylon extends or links power
+- the placement preview shows exactly the power and wall links the finished building makes
 - unpowered Barracks visibly stops providing its function
 - unpowered Barracks add-ons visibly stop providing unlock/capacity effects
 - Extractor/Refinery generates income only on a resource well
@@ -145,6 +146,7 @@ Acceptance checks:
 - player can repair damaged assets, with material cost scaling by missing health percentage
 - central contested well exists
 - destroyed Extractor/Refinery buildings release their well claim so the contested well can be retaken
+- the enemy leaves the contested well neutral until just after an unhurried player could have claimed it, proven by a smoke check that plays that opening
 - mission setup uses authored data for starting entities, wells, and enemy AI build slots
 - enemy pressure pacing comes from a mission AI profile rather than scene-only timing
 - enemy is visible at or near fog edge
@@ -152,7 +154,12 @@ Acceptance checks:
 - enemies in never-explored black fog are hidden
 - enemy produces or rebuilds only when it has resources
 - enemy pressure is tame but active
-- enemy pylon weak point can disable the enemy tower-wall route
+- losing any one of the three enemy Pylons disables the enemy tower-wall route
+- no player unit can walk around the enemy wall, and every unit size gets through once its power or either tower is gone
+- two enemy Riflemen take posts behind the wall once the enemy can afford it, and at least one defender stays at its base
+- enemy attacks grow from one to three attackers at most, with a rest after each
+- the enemy helps a building under attack only when it can win, and rebuilds both towers of its wall
+- the enemy still works when the mission has no player Hub, no enemy Hub, or another target
 - enemy pylon weak point powers the enemy central Extractor so destroying it creates a visible infrastructure-strike route
 - Rover scouts but cannot shoot
 - Rover can run over enemy infantry if that behavior is included

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buuehhwv0u0d5"
-path="res://.godot/imported/grunt_rts_grunt_surface.png-82ee17674c8e0d2a3696cc32b9c3ca5b.ctex"
+path.bptc="res://.godot/imported/grunt_rts_grunt_surface.png-82ee17674c8e0d2a3696cc32b9c3ca5b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d6a001b2120ae71e97f9129f06e3f2ad"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/studies/infantry_rts/grunt_rts_grunt_surface.png"
-dest_files=["res://.godot/imported/grunt_rts_grunt_surface.png-82ee17674c8e0d2a3696cc32b9c3ca5b.ctex"]
+dest_files=["res://.godot/imported/grunt_rts_grunt_surface.png-82ee17674c8e0d2a3696cc32b9c3ca5b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

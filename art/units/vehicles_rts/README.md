@@ -32,6 +32,12 @@ Open the Blender source and press **F12** for the studio camera. Each file packs
 
 Use the [Rover](../../../game/scenes/studies/RoverRts.tscn), [Medium](../../../game/scenes/studies/MediumTankRts.tscn) or [Heavy](../../../game/scenes/studies/HeavyTankRts.tscn) study scene to retain the rigid-part controls. The [model script](../../../game/scripts/presentation/studies/VehicleRtsModel.cs) accepts `SetEnemy(bool)` and `SetPose(meters, yawRadians, steerRadians, recoil)`. Travel is absolute distance, yaw moves the radar or turret, and recoil runs from 0 to 1. Local +Z faces forward in Godot. There are no armatures.
 
+To see tanks fire in a mission, open [TankShellStudy](../../../game/scenes/studies/TankShellStudy.tscn). It is First Landing with a Heavy Tank, a Medium Tank and targets. F2 resets it. [verify_tank_shells.gd](../../../tools/verify_tank_shells.gd) checks that each explosion matches who was hurt. Run it rendered, because the headless driver keeps no burst positions:
+
+```powershell
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_tank_shells.gd
+```
+
 UV carries atlas coordinates. In Godot, UV2 normally stores lamp intensity and faction paint coverage. On the tank belts, UV2.x is 2 plus normalized distance along the belt. UV2.y identifies the tread face and sides. On road wheels, UV2.x is the local Z offset from the axle minus 2, and UV2.y is the local Y offset. The shader uses those offsets for wheel rotation. Keep the belt length, road wheel radius and shoe count matched to the model. The GLB exporter flips the second UV coordinate.
 
 ## Scope of review

@@ -33,6 +33,7 @@ def short(name):
 
 bones = {short(b.name): b for b in rig.pose.bones}
 idle_hips = bones["Hips"].location.copy()
+idle_weapon = bones["weapon"].location.copy()
 parent = {n: short(b.parent.name) if b.parent else None for n, b in bones.items()}
 rest = {n: b.bone.matrix_local.copy() for n, b in bones.items()}
 ready = {n: b.matrix.copy() for n, b in bones.items()}
@@ -46,6 +47,9 @@ for side, sign in sides:
                    if any(g.group in groups and g.weight >= .5 for g in v.groups)]
 
 class Pose:
+    # Every other bone only rotates, so segment lengths stay fixed.
+    moving = ("Hips",)
+
     def __init__(self):
         self.mats = {}
 
@@ -118,7 +122,7 @@ class Pose:
             b.rotation_mode = "QUATERNION"
             b.rotation_quaternion = q
             b.keyframe_insert("rotation_quaternion", frame=frame, group=b.name)
-            if n == "Hips":
+            if n in self.moving:
                 b.location = basis.translation
                 b.keyframe_insert("location", frame=frame, group=b.name)
 
@@ -151,8 +155,11 @@ def bake(name, poses):
     print(name, action.frame_range[:])
 
 
-def sample_mixamo(archive, filename, times):
-    """Read only transforms. Source skeleton, scale, helpers and rest pose differ from our soldier."""
+def sample_mixamo(archive, filename, times, bind=None):
+    """Read only transforms. Source skeleton, scale, helpers and rest pose differ from our soldier.
+
+    Pass a dict as bind to also receive the source's rest pose.
+    """
     timing = scene.render.fps, scene.render.fps_base, scene.frame_start, scene.frame_end
     before = set(bpy.data.objects)
     with TemporaryDirectory() as scratch:
@@ -167,6 +174,9 @@ def sample_mixamo(archive, filename, times):
     # The selected clips are 60 Hz. Keep only the motion on shared bones.
     assert scene.render.fps / scene.render.fps_base == 60 and abs(end - start - times[-1]) < .001
     print(filename, start, end, len(source.pose.bones), "bones")
+    if bind is not None:
+        bind.update({short(b.name): (source.matrix_world @ b.matrix_local).normalized()
+                     for b in armature.bones if short(b.name) in bones})
     frames = []
     for t in times:
         scene.frame_set(int(start + t), subframe=t % 1)
@@ -188,6 +198,8 @@ def export_actions():
     # Restore the original idle height even when switching directly from a bent-knee action in Blender.
     bones["Hips"].location = idle_hips
     bones["Hips"].keyframe_insert("location", frame=1, group=bones["Hips"].name)
+    # A death leaves the weapon on the ground. Every other clip carries it in the hand.
+    bones["weapon"].location = idle_weapon
     scene.frame_set(1)
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)

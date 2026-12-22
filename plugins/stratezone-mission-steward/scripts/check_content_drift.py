@@ -57,6 +57,7 @@ class Content:
         self.units = records_by_id("game/data/units/units.json")
         self.buildings = records_by_id("game/data/buildings/buildings.json")
         self.wells = records_by_id("game/data/resources/resource_wells.json")
+        self.doctrines = records_by_id("game/data/ai/enemy_doctrines.json")
         self.i18n_strings = load_json("game/data/i18n/en.json").get("strings", {})
 
 
@@ -304,10 +305,19 @@ def check_first_landing(mission: dict[str, Any], content: Content, require: Requ
     )
 
     ai_profile = mission.get("enemy_ai_profile", {})
-    attack_group_size = ai_profile.get("attack_group_size")
+    attack_group_sizes = ai_profile.get("attack_group_sizes") or [0]
     require(
-        isinstance(attack_group_size, int) and 1 <= attack_group_size <= 3,
-        "Level 1 enemy attack groups should stay small and readable: 1 to 3 attackers.",
+        all(1 <= size <= 3 for size in attack_group_sizes) and attack_group_sizes == sorted(attack_group_sizes),
+        "Level 1 enemy attack groups should stay small and readable: 1 to 3 attackers, never shrinking.",
+    )
+    doctrine = {**content.doctrines.get(ai_profile.get("doctrine_id"), {}), **ai_profile.get("doctrine_overrides", {})}
+    require(
+        doctrine.get("home_defenders", 0) >= 1,
+        "Level 1 enemy attacks should always leave a defender at base.",
+    )
+    require(
+        1 <= doctrine.get("help_size", 0) <= 3 and 1 <= doctrine.get("retake_size", 0) <= 3,
+        "Level 1 enemy responses should stay within the same 1 to 3 troops as its attacks.",
     )
     require(
         ai_profile.get("first_attack_delay_seconds", 0) >= 60,

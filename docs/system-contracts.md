@@ -47,19 +47,33 @@ Prototype behavior:
 
 - buildings that require power shut off when unpowered
 - Power Plants create local powered area
+- a Power Plant must be built near its faction's live Colony Hub, so remote sites depend on a Pylon chain; losing the Hub later does not shut existing plants down
 - Pylons extend or link power over longer distances
 - power affects both placement strategy and building function
 - power state must be visible to UI/debug surfaces
 
 Tunable placeholders:
 
-- Power Plant local radius: small base cluster
-- Pylon link range: long enough to bridge expansion gaps without forcing wasteful short-hop chains; current prototype value is 30 content units
+- Power Plant local radius: one starter base with room for a Heavy Tank between buildings; current prototype value is 10 content units
+- Power Plant distance from the Hub: current prototype value is 16 content units, from the Hub's center to the nearest part of the plant's outline
+- Pylon link range: short enough that a remote site takes a chain of two or more Pylons, each one a target; current prototype value is 20 content units at 60 materials per Pylon
 - power update cadence: immediate or near-immediate after construction/destruction
+
+Player feedback:
+
+- every live link between a player's power sources is drawn as a cable, including spare links that keep a chain running when one Pylon dies
+- enemy cables follow the same visibility rule as enemy buildings
+- while placing, the preview shows existing power fields, the reach of the building in hand, and a dashed line to every source or tower it would connect to
+- the preview uses the same rules as the finished building, so it never promises a link that does not form
+- selecting a powered Pylon shows how far it can link
+- while placing a Power Plant, the preview shows the ground around the Hub where it may go
+- a red preview says why beside it. The land and the player's own base are checked first: terrain, clearing, Hub distance, required neighbor and power. What stands on the spot comes after that. When the cause is something the player has not scouted, it only says to scout first, unless he could work out a reason of his own. A click on a red spot gives the same reason as the preview. An unscouted well therefore looks and reads the same before and after the enemy takes it
+- the preview also shows links that come back: a new Pylon or Power Plant is drawn connected to the dark Pylons it would feed again
 
 Acceptance checks:
 
 - destroying or disabling a Pylon can unpower downstream buildings
+- a Power Plant cannot be built away from the Hub, and one plant does not extend the limit for the next; both factions follow the rule
 - an unpowered Barracks cannot provide production/unlock function
 - an unpowered Barracks add-on stops contributing its unlock or capacity effect
 - an unpowered tower wall anchor drops its wall segment
@@ -79,6 +93,7 @@ Owns:
 Prototype behavior:
 
 - placement should feel freeform, with no visible grid
+- **The player builds only where his troops can walk.** The Hub's exit or any living unit of his has to be able to reach the outline of the new building, by the smallest unit's radius. Power crosses a wall, builders do not, so the far side of a closed wall or a broken bridge stays off limits until the way is open or a unit is over there. The enemy builds only at its authored sites and does not need the rule.
 - **Footprint shape.** Each building's footprint follows its real ground outline (convex polygons plus circles for round parts) plus a small uniform buffer that keeps models from touching. Generic circles or squares are not acceptable stand-ins.
 - **One shape everywhere.** Placement, pathing, the placement ghost, click-picking, and weapon/repair ranges to buildings all use the same footprint. Range to a building is measured to the nearest point on its outline.
   - The same applies to splash damage, a tower's own reach, power fields (a building is powered when a power field reaches any part of its outline), resource-well reservation, and add-on adjacency.
@@ -100,7 +115,7 @@ Prototype behavior:
 - grunts construct buildings by player command
 - grunts construct Barracks add-ons adjacent to the Barracks by player command
 - grunts can upgrade a Defense Tower into an armed tower variant in place when the player pays the cost and requirements
-- grunts can repair during danger if the player commands them
+- grunts can repair during danger if the player commands them. The order wins over running away, also from a hit that landed just before it. The next hit can make a badly hurt Grunt run again
 - a repairing Grunt works from just outside the building's nearest wall. A Grunt that cannot get within reach, for example a building sealed in by others, drops the order instead of retrying forever.
 - repair spends materials based on missing health; the cost scales with percent destroyed instead of being free or flat-priced
 - construction should fail clearly if unaffordable, blocked, or outside legal support
@@ -121,6 +136,7 @@ Acceptance checks:
 - repairing a lightly damaged building or unit costs less than repairing a nearly destroyed one
 - repair cannot spend materials below zero
 - blocked placement is rejected
+- the player cannot build behind a standing wall, and can as soon as it falls
 - an unpowered or unsupported build decision is rejected or clearly marked inactive according to the final implementation choice
 
 ### Destroyed-Building Reveals
@@ -156,7 +172,7 @@ Prototype behavior:
 
 - wells are scarce and can deplete
 - open wells are reserved for Extractor/Refinery placement; other buildings cannot cover them
-- An overlapping Extractor preview snaps to the nearest compatible open well. Validate power, clearance and terrain at that center and build there. Destroying the machine leaves the terrain and the well in place.
+- An overlapping Extractor preview snaps to the nearest compatible well, free or not. Snapping only to free ones would give away a claim the player has not seen. Validate power, clearance and terrain at that center and build there. Destroying the machine leaves the terrain and the well in place.
 - active Extractor/Refinery buildings trickle income
 - destroyed or unpowered extractors stop income
 - destroyed extractors release their resource well claim so either side can rebuild on the well
@@ -192,7 +208,7 @@ Prototype behavior:
 - grunts are expensive recruitable units
 - grunts have no combat utility
 - grunts require player command for construction and repair
-- grunts flee attackers rather than fight
+- a badly hurt grunt drops its work and runs from whoever shot it. A direct move order still wins
 - losing all grunts is recoverable if the player can afford replacements
 - grunts spawn from the Colony Hub when Barracks rules allow training
 
@@ -200,12 +216,13 @@ Tunable placeholders:
 
 - grunt cost: expensive relative to Rifleman
 - grunt health: low to medium
-- flee trigger: nearby hostile or damage taken
+- flee trigger: shot at or below 55% health. Lower values left no time to escape a First Landing raider
+- flee distance: about 9 m, straight away from the shot where the ground allows
 
 Acceptance checks:
 
 - a grunt does not attack enemies
-- a threatened grunt flees
+- a badly hurt grunt runs when shot, and a healthy one does not
 - a grunt can build and repair when commanded
 - a grunt can build a Barracks add-on or tower upgrade when commanded and requirements are met
 
@@ -268,7 +285,12 @@ Prototype behavior:
 - Commander is fragile, controllable, pistol-only, and mission-critical
 - buildings preserve siege pacing: basic infantry can harass weak infrastructure, but base-cracking should require explosives, heavy units, or a major numbers advantage
 - idle combat-capable units auto-fire at visible hostile units, including vehicles/tanks, in range; buildings require an explicit attack command
-- direct move commands override idle auto-fire until the move order finishes
+- idle armed units on both sides go after whoever shoots them, even from beyond their own range. If they cannot see the shooter they walk to where the shot came from. They give up about 9 m after the last hit and return to their post
+- idle armed player troops also go to help when a friendly unit or building is shot within their own sight range, then return to their post. Someone who is already fighting or following an order carries on with that. The Commander defends himself but never runs to help others. The enemy sends its own help by its doctrine instead
+- friendly splash starts no reaction, and units without a gun do not react
+- a group ordered to attack spreads out; whoever reaches his place and cannot shoot from there leaves it and goes straight for the target
+- a unit that is as close to its target as it can get waits there until the target moves or the map changes. It does not search for the same route again
+- direct move commands override idle auto-fire and fighting back until the move order finishes
 - enemy committed attackers use the same weapon range as the player version of that unit; pursuit radius is only for choosing whether to chase
 - explosive damage is strong against structures
 - normal gunfire does not cause friendly fire
@@ -288,6 +310,7 @@ Tunable placeholders:
 - Medium Tank shell: lower damage and smaller splash than Heavy Tank, leaving a full-health Rifleman near 30 percent health on direct hit
 - Heavy Tank health: high
 - Heavy Tank ballistic resistance: about 0.8 so Riflemen are nearly useless against heavy armor
+- Heavy Tank energy resistance: -0.75, so it beats one Guardian and loses to three, which cost slightly less
 - building explosive resistance: negative, while building ballistic resistance stays high enough to protect the siege ratio
 - Colony Hub siege ratio: keep 1200 health and 0.25 ballistic resistance until playtests prove the base cracks too slowly or too quickly
 - destroyed Barracks release three same-faction Cadets and destroyed Power Plants release one same-faction Cadet before final mission-state evaluation
@@ -368,12 +391,13 @@ Prototype behavior:
 - upgrading a Defense Tower preserves its wall-anchor identity while the upgrade is underway, unless the tower is destroyed or unpowered
 - tower walls block enemy pathing
 - hostile tower walls block with enough clearance that units cannot slip directly between anchors
-- hostile tower walls use a short end-cap buffer so an authored chokepoint can seal against nearby cliffs/water/blocked terrain instead of being bypassed by walking around the tower
+- hostile tower walls use a short end-cap buffer so an authored chokepoint can seal against nearby cliffs/water/blocked terrain instead of being bypassed by walking around the tower. The buffer is drawn as a faded end past each tower, in the preview and on the live wall.
 - tower walls block movement, not line-of-fire; units may shoot through a wall if their weapon range reaches the target
 - building placement cannot cut through an active wall gap
 - pathing uses a cached 8 px clearance field around live building footprints, blocking terrain, and hostile wall segments. A unit passes where the clearance is at least its `collision_radius`.
 - a unit standing in blocked space, such as a building placed on top of it, walks to its nearest passable cell with a legal escape segment. The escape may leave a blocker already intersecting the unit, but cannot cross another obstacle or hostile wall.
 - a blocked or unreachable destination resolves to the nearest reachable point near it, and paths are straightened wherever the unit has line of sight
+- an order to somewhere sealed off by a hostile energy wall takes the unit up to the wall. An attack order carries on by itself when the wall falls; a move order ends at the wall.
 - movement fallback does not count as reachability for AI dispatch or placement checks. Those checks require the requested point's component, or a reachable approach to a building's outline.
 - straightening checks every crossed grid cell and diagonal corner; swept segments clear building outlines by the full unit radius and stay outside hostile wall bands
 - tower placement should be expensive enough to matter
@@ -381,7 +405,7 @@ Prototype behavior:
 
 Tunable placeholders:
 
-- wall link range: content-driven and short enough to require deliberate placement
+- wall link range: content-driven and short enough to require deliberate placement; current prototype value is 10 content units, about half a Pylon hop
 - tower cost: meaningful investment
 - wall update cadence: immediate or near-immediate after anchor state changes
 
@@ -394,6 +418,7 @@ Acceptance checks:
 - live wall gaps reject new building placement that would occupy the barrier lane
 - authored wall chokepoints prove that the buffered wall ends overlap nearby impassable terrain and block the intended walk-around lanes
 - a unit ordered to attack an enemy structure behind a wall stops at a reachable firing point instead of trying to path through the wall if the target is in range from that side
+- if his place in the group and the straight way both end out of range, because another building or a wall is in the way, he walks to the nearest spot he can shoot from
 
 ## Bridge / Map Object System
 
@@ -521,28 +546,43 @@ Owns:
 
 Prototype behavior:
 
+- every mission uses the same enemy brain. It follows one goal at a time: build up, contest lost ground, attack, defend or recover. `RtsSimulation.EnemyCommand.cs` is the only place that picks the goal, and all its numbers and priorities come from the mission's doctrine (`docs/content-data-spec.md`)
+- the enemy acts on what its own troops and buildings see, or on who shot them. It remembers buildings. It also remembers who was holding a lost site, as healthy as they were when it last saw them, until somebody looks again or sees them somewhere else. The one exception is a building named in `attack_focus`, such as the player's Hub, which it always knows about
+- attackers only aim at other buildings they have seen, each end of a wall included. They plan their whole route on the map as the enemy has seen it. If something unseen is in the way, they walk up to it and then go around it or attack it
+- a shot gives away who fired it for 4.5 seconds, longer than any weapon takes to reload. After that, helpers drop a raider they cannot see, and the enemy no longer counts him when it decides whom to send or train
 - first enemy faction is private military
 - enemy uses player-like tech with different color/skin
 - enemy resources are limited
 - enemy rebuilds only when it can afford to
-- mission profiles may separate normal rebuild timing from the first central-well claim delay so a resource race does not become an instant enemy claim
+- mission profiles may separate normal rebuild timing from the first central-well claim delay so a resource race does not become an instant enemy claim. Set that delay from a measured player opening at an unhurried pace plus a few seconds, and keep the opening as a smoke check. Level 1 does; Level 2 still carries an unmeasured delay
 - mission profiles may throttle and cap contested-well rebuilds so the enemy does not single-mindedly replace a destroyed midfield Extractor every rebuild tick
 - enemy forward expansion pylons should only be maintained while their linked well route is still strategically contestable
 - during a base breach, enemy rebuilds should prioritize defensive/production structures and defensive wall power over pylons or expansion infrastructure
 - during a base breach, idle enemy defenders should pursue player combat units inside the base-defense radius instead of waiting for those units to enter weapon range
 - during a base breach, enemy combat production may start immediately even when the first scheduled attack timer has not arrived
-- enemy rebuild placement should use nearby fallback positions for normal defensive/power structures when the exact authored marker is blocked, but resource Extractors must still be placed on the actual well
+- enemy rebuild placement should use nearby fallback positions for normal defensive/power structures when the exact authored marker is blocked, but only where the building still does its job: a Pylon or Power Plant has to feed everything it fed before, standing buildings where they really stand and missing ones where they will come back. What moved also has to stay within reach of its own power source's old place, because a lost source returns there. A tower that holds up a wall does not move at all. Otherwise it waits and tries again. Resource Extractors must still be placed on the actual well
+- a mission can make the enemy keep the price of a Pylon at all times. Only a Pylon, a Power Plant or an Extractor may use that money. Troops, towers and a Barracks may not, even in an emergency, because an enemy that cannot repair its power line earns nothing for the rest of the mission
 - bridge-aware missions may declare marker or attack dependencies on bridge IDs; if the required bridge is broken or the target is unreachable, enemy dispatch should defer or retarget instead of sending units into a blocked route
 - Level 1 enemy is slower than normal baseline
 - enemy competes for the central well
 - Level 1's forward enemy Pylon powers the central Extractor and tower-wall route, so destroying it should visibly shut off that infrastructure route
 - Level 1 attacks commit only a small group of 1-3 units and leave defenders at the enemy base
 - enemy can dispatch a small scout/rally movement before the first committed attack
+- a mission profile may list wall guard posts and the materials the enemy must hold before it fills them. Only Riflemen are sent, the scout included, and only while the wall is up and the Barracks can train replacements. One defender always stays home, and attack groups take neither the guards nor that last defender. An armed intruder at the base calls the guards back until it is safe. Guards attack a player tower that covers their post only if they can beat it. Otherwise they leave, and the post stays empty until the tower is gone. A tower that only reaches the wall does not move them. They never follow a soldier under a tower they cannot beat.
 - if a mission explicitly enables Guardian production, enemy AI must earn that production by staffing and completing the Barracks Guardian upgrade before training Guardians
 - base-building pressure triggers must respect mission grace windows, cooldowns, or trigger groups so normal early actions such as Barracks built and first Extractor built do not fire back-to-back raids
 - first-pass mission triggers are data-authored, simulation-owned, and can coalesce watched player building completions into one small enemy pressure commitment without creating player-facing hidden-plan alerts
 - damaged committed attackers may retreat toward base instead of fighting to the last hit point
-- wiped attack groups create an internal regroup delay before the next attack commitment
+- every attack is followed by a regroup delay, whether the group was wiped or came home
+- when an enemy building is shot, the enemy compares the fight before it sends anyone. If it can win, it sends enough men together and keeps somebody home. If it cannot, it trains more and waits. If the building will fall before help arrives, it lets it go
+- armed player troops near the enemy Hub are the exception: everyone at home fights, whatever the odds. `recall_attackers` decides whether troops who are already out attacking come back. In Level 1 they do not, so a feint works
+- lost ground is taken back later by a group that can win, and rebuilt after that. Nothing is rebuilt while the player's troops hold the site, and the enemy looks again before it pays for each building
+- an attack does not march into a stronger group the enemy knows about while more troops are coming. Once nobody else is coming, it goes with the largest group the mission allows, but a single man left over stays home
+- so armed player troops who stand at the enemy's buildings make the next attack bigger. That is meant as an answer to the player, also for the first attack of a mission
+- a target that is walled off is replaced by the nearest building attackers have seen and can reach
+- a group gives up after 20 seconds plus three times what the straight walk to its goal should take, wall guards included, so one stuck group cannot stop the enemy for the rest of a mission
+- without a working Barracks the enemy rebuilds first and attacks later, for up to three rebuild rounds. After that it fights with the troops it has left
+- turning on `STRATEZONE_DEBUG_LABELS` prints every change of goal with its reason to the log. This is for tuning and never reaches the player
 - a small internal rival-officer state may remember battlefield facts such as lost attack groups, exposed Commander sightings, power strikes, wall blocks, scouting, and retreats
 - rival-officer state may tune enemy behavior only through visible simulation actions; it must not produce player-facing adaptation text or omniscient alerts
 - normal player HUD must not announce hidden enemy production, rebuilding, or attack planning
@@ -550,12 +590,16 @@ Prototype behavior:
 
 Level 1 target priority:
 
-1. closest visible troop, including the Commander if he is exposed
-2. Refinery/Extractor
-3. Power Plant or Pylon
-4. Barracks
-5. Colony Hub
-6. Commander when reachable or mission-directed
+1. the Commander within 9 m
+2. the closest player troop within 9 m
+3. the Commander anywhere else the enemy sees him
+4. Pylon
+5. Refinery/Extractor
+6. Power Plant
+7. Barracks
+8. Colony Hub
+
+Level 1 defense priority: Colony Hub, then Power Plant and Barracks, then Pylons, then the Extractor, then towers.
 
 Acceptance checks:
 
@@ -566,6 +610,9 @@ Acceptance checks:
 - early pressure triggers can coalesce or queue behind a cooldown rather than stacking immediate raids
 - Mission 2's Barracks/Extractor trigger commits at most one small pressure beat after its grace/coalescing window
 - enemy target selection favors visible tactical targets before simple Colony Hub base-cracking
+- the enemy never sends help or a retaking group into a fight it expects to lose
+- one stuck or blocked enemy group does not stop later attacks
+- a mission without a player Hub, without an enemy Hub, or with a different target still gets a working enemy
 - bridge-aware dispatch defers an attack or patrol route when its required bridge is broken and no reachable path exists
 - exposed Commander sightings are internal AI knowledge only and do not create adaptation alerts
 - alerts are fog-safe and do not reveal hidden enemy intent

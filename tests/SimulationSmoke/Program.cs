@@ -7,6 +7,12 @@ var mission = context.FirstLandingMission;
 var ridgeMission = context.WellsAtTheRidgeMission;
 var startingMaterials = mission.PlayerStartingResources[ContentIds.Resources.Materials];
 
+if (args.Contains("--roster"))
+{
+    RosterReport.Print(context);
+    return;
+}
+
 ContentSmoke.Run(context);
 LocalizationSmoke.Run();
 
@@ -33,7 +39,7 @@ lowBudgetSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimV
 Assert(!lowBudgetSimulation.ValidatePlacement(ContentIds.Buildings.PowerPlant, new SimVector2(-170, 40)).IsLegal, "spending cannot go below zero");
 Assert(!simulation.ValidatePlacement(ContentIds.Buildings.Pylon, new SimVector2(520, 320)).IsLegal, "pylon cannot be placed globally from a power plant");
 Assert(catalog.GetBuilding(ContentIds.Buildings.Pylon).Footprint.BoundingRadius < catalog.GetBuilding(ContentIds.Buildings.DefenseTower).Footprint.BoundingRadius, "pylon footprint is smaller than a tower footprint");
-Assert(Math.Abs(catalog.GetBuilding(ContentIds.Buildings.Pylon).PylonLinkRange - 30.0f) < 0.01f, "Pylon links cover long enough distances to avoid wasteful short-hop power grids");
+Assert(Math.Abs(catalog.GetBuilding(ContentIds.Buildings.Pylon).PylonLinkRange - 20.0f) < 0.01f, "one Pylon hop spans part of a screen, so a far well takes a chain");
 
 var pylon = simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-220, 160));
 Assert(pylon.Success, pylon.Message);
@@ -83,7 +89,7 @@ simulation.Advance(10.0f);
 Assert(Math.Abs(simulation.Materials - materialsAfterDepletion) < 0.01f, "depleted well stops generating income");
 
 var wallSimulation = new RtsSimulation(catalog, startingMaterials, []);
-wallSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-500, 0));
+wallSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, 0));
 var wallPower = wallSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(0, 0));
 Assert(wallPower.Success, wallPower.Message);
 var firstTower = wallSimulation.TryPlaceBuilding(ContentIds.Buildings.DefenseTower, new SimVector2(130, -80));
@@ -127,7 +133,7 @@ TickFor(fallbackPathSimulation, 7.0f);
 Assert(fallbackUnit.Position.DistanceTo(fallbackUnit.MoveTarget ?? fallbackUnit.Position) < 12.0f, "unit reaches fallback destination near blocked target");
 
 var wallPathSimulation = new RtsSimulation(catalog, startingMaterials, []);
-wallPathSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-500, 0));
+wallPathSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, 0));
 Assert(wallPathSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(0, 0)).Success, "wall path test places power");
 Assert(wallPathSimulation.TryPlaceBuilding(ContentIds.Buildings.DefenseTower, new SimVector2(130, -80)).Success, "wall path test places first tower");
 Assert(wallPathSimulation.TryPlaceBuilding(ContentIds.Buildings.DefenseTower, new SimVector2(130, 80)).Success, "wall path test places second tower");
@@ -153,19 +159,19 @@ Assert(pursuedRifleman.Health < pursuedRifleman.Definition.Health, "attack pursu
 var enemyBaseSimulation = new RtsSimulation(catalog, startingMaterials, [], 800);
 enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
 enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
-enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.PowerPlantPosition, ContentIds.Factions.PrivateMilitary);
-enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.BarracksPosition, ContentIds.Factions.PrivateMilitary);
+enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.PowerPlant), ContentIds.Factions.PrivateMilitary);
+enemyBaseSimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.Barracks), ContentIds.Factions.PrivateMilitary);
 TickFor(enemyBaseSimulation, 0.1f);
 Assert(enemyBaseSimulation.ProductionOrders.Count == 1, "enemy base queues production from powered Barracks");
 Assert(enemyBaseSimulation.EnemyMaterials <= 700, "enemy production and construction spend resources when queued");
 TickFor(enemyBaseSimulation, 13.0f);
 Assert(enemyBaseSimulation.Units.Any(unit => unit.FactionId == ContentIds.Factions.PrivateMilitary && unit.Definition.Id == ContentIds.Units.Rifleman), "enemy production can choose Riflemen from its base when resources allow");
 
-var lowResourceEnemySimulation = new RtsSimulation(catalog, startingMaterials, [], 75);
+var lowResourceEnemySimulation = new RtsSimulation(catalog, startingMaterials, [], catalog.GetUnit(ContentIds.Units.Cadet).Cost);
 lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
 lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
-lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.PowerPlantPosition, ContentIds.Factions.PrivateMilitary);
-lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.BarracksPosition, ContentIds.Factions.PrivateMilitary);
+lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.PowerPlant), ContentIds.Factions.PrivateMilitary);
+lowResourceEnemySimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.Barracks), ContentIds.Factions.PrivateMilitary);
 TickFor(lowResourceEnemySimulation, 0.1f);
 Assert(lowResourceEnemySimulation.ProductionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary && order.UnitId == ContentIds.Units.Cadet), "enemy production can choose Cadets when resources are too low for Riflemen");
 
@@ -179,11 +185,11 @@ var enemyGuardianRetrofitSimulation = new RtsSimulation(
     [ContentIds.Units.Grunt, ContentIds.Units.Cadet, ContentIds.Units.Rifleman, ContentIds.Units.Guardian]);
 enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
 enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
-enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.PowerPlantPosition, ContentIds.Factions.PrivateMilitary);
-enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Pylon, EnemyAiMarkers.FirstLanding.BasePylonPosition, ContentIds.Factions.PrivateMilitary);
-enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Pylon, EnemyAiMarkers.FirstLanding.ForwardPylonPosition, ContentIds.Factions.PrivateMilitary);
-var enemyRetrofitBarracks = enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.BarracksPosition, ContentIds.Factions.PrivateMilitary);
-enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.DefenseTower, EnemyAiMarkers.FirstLanding.DefenseTowerPosition, ContentIds.Factions.PrivateMilitary);
+enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.PowerPlant, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.PowerPlant), ContentIds.Factions.PrivateMilitary);
+enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Pylon, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.Pylon), ContentIds.Factions.PrivateMilitary);
+enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Pylon, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.Pylon, 1), ContentIds.Factions.PrivateMilitary);
+var enemyRetrofitBarracks = enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.Barracks, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.Barracks), ContentIds.Factions.PrivateMilitary);
+enemyGuardianRetrofitSimulation.AddStartingBuilding(ContentIds.Buildings.DefenseTower, EnemyAiMarkers.FirstLanding.SiteOf(ContentIds.Buildings.DefenseTower), ContentIds.Factions.PrivateMilitary);
 TickFor(enemyGuardianRetrofitSimulation, 0.1f);
 Assert(enemyGuardianRetrofitSimulation.ProductionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary && order.UnitId == ContentIds.Units.Grunt), "enemy AI trains Grunts first when Guardian Retrofit is mission-enabled but understaffed");
 var enemyGruntTrainSeconds = catalog.GetUnit(ContentIds.Units.Grunt).TrainTimeSeconds * enemyGuardianRetrofitSimulation.EnemyAiProfile.TrainTimeMultiplier;
@@ -552,7 +558,7 @@ Assert(playerHubRevealSimulation.Units.Any(unit => unit.FactionId == ContentIds.
 Assert(playerHubRevealSimulation.MissionState.Status == MissionStatus.Active, "player Hub Medium Tank release does not replace mission loss conditions by itself");
 
 var towerUpgradeSimulation = new RtsSimulation(catalog, 3000, []);
-towerUpgradeSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-500, 0));
+towerUpgradeSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, 0));
 Assert(towerUpgradeSimulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(0, 0)).Success, "tower upgrade test places power");
 var wallTowerA = towerUpgradeSimulation.TryPlaceBuilding(ContentIds.Buildings.DefenseTower, new SimVector2(130, -80));
 var wallTowerB = towerUpgradeSimulation.TryPlaceBuilding(ContentIds.Buildings.DefenseTower, new SimVector2(130, 80));
@@ -642,9 +648,16 @@ MissionTriggerSmoke.Run(context);
 MapEditorSmoke.Run(context);
 MapEditorPathingSmoke.Run(context);
 CombatRobustnessSmoke.Run(context);
+ReactionSmoke.Run(context);
+GroupAttackSmoke.Run(context);
 BuildingDestroyedRevealSmoke.Run(context);
 EnemyAiBehaviorSmoke.Run(context);
+EnemyCommandSmoke.Run(context);
+EnemyKnowledgeSmoke.Run(context);
+EnemyMissionGoalSmoke.Run(context);
 PowerDirtySmoke.Run(context);
+PowerLinkSmoke.Run(context);
+PlacementReachSmoke.Run(context);
 FootprintSmoke.Run(context);
 NavigationSmoke.Run(context);
 HubSpawnSmoke.Run(context);

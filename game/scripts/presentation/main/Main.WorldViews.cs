@@ -154,6 +154,17 @@ public partial class Main
         _resourceWellViews.Clear();
     }
 
+    // Reading the mouse means asking the operating system, so ask once for everybody.
+    // When every unit asked for itself, that was half the frame in a big fight.
+    private void UpdateHover()
+    {
+        var pointer = PointerPosition();
+        foreach (var view in _simUnitViews.Values) view.UpdateHover(pointer);
+        foreach (var view in _buildingViews.Values) view.UpdateHover(pointer);
+    }
+
+    protected virtual Vector2 PointerPosition() => GetGlobalMousePosition();
+
     private void SyncWorldViews()
     {
         if (_simulation is null || _worldRoot is null)
@@ -287,7 +298,7 @@ public partial class Main
         {
             _buildingViews[buildingId].QueueFree();
             _buildingViews.Remove(buildingId);
-            _unitLayer?.ForgetBuilding(buildingId);
+            _unitLayer?.CollapseBuilding(buildingId);
             if (_selectedBuildingEntityId == buildingId)
             {
                 _selectedBuildingEntityId = null;
@@ -296,7 +307,9 @@ public partial class Main
 
         foreach (var unitId in _simUnitViews.Keys.Where(id => !liveUnitIds.Contains(id)).ToArray())
         {
-            _unitLayer?.Forget(unitId);
+            var dead = _simUnitViews[unitId].State;
+            _unitLayer?.Forget(dead, dead.FactionId != ContentIds.Factions.PrivateMilitary ||
+                _simulation?.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, dead.Position) == true);
             _simUnitViews[unitId].QueueFree();
             _simUnitViews.Remove(unitId);
             _selectedUnitEntityIds.Remove(unitId);

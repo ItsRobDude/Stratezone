@@ -74,7 +74,7 @@ Level 1 should include:
 
 - one safer starting well or early-access well for the player
 - one contested central well that both sides care about
-- a forward enemy Pylon that powers the enemy's central Extractor and tower-wall route, creating a concrete infrastructure-strike option
+- a chain of three enemy Pylons, ending in a forward Pylon that powers the enemy's central Extractor and tower-wall route, creating a concrete infrastructure-strike option
 
 Extractors/Refineries should have normal building durability, with enough durability that the player can react before losing one instantly.
 Open resource wells are reserved for Extractor/Refinery placement; other buildings should not be placeable over them.
@@ -168,7 +168,11 @@ The enemy should:
 - still demonstrate basic RTS tactics
 - rebuild destroyed structures when it has resources
 - spend limited resources to rebuild and produce
-- attack slowly with small committed groups of 1-3 units instead of sending the whole base at once
+- attack slowly with small committed groups instead of sending the whole base at once: one attacker, then two, two, and three from then on, with 75 seconds of rest after each
+- answer a player who brings the fight to it: while his armed troops stand at the enemy's buildings and beat the next group, the enemy gathers, then comes with up to three men, even for its first attack. A player who stays away gets the single attacker
+- help its buildings when they are shot, but only with a group that can win: up to two men, about four seconds after the first hit, with somebody left at home
+- take lost ground back later with up to three men, then rebuild there, including both towers of its wall
+- leave attackers out when its base is hit, so a feint works
 - choose between mission-available combat troops it can afford and satisfy requirements for, not hardcode a single unit type
 - train Cadets and Riflemen in Level 1, while Guardian and Rover production stay locked until a later mission explicitly enables the relevant Barracks upgrade or add-on
 - send a limited scout/rally movement before the first committed attack if it has a suitable unit
@@ -176,33 +180,42 @@ The enemy should:
 - keep badly damaged returned attackers out of new attack waves until they are above the recovery threshold, so retreat does not become back-and-forth indecision
 - delay new attack commitment briefly after a committed group is wiped
 - keep a small internal rival-officer memory of visible battlefield facts, without surfacing enemy adaptation text or hidden-plan alerts
+- post two of its Riflemen behind the wall once it holds 460 materials: enough to rebuild a tower and train one replacement without touching the price of a Pylon. It starts with 450, so that is about 30 seconds after it takes the central well. A strike before then meets no guards, and an enemy kept off the well never sends any
 - keep some defenders near its base so scouting finds a defended position, not an empty spawn point
 - reveal intent through visible units, combat, scouting, and power/building state rather than omniscient HUD messages
 
 Enemy target priority for Level 1:
 
-1. closest visible troop, including the Commander if he is exposed
-2. Refinery/Extractor
-3. Power Plant or Pylon
-4. Barracks
-5. Colony Hub
-6. Commander when reachable or specifically directed by a mission attack
+1. the Commander within 9 m
+2. the closest player troop within 9 m
+3. the Commander anywhere else the enemy sees him
+4. Pylon
+5. Refinery/Extractor
+6. Power Plant
+7. Barracks
+8. Colony Hub
 
-The enemy should compete for the central well, but Level 1 should run slower than the normal baseline so the player can understand what is happening. The greybox demo should give the player roughly two minutes before the first committed attack group, and that first committed group should be a single attacker until playtests show the opening is too passive.
+The attack sizes and the rest between them are measured with a simulated beginner who only trains Riflemen and stands them in front of the Commander. Doing nothing loses after about eight minutes. One new Rifleman every 150 seconds holds for the full 15 minutes tested, and so does stopping at three. Stopping at two loses after about 12 minutes. Idle troops help each other in these runs.
 
-The current greybox enemy route uses a forward Pylon weak point between the enemy base and the contested well. Destroying that Pylon should shut off the enemy central Extractor and drop the powered tower-wall route, allowing the player to attack through the opening or retake the well after destroying the enemy Extractor. This route does not need to be tutorial-obvious in Level 1; it is acceptable if players discover it through scouting and experimentation rather than a heavy-handed prompt.
+The enemy should compete for the central well, but Level 1 should run slower than the normal baseline so the player can understand what is happening. The greybox demo should give the player roughly two minutes before the first committed attack group, and that first committed group should be a single attacker, unless the player already has armed troops at the enemy's buildings, until playtests show the opening is too passive.
+
+The enemy may take the central well after 75 seconds at the earliest. The player can take it sooner. The delay is measured, not guessed: a player who gives one order every five seconds, builds a Power Plant, home Extractor and Barracks, trains two Riflemen, breaks the wall and runs the Pylon chain claims it at 70 seconds. The delay is that time plus five seconds. Playing fast takes under 30 seconds. Skipping the Barracks at the slow pace does not work: the enemy sends help to its Pylon and a lone Guardian loses. `FirstLandingMissionSmoke` replays the 70-second opening, so a change to the map, costs or speeds that moves it fails the check and means measuring again.
+
+The enemy carries power forward through three Pylons: one at the base, a relay in the open ground, and a forward Pylon beside the contested well. The forward Pylon is the marked weak point, but losing any of the three has the same effect until the enemy rebuilds it. A broken chain should shut off the enemy central Extractor and drop the powered tower-wall route, allowing the player to attack through the opening or retake the well after destroying the enemy Extractor. This route does not need to be tutorial-obvious in Level 1; it is acceptable if players discover it through scouting and experimentation rather than a heavy-handed prompt.
 
 Player alerts should feel like classic RTS command warnings: direct and frequent for player-known events such as enemy spotted, base under attack, extractor under attack, unit under attack, power offline, construction complete, and training complete. Hidden enemy production, rebuilding, or attack planning should not be announced unless a future radar/scanner system explicitly earns that information.
 
 ## Map Beats
 
-Level 1 should be small.
+Level 1 should be small, but the two bases should not feel like neighbors. A Rifleman takes about 20 seconds to walk from one Hub to the other, about 8 seconds to reach the first enemy tower, and between 11 and 12 seconds to reach the contested well.
 
+The contested well is three Pylons away from a Power Plant beside the landing, or two from one pushed as far forward as the Hub allows, so taking it means building and guarding a power line. Nothing can be built behind the enemy wall while it stands, unless one of the player's units is already over there, so the wall comes first.
 Required map elements:
 
 - bright readable starting meadow/field area
 - groups of trunks and solid outcrops define the impassable, unbuildable edges. Low meadow growth and the ore apron stay traversable. Leave the landing clearing and both Hub exits open.
-- keep an approach around each end of the powered choke. Use a narrow infantry pass and a wider vehicle detour, with the shortest central crossing opening when the forward Pylon falls.
+- the enemy wall is the example that teaches walls. Each tower stands against rock, woods close the rest of the line from map edge to map edge, and no unit of any size can walk around it. The way through is to cut the wall's power or destroy one of its towers.
+- the forward Pylon stands behind the wall, within reach of Cadets, Riflemen and Guardians shooting over it from the near side, and clear of the road through the opening
 - black unexplored fog outside starting vision
 - enemy visible at the fog edge or shortly after scouting
 - central choke between player and enemy

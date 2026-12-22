@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnj83pw5srwug"
-path="res://.godot/imported/rover_rts_rover_surface.png-97e2f88a7d53252813530081e2a88d42.ctex"
+path.bptc="res://.godot/imported/rover_rts_rover_surface.png-97e2f88a7d53252813530081e2a88d42.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8cb158a9006cc2490bebea34ee78a1a8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/studies/vehicles_rts/rover_rts_rover_surface.png"
-dest_files=["res://.godot/imported/rover_rts_rover_surface.png-97e2f88a7d53252813530081e2a88d42.ctex"]
+dest_files=["res://.godot/imported/rover_rts_rover_surface.png-97e2f88a7d53252813530081e2a88d42.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -7,7 +7,8 @@ const TIP := Vector3(-0.172314, -0.086071, -0.678726)
 # Same contact in weapon and Spine2 bone space. Measure the imported pose during play.
 const PAD := Vector3(-0.100087, 0.052747, 0.220208)
 const STRAP := Vector3(-0.095408, 0.181288, 0.207652)
-const TOWER := Vector2(110, 105)
+const TOWER := Vector2(558, 137)
+const Wall := preload("res://../tools/first_landing_wall.gd")
 const DT := 1.0 / 60.0
 var main
 var world: Node2D
@@ -46,14 +47,20 @@ func train():
     place("power_plant", Vector2(-507, -178))
     place("pylon", Vector2(-430, -6))
     place("barracks", Vector2(-616, 1))
-    # Clear the sightline with normal orders. Leave the mission roster and movement rules intact.
+    # Scout the tower, then clear the sightline. Leave the mission roster and movement rules intact.
+    move(world.get_node("SimUnit_4_unit_rover"), Vector2(438, 122))
+    ticks(80)
+    camera.position = Vector2(100, -25)
+    ticks(1)
     var positions := {
         "5_unit_commander": Vector2(-402, -36), "3_unit_guardian": Vector2(-46, -82),
-        "4_unit_rover": Vector2(-50, -172), "2_unit_grunt": Vector2(-123, -147)
+        "4_unit_rover": Vector2(398, -140), "2_unit_grunt": Vector2(-123, -147)
     }
     for id in positions:
         move(world.get_node("SimUnit_" + id), positions[id])
         ticks(2)
+    camera.position = Vector2(-300, -25)
+    ticks(1)
     main.SelectSingleAt(Vector2(-616, 1))
     main.HandleProductionHotkey(KEY_R)
     ticks(90)
@@ -63,13 +70,13 @@ func train():
             soldier = unit
     check(soldier != null, "No trained Rifleman at the Hub")
     if soldier:
-        move(soldier, Vector2(-447, 39))
-        ticks(46)
+        move(soldier, Vector2(1, 71))
+        ticks(110)
 
 func record_frame(take: String, frame: int):
     if take != "gameplay":
         var zoom := 12.4 if take == "detail" else 5.0
-        camera.position = soldier.position + Vector2(17, -24) if take == "detail" else Vector2(503, 135)
+        camera.position = soldier.position + Vector2(17, -24) if take == "detail" else Vector2(1447, 135)
         camera.zoom = Vector2(zoom, zoom * sqrt(0.5))
         var layer = world.get_node("MissionUnits")
         layer.Align(camera)
@@ -130,7 +137,7 @@ func exercise(detail: bool):
     var steps := 0
     var effect_id := 0
     for f in 398:
-        camera.position = Vector2(-170, 53)
+        camera.position = Vector2(278, 85)
         camera.zoom = Vector2.ONE * 1.8
         main.ProcessSimulation(DT)
         var clip := player.assigned_animation
@@ -206,7 +213,7 @@ func exercise(detail: bool):
     check(hold_frames > 20 and hold_travel > 0.005, "Aiming froze between shots")
     if launches.size() == 4:
         check(launches[2] - launches[1] == 48 and launches[3] - launches[2] == 48, "Shot cadence drift")
-    move(soldier, Vector2(-355, 33))
+    move(soldier, Vector2(93, 65))
     ticks(8)
     check(player.assigned_animation == "Run_rifleman", "Move failed to break aim")
     ticks(70)
@@ -215,21 +222,34 @@ func exercise(detail: bool):
     check(absf(rig.get_bone_global_pose(rig.find_bone("mixamorig_Hips")).origin.y - 1.1192) < .005,
         "Idle kept the lowered shooting stance")
 
+func watch_defenders(shooters: Dictionary):
+    for id in [14, 15, 16]:
+        var model := viewport.get_node_or_null("Model_%d_unit_rifleman" % id) as Node3D
+        if model and model.has_node("RifleShot") and model.get_node("RifleShot").visible:
+            check(model.visible, "Effect survived hiding the shooter")
+            shooters[id] = true
+
 func enemy_fire():
-    camera.position = Vector2(503, 135)
+    var rover := world.get_node("SimUnit_4_unit_rover") as Node2D
     camera.zoom = Vector2.ONE * 1.8
-    move(world.get_node("SimUnit_4_unit_rover"), Vector2(459, 180))
-    main.SelectSingleAt(Vector2(-256, 272))
+    check(Wall.open(main, rover), "The enemy wall stayed up")
+    camera.position = rover.position
+    ticks(1)
+    # One defender has left to scout by the time the wall opens, so watch the whole drive.
     var shooters := {}
+    move(rover, Vector2(1403, 180))
+    for i in 600:
+        if rover.position.x > 1300: break
+        camera.position = rover.position
+        main.ProcessSimulation(DT)
+        watch_defenders(shooters)
+    camera.position = Vector2(1447, 135)
+    main.SelectSingleAt(Vector2(-256, 272))
     for i in 390:
         camera.zoom = Vector2.ONE * 1.8
         main.ProcessSimulation(DT)
         if capture and i >= 174: await record_frame("defenders", i - 174)
-        for id in [13, 14, 15]:
-            var model := viewport.get_node_or_null("Model_%d_unit_rifleman" % id) as Node3D
-            if model and model.has_node("RifleShot") and model.get_node("RifleShot").visible:
-                check(model.visible, "Effect survived hiding the shooter")
-                shooters[id] = true
+        watch_defenders(shooters)
     print("Enemy Riflemen firing at scout ", shooters.keys())
     check(shooters.size() >= 2, "Expected two defending Riflemen to fire on the Rover")
     if capture: check(FileAccess.file_exists(OUT + "defenders/0215.jpg"), "Recording ended early")

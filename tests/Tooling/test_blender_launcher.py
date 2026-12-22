@@ -39,7 +39,9 @@ exit ([int]$env:TEST_EXIT)
             "pwsh", "-NoProfile", "-Command",
             "& $env:TEST_LAUNCHER -Blend $env:TEST_SOURCE -Script $env:TEST_SCRIPT "
             "-ScriptArgs @('report file.json', '--assert-clear')",
-        ], cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        # Without a console, pwsh writes in the system code page, which may not be UTF-8.
+        ], cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=20)
 
     def test_wrong_patch_stops_before_loading_source(self):
         result = self.launch(version="5.3.0")

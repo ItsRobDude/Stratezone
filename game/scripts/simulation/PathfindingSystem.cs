@@ -65,6 +65,47 @@ internal static class PathfindingSystem
         return new PathResult(true, "Path found.", waypoints, destinationPoint);
     }
 
+    // For a destination sealed off by a hostile energy wall: the open-ground route, cut short
+    // at the wall. Fails when something else is in the way, or the unit is already there.
+    public static PathResult FindPathUpToWall(NavigationGrid grid, SimVector2 start, SimVector2 destination, float radius, string factionId)
+    {
+        return FollowUntilBlocked(FindPath(grid, start, destination, radius, NavigationGrid.IgnoreWalls), grid, start, destination, radius, factionId);
+    }
+
+    // Takes a route planned without knowing everything, and cuts it short where the real map is blocked.
+    // Fails when that is right where the unit stands.
+    public static PathResult FollowUntilBlocked(PathResult open, NavigationGrid grid, SimVector2 start, SimVector2 destination, float radius, string factionId)
+    {
+        var last = start;
+        var from = start;
+        foreach (var waypoint in open.Waypoints)
+        {
+            if (grid.HasLineOfSight(from, waypoint, radius, factionId))
+            {
+                last = from = waypoint;
+                continue;
+            }
+
+            var steps = (int)MathF.Ceiling(from.DistanceTo(waypoint) / NavigationGrid.CellSize);
+            for (var step = 1; step <= steps; step++)
+            {
+                var point = from + ((waypoint - from) * ((float)step / steps));
+                if (!grid.IsPassableAt(point, radius, factionId))
+                {
+                    return last.DistanceTo(start) > NavigationGrid.CellSize * 2.0f
+                        ? FindPath(grid, start, last, radius, factionId)
+                        : new PathResult(false, "No reachable path.", [], destination);
+                }
+
+                last = point;
+            }
+
+            from = waypoint;
+        }
+
+        return open;
+    }
+
     // Reachability never treats a substituted movement destination as success.
     // A blocked building target may be reached at its outline; a free point must
     // belong to the start component itself.
@@ -90,6 +131,46 @@ internal static class PathfindingSystem
 
         grid.CacheReachability(start, destination, radius, factionId, target, reachable);
         return reachable;
+    }
+
+    // The same question about ground nobody has built on yet. The placement preview asks it every frame
+    // from every unit, so it only compares region labels and stores nothing.
+    public static bool CanWalkToSite(NavigationGrid grid, IEnumerable<SimVector2> starts, BuildingFootprint site, float radius, string factionId)
+    {
+        var regions = new HashSet<int>();
+        foreach (var start in starts)
+        {
+            if (TryResolveStart(grid, start, radius, factionId, out var cell, out _, out _)) regions.Add(grid.ComponentOf(cell, radius, factionId));
+        }
+
+        regions.Remove(-1);
+        if (grid.IsPassableAt(site.Origin, radius, factionId)) return regions.Contains(grid.ComponentOf(grid.CellIndexAt(site.Origin), radius, factionId));
+        var gap = MaxApproachGap(radius);
+        var rings = (int)MathF.Ceiling((site.BoundingRadius + gap) / NavigationGrid.CellSize) + 1;
+        return grid.FindNearestCell(site.Origin, rings, cell =>
+            regions.Contains(grid.ComponentOf(cell, radius, factionId)) && site.IsWithin(grid.CellCenter(cell), gap)) >= 0;
+    }
+
+    // Is there anywhere this unit can walk to that is within range of the target?
+    public static bool CanReachRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId)
+    {
+        if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out _, out _)) return false;
+        var component = grid.ComponentOf(startCell, radius, factionId);
+        var rings = (int)MathF.Ceiling(((target.Radius * 2.0f) + range) / NavigationGrid.CellSize) + 1;
+        return grid.FindNearestCell(target.ClosestPoint(start), rings, cell =>
+            grid.ComponentOf(cell, radius, factionId) == component && target.DistanceTo(grid.CellCenter(cell)) <= range) >= 0;
+    }
+
+    // The nearest place he can walk to and have the target in range. distanceTo measures to its real outline.
+    public static SimVector2? FindFiringSpot(
+        NavigationGrid grid, SimVector2 start, Func<SimVector2, float> distanceTo, float targetRadius, float range, float radius, string factionId)
+    {
+        if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out _, out _)) return null;
+        var component = grid.ComponentOf(startCell, radius, factionId);
+        var rings = (int)MathF.Ceiling((distanceTo(start) + (targetRadius * 2.0f) + range) / NavigationGrid.CellSize) + 1;
+        var cell = grid.FindNearestCell(start, rings, candidate =>
+            grid.ComponentOf(candidate, radius, factionId) == component && distanceTo(grid.CellCenter(candidate)) <= range);
+        return cell < 0 ? null : grid.CellCenter(cell);
     }
 
     public static PathResult FindPathToRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId)

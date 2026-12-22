@@ -3,6 +3,7 @@ namespace Stratezone.Simulation;
 public sealed partial class RtsSimulation
 {
     private NavigationGrid? _navigationGrid;
+    private NavigationGrid? _enemyKnownGrid;
     private float? _smallestUnitRadius;
 
     internal int DebugNavigationRebuildCount => _navigationGrid?.DebugRebuildCount ?? 0;
@@ -29,16 +30,45 @@ public sealed partial class RtsSimulation
         return _navigationGrid;
     }
 
+    // The same map with every player building the enemy has never seen left out. Its plans use this one,
+    // so it finds out about a wall by walking up to it.
+    private NavigationGrid GetEnemyKnownGrid()
+    {
+        _enemyKnownGrid ??= new NavigationGrid(_playableBounds);
+        _enemyKnownGrid.Refresh(
+            _buildings.Where(IsBuildingKnownToEnemy).ToArray(),
+            GetNavigationWalls(IsWallKnownToEnemy),
+            _map?.TerrainRegions ?? [],
+            _bridges);
+        return _enemyKnownGrid;
+    }
+
+    // Attackers take the road they know about, and walk up to whatever turns out to be in the way.
+    private bool PlansWithWhatItHasSeen(UnitState unit) => unit.IsEnemyAttackCommitted && EnemyDoctrine.AttackInWaves;
+
+    // Changes when the map does, or for an attacker when he learns something about it. A path is good until then.
+    private int MapRevisionFor(UnitState unit) =>
+        _navigationGrid!.Revision + (PlansWithWhatItHasSeen(unit) ? _enemyKnownGrid?.Revision ?? 0 : 0);
+
+    private bool IsBuildingKnownToEnemy(BuildingState building) =>
+        building.FactionId == ContentIds.Factions.PrivateMilitary ||
+        IsVisibleToFaction(ContentIds.Factions.PrivateMilitary, building.Position);
+
+    private bool IsWallKnownToEnemy(EnergyWallSegment wall) =>
+        (FindLiveBuilding(wall.StartAnchorEntityId) is { } start && IsBuildingKnownToEnemy(start)) ||
+        (FindLiveBuilding(wall.EndAnchorEntityId) is { } end && IsBuildingKnownToEnemy(end));
+
     private PathResult FindUnitPath(UnitState unit, SimVector2 target)
     {
         return PathfindingSystem.FindPath(GetNavigationGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId);
     }
 
-    private List<NavigationWall> GetNavigationWalls()
+    private List<NavigationWall> GetNavigationWalls(Func<EnergyWallSegment, bool>? include = null)
     {
         var walls = new List<NavigationWall>(_energyWalls.Count);
         foreach (var wall in _energyWalls)
         {
+            if (include?.Invoke(wall) == false) continue;
             var owner = FindLiveBuilding(wall.StartAnchorEntityId);
             if (owner is not null)
             {

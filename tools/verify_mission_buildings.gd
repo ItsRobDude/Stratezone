@@ -1,5 +1,6 @@
 extends SceneTree
 ## Opt-in with local LFS models. Run tools/godot.ps1 -Check -Script res://../tools/verify_mission_buildings.gd.
+const Wall := preload("res://../tools/first_landing_wall.gd")
 var main
 var world: Node2D
 var viewport: SubViewport
@@ -71,34 +72,31 @@ func verify_projection(camera: Camera2D, hub: Node2D):
 func verify_power_loss():
     main.LoadMission("mission_first_landing")
     main.get_node("GreyboxCamera").position = Vector2(305, 14)
-    tick(8)
-    main.SelectSingleAt(world.get_node("SimUnit_4_unit_rover").position)
-    main.CommandSelectedUnits(Vector2(425, 282))
-    tick(2)
-    var guardian := world.get_node("SimUnit_3_unit_guardian") as Node2D
-    main.SelectSingleAt(guardian.position)
-    main.CommandSelectedUnits(Vector2(265, 240))
-    for i in 260:
-        tick()
-        if guardian.position.x > 195: break
-    main.SelectSingleAt(guardian.position)
-    main.CommandSelectedUnits(Vector2(220, 30))
-    tick(100)
-    var target := viewport.get_node("Structure_9_building_pylon") as Node3D
+    # The enemy leaves the central well alone for the first 75 seconds.
+    tick(1510)
+    var scout := world.get_node("SimUnit_4_unit_rover") as Node2D
+    var wall := viewport.get_node("WallBeam_0") as Node3D
+    check(Wall.drop(main, scout), "The forward Pylon was already gone")
+    check(scout.position.x < 540, "The Rover crossed the enemy wall")
+    tick(4)
+    check(not wall.visible, "Lost power but the tower link remained visible")
+    main.get_node("GreyboxCamera").position = Vector2(653, 46)
+    tick()
+    main.SelectSingleAt(scout.position)
+    main.CommandSelectedUnits(Vector2(740, 190))
+    tick(50)
     var machines := visible_models("extractor_refinery")
     check(machines.size() == 1, "Scout did not reveal the central Extractor")
     if machines.is_empty(): return
     var mesh: MeshInstance3D = machines[0].find_children("*", "MeshInstance3D", true, false)[0]
     for surface in mesh.mesh.get_surface_count():
         if mesh.mesh.surface_get_material(surface).resource_name != "FieldLight": continue
-        check(mesh.get_active_material(surface).emission_enabled, "Extractor was dark before cutting power")
-        for i in 350:
-            tick()
-            if target.is_queued_for_deletion(): break
-        check(target.is_queued_for_deletion(), "Guardian failed to destroy the forward Pylon")
-        tick(10)
         check(not mesh.get_active_material(surface).emission_enabled, "Extractor ring stayed lit without power")
-        check(not viewport.get_node("WallBeam_0").visible, "Lost power but the tower link remained visible")
+        for i in 900:
+            tick()
+            if wall.visible: break
+        check(wall.visible, "The enemy never rebuilt its Pylon")
+        check(mesh.get_active_material(surface).emission_enabled, "Extractor stayed dark after the power came back")
         return
     check(false, "Extractor has no illuminated surface")
 
@@ -171,13 +169,23 @@ func run():
     place("pylon", Vector2(-911, 233))
     place("extractor_refinery", Vector2(-900, 400), Vector2(-47, -25))
     main.LoadMission("mission_first_landing")
+    tick(1510)
+    camera.position = Vector2.ZERO
     tick()
-    camera.position = Vector2(490, 0)
-    main.SelectSingleAt(world.get_node("SimUnit_4_unit_rover").position)
-    main.CommandSelectedUnits(Vector2(525, 0))
-    tick(120)
+    var scout := world.get_node("SimUnit_4_unit_rover") as Node2D
+    check(Wall.drop(main, scout), "The enemy wall stayed up")
+    camera.position = scout.position
+    tick()
+    main.SelectSingleAt(scout.position)
+    main.CommandSelectedUnits(Vector2(1469, 0))
+    camera.position = Vector2(1434, 0)
+    tick(260)
     var enemy := viewport.get_node("Structure_6_building_colony_hub") as Node3D
     check(enemy.visible, "Scouting did not reveal the enemy Hub")
+    # The wall and the Extractor stay dark until the enemy rebuilds the Pylon.
+    for i in 900:
+        if viewport.get_node("WallBeam_0").visible: break
+        tick()
     var found_red := false
     for mesh in enemy.find_children("*", "MeshInstance3D", true, false):
         for index in mesh.mesh.get_surface_count():

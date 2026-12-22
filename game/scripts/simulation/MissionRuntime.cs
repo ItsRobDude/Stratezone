@@ -34,7 +34,7 @@ public static class MissionRuntimeFactory
             startingMaterials,
             wellPlacements,
             enemyStartingMaterials,
-            EnemyAiMarkers.FromMission(mission),
+            EnemyAiMarkers.FromMission(mission, catalog),
             mission.EnemyAiProfile,
             mission.AvailableUnitIds,
             mission.ObjectiveIds,

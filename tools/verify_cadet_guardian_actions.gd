@@ -2,7 +2,7 @@ extends SceneTree
 ## First Landing, unmodified roster. Train a Cadet and send him and the starting Guardian to the tower.
 ## --capture saves a gameplay and two inspection takes under artifacts/cadet-guardian-action-review.
 const OUT := "res://../artifacts/cadet-guardian-action-review/"
-const TOWER := Vector2(110, 105)
+const TOWER := Vector2(558, 137)
 const DT := 1.0 / 60.0
 const LAUNCH := {
     "cadet": Vector3(-0.09446, 1.770385, 0.96915),
@@ -50,11 +50,17 @@ func prepare(guardian_detail: bool):
     place("pylon", Vector2(-430, -6))
     place("barracks", Vector2(-616, 1))
     # Use the north approach for the featured unit so the near leg stays visible.
-    var guardian_start := Vector2(-419, 20 if guardian_detail else 226)
-    for order in [["5_unit_commander", Vector2(-402, -36)], ["4_unit_rover", Vector2(-50, -172)],
+    var guardian_start := Vector2(29, 52 if guardian_detail else 258)
+    move(world.get_node("SimUnit_4_unit_rover"), Vector2(438, 122))  # Scout the tower.
+    ticks(80)
+    camera.position = Vector2(100, -25)
+    ticks(1)
+    for order in [["5_unit_commander", Vector2(-402, -36)], ["4_unit_rover", Vector2(398, -140)],
                   ["2_unit_grunt", Vector2(-123, -147)], ["3_unit_guardian", guardian_start]]:
         move(world.get_node("SimUnit_" + order[0]), order[1])
         ticks(2)
+    camera.position = Vector2(-300, -25)
+    ticks(1)
     main.SelectSingleAt(Vector2(-616, 1))
     main.HandleProductionHotkey(KEY_C)
     ticks(90)
@@ -65,8 +71,10 @@ func prepare(guardian_detail: bool):
             cadet = unit
     check(cadet != null, "Expected a trained Cadet")
     if not cadet: return {}
-    move(cadet, Vector2(-447, 199 if guardian_detail else 29))
-    ticks(56)
+    move(cadet, Vector2(1, 231 if guardian_detail else 61))
+    ticks(130)
+    camera.position = Vector2(278, 85)
+    ticks(1)
     return {"cadet": cadet, "guardian": guardian}
 
 func record(take: String, unit: Node2D, frame: int):
@@ -121,7 +129,7 @@ func exercise(take: String):
         move(unit, TOWER)
     if take != "gameplay": main.SelectSingleAt(Vector2(-41, 277))
     for f in 462:
-        camera.position = Vector2(-170, 53)
+        camera.position = Vector2(278, 85)
         camera.zoom = Vector2.ONE * 1.8
         main.ProcessSimulation(DT)
         for role in units:
@@ -181,7 +189,7 @@ func exercise(take: String):
         for i in range(2, shots[role].size()):
             check(shots[role][i] - shots[role][i-1] == 54, "Cadence changed " + role)
         check(holds[role] > 10 and travel[role] > .002, "No breathing between shots " + role)
-        move(units[role], Vector2(-355, units[role].position.y))
+        move(units[role], Vector2(93, units[role].position.y))
     ticks(9)
     for role in units: check(players[role].assigned_animation == "Run_" + role, "Could not break aim " + role)
     ticks(95)

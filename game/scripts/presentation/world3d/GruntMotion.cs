@@ -39,11 +39,16 @@ internal sealed class GruntMotion
         Reset();
     }
 
+    /// <summary>The weld arc follows the tool.</summary>
+    public bool NeedsEveryFrame => _clip == Work;
+
+    public void StopWork() => _welder?.Hide();
+
     public void Reset()
     {
         _firstFrame = true;
         _placementRemaining = _working = _stride = 0;
-        _welder?.Hide();
+        StopWork();
         _clip = Ready;
         _player.Stop();
         _player.Play(Ready);

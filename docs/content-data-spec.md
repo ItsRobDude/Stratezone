@@ -148,7 +148,8 @@ First-pass unit IDs:
 
 Prototype rules:
 
-- `unit_grunt` is expensive, non-combat, can construct, can repair, and should flee from danger.
+- Every unit carries `infantry` or `vehicle` in `tags`. Weapon `target_filters` match those tags, so a unit without one takes no damage. Content validation rejects it. Only filters of things that shoot count, and a weapon without filters hits every unit.
+- `unit_grunt` is expensive, non-combat, can construct, can repair, and runs when badly hurt. The `flees` tag turns that on.
 - `unit_cadet` is the cheapest and fastest trainable infantry. It should cost less than Rifleman, have lower health and damage, and recruit in only a few seconds.
 - `unit_rifleman` is intentionally fragile. First-pass health should stay around 40-50 so infantry caught out of position die fast. It should train quickly, roughly 3-4 seconds in the intended fast classic-RTS feel, and only slightly slower than Cadet.
 - `unit_commander` is controllable, fragile, pistol-only, and mission-critical in First Landing.
@@ -158,7 +159,7 @@ Prototype rules:
 - `unit_rover` should require `building_vehicle_bay` where Barracks add-ons are enabled by the mission.
 - In First Landing, `unit_guardian`, `unit_rover`, and `unit_commander` may be authored as starting/scenario units but must not be listed as trainable mission units.
 - `unit_medium_tank` is the permanent Hub-destruction occupant tank for every mission. It is not normally trainable in the early demo, has lower health and smaller splash than the Heavy Tank, and its shell should leave a full-health Rifleman near 30 percent health.
-- `unit_tank` is now the Heavy Tank record. It is the promoted old tank profile, is not the Colony Hub occupant, and should remain a heavier later answer with stronger explosive splash and high ballistic resistance.
+- `unit_tank` is now the Heavy Tank record. It is the promoted old tank profile, is not the Colony Hub occupant, and should remain a heavier later answer with stronger explosive splash, high ballistic resistance and a weakness to energy.
 - Troop training time varies by unit. Cadet is fastest, Rifleman is only slightly slower, and Guardian is slower because it is a specialized anti-armor / anti-defense unit.
 - Unit attack speed, damage, range, damage type, area, and friendly-fire behavior live directly on the unit record.
 - Units have health and resistances; armor is not a pickup or separate equipment system in the first prototype.
@@ -188,7 +189,7 @@ can_repair: true
 can_attack: false
 can_capture: false
 can_run_over_infantry: false
-tags: grunt, non_combat, flees
+tags: infantry, grunt, non_combat, flees
 ```
 
 The example is not final balance.
@@ -220,6 +221,7 @@ Required fields:
 - `requires_power`
 - `provides_power`
 - `power_radius`
+- `max_hub_distance`: optional; the farthest this building may stand from its Colony Hub. Omit it for buildings that may go anywhere
 - `pylon_link_range`
 - `wall_link_range`
 - `provides_training_rules`
@@ -276,9 +278,9 @@ Prototype rules:
 - `building_colony_hub` has a destroyed reveal of one `unit_medium_tank` with `occupant: true`.
 - `building_barracks` has a quiet destroyed reveal of three `unit_cadet` with `occupant: false`.
 - `building_power_plant` has a quiet destroyed reveal of one `unit_cadet` with `occupant: false`.
-- `building_power_plant` provides local power.
+- `building_power_plant` provides local power and must stand within `max_hub_distance` (`16`) of its Colony Hub. Keep each mission's enemy Power Plant marker inside that range so the enemy can rebuild it.
 - `building_pylon` extends or links power.
-- prototype Pylon link range is `30` content units so expansion chains read as deliberate infrastructure, not dense pylon spam.
+- prototype Pylon link range is `20` content units at a cost of `60`, so a remote site needs a short chain the enemy can cut.
 - `building_extractor_refinery` extracts from a resource well and stops when unpowered, destroyed, or depleted.
 - `building_med_hall` heals infantry in a radius, requires power, and spends resources while actively healing.
 - `building_logistics_repair_pad` repairs parked vehicles, requires power, and spends resources while actively repairing.
@@ -392,7 +394,7 @@ heavy_armor_capacity_delta: 0
 upgrade_from_building_id: building_defense_tower
 upgrade_preserves_wall_anchor: true
 wall_anchor: true
-wall_link_range: 7
+wall_link_range: 10
 attack_damage: 55
 attack_cooldown: 2.4
 damage_type: explosive
@@ -600,7 +602,8 @@ Prototype rules:
 - includes a central choke that can be blocked with tower-wall play
 - includes an enemy pylon weak point that can disable an enemy tower route
 - includes authored mission markers for base positions, wells, AI build slots, rally points, and choke points
-- includes an enemy AI profile for first rebuild delay, first central-well claim delay, first attack delay, optional early patrol delay/interval/count, rebuild cadence, production cadence, attack group size, patrol group size, central-well interest, contested-well rebuild cooldown/limit, pressure slowdown, train-time multiplier, and authored patrol marker list
+- includes an enemy AI profile for first rebuild delay, first central-well claim delay, first attack delay, optional early patrol delay/interval/count, rebuild cadence, production cadence, `attack_group_sizes`, patrol group size, central-well interest, contested-well rebuild cooldown/limit, pressure slowdown, train-time multiplier, authored patrol marker list, and optional `wall_guard_markers` with `wall_guard_min_materials`, the materials the enemy must hold before it fills those posts
+- names an enemy doctrine in the profile and overrides single fields of it, see "Enemy Doctrine Definition"
 - may include `presentation` keys for briefing title/body, start objective, success, failure, retry hints, tactical notes, and map callouts; these keys must exist in localization once wired
 - may include `mission_triggers` for authored pacing beats such as coalesced base-building pressure
 - may include `mission_object_overrides`, each with `object_id` and `starting_health_percent`, so a later mission can start with a damaged map object without duplicating the map record
@@ -614,6 +617,66 @@ Prototype rules:
 - wins by destroying all required enemy targets
 - loses if the Commander dies
 - destroying either Colony Hub releases a Medium Tank occupant; hostile Hub occupants are required targets and prevent mission completion while alive
+
+## Enemy Doctrine Definition
+
+`game/data/ai/enemy_doctrines.json` holds the shared settings for how an enemy force thinks. A mission's `enemy_ai_profile` uses them like this:
+
+- A mission that starts with enemies on the map needs a profile. Without one it does not load.
+- `id` names the profile and is required. Leave an optional field out to get its default. `null` is refused.
+- `doctrine_id` picks the shared record. `ai_doctrine_standard` is the current enemy. `ai_doctrine_basic` keeps the older, simpler behavior. Level 2 uses it until its layout is reworked. General rules still apply to both: idle troops fight back, a rebuilt power building has to feed what it fed before, and emergency training keeps its pace.
+- `doctrine_overrides` lists only the fields this mission changes. A misspelled field is refused.
+- `attack_group_sizes` is the size of each attack in turn. The last number repeats.
+- `rebuild_sites` lists what the enemy rebuilds and where, in order: `building_id`, `marker`, and optional `only_for_well` for a building that only serves the contested well. Leave it out and the enemy rebuilds what it started with, plus the contested Extractor.
+- `hub_marker`, `extractor_marker` and `rally_marker` default to `enemy_base`, `enemy_extractor` and `enemy_rally`. Every marker a profile uses has to exist in the mission. A missing one stops the mission from loading.
+
+Nothing in a doctrine assumes the mission is about destroying a Hub. What the enemy goes after is `attack_focus` and `hunt_unit_ids`, what it protects is `defend_buildings`, and it works without a Hub on either side.
+
+Distances are content units (1 is 1 m). Priority lists are lists of groups: earlier groups matter more, and buildings in one group matter equally.
+
+Home and troops:
+
+- `home_radius`: armed player troops this close to the enemy Hub make everyone at home fight. `recall_attackers` decides about troops who are out attacking
+- `home_alarm_needs_sight`: that alarm needs somebody to see them
+- `pursuit_range`: how far attackers and helpers turn aside for a player unit
+- `retreat_health_ratio`, `recover_health_ratio`: hurt troops go home at the first, and are sent out again only above the second
+- `scout_delay_seconds`: when the first scout leaves
+
+Money:
+
+- `income_multiplier`: enemy income compared with the player's
+- `save_for_rebuilds`: hold back the price of missing buildings before training
+- `pylon_reserve`: how many Pylons' price is never spent on anything but a Pylon, a Power Plant or an Extractor. 0 keeps nothing back
+- `army_limit`: stop training at this many fit troops, wall guards not counted. 0 means no limit
+- `troop_mix`: unit IDs with weights. Empty means train whatever fits
+- `emergency_unit_ids`, `emergency_production_cooldown_seconds`: what to train, and how often, when defenders are outnumbered. The first order goes out at once
+- `guard_unit_ids`: who may stand at wall guard posts
+- `rebuild_order`: priority list for rebuilding when the mission has no `rebuild_sites`
+
+Attacking:
+
+- `attack_in_waves`: send whole groups, wait for the last one to finish, and rest in between. These groups also plan their routes and targets from what the enemy has seen, not from the full map
+- `regroup_seconds`: that rest
+- `home_defenders`: how many always stay home
+- `recall_attackers`: `never`, `home` (when home is attacked) or `always` (when anything is attacked)
+- `attack_focus`: where attacks go. The first entry that exists wins: a building ID, a unit ID (only while seen), a mission marker ID, `any_known_building` or `any_known_unit`. No entry twice. Anything else stops the mission from loading
+- `attack_targets`: priority list for which known player building to hit on the way
+- `remembers_buildings`: buildings seen once stay known
+- `hunt_unit_ids`: units worth chasing wherever they are seen
+
+Defending:
+
+- `defend_buildings`: priority list of what gets help. Empty turns help off
+- `held_ground_radius`: player troops this close to a place hold it
+- `reaction_seconds`: how long until orders go out after the first hit
+- `alarm_quiet_seconds`: how long after the last hit or sighting an alarm ends
+- `help_size`: the most troops sent to help. 0 sends nobody
+- `retake_size`: the most troops sent to take lost ground back, even when attacks are bigger. 0 never tries
+- `retake_delay_seconds`: how long after losing it
+- `hold_seconds`: how long they stay once the place is clear
+- `confidence`: how far ahead a group must be before it is sent. 1 is an even fight. In 200 simulated fights, groups at 1.25 or better won 94 of 95
+
+`tools/enemy_ai_rules.py` checks all of this. To read what one mission ends up with, run the mission truth report.
 
 ## Mission Event Definition
 
@@ -678,7 +741,8 @@ Once content files exist, validation should check:
 - no duplicate IDs exist
 - required English localization keys exist
 - required fields are present
-- numeric values are in sane ranges
+- numeric values are in sane ranges, and amounts the game counts in whole numbers (costs, health, unit counts, group sizes, `random_seed`) are whole
+- a mission that starts with enemies on the map has an `enemy_ai_profile`
 - no unit or building uses separate `weapon_ids`
 - combat-capable units and armed buildings include direct attack stats
 - no mission references missing factions, objectives, events, resources, or map IDs

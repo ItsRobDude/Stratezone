@@ -12,10 +12,8 @@ public sealed partial class RtsSimulation
     private const float ResourceWellCoreRadius = 28.0f;
     private const float AddonAdjacencyGap = 1.5f;
     private const float CombatMovementScale = 95.0f;
-    private const float EnemyIncomeMultiplier = 0.75f;
     internal const float EnemyTrainTimeMultiplier = 1.25f;
     private const float FogCellSize = 64.0f;
-    private const float EnemyRegroupDelaySeconds = 18.0f;
 
     private readonly ContentCatalog _catalog;
     private readonly List<BuildingState> _buildings = [];
@@ -69,7 +67,11 @@ public sealed partial class RtsSimulation
         _enemyFog = new FogOfWarState(_playableBounds.MinX, _playableBounds.MaxX, _playableBounds.MinY, _playableBounds.MaxY, FogCellSize);
         Materials = startingMaterials;
         EnemyMaterials = enemyStartingMaterials;
-        _enemyAi = new EnemyAiSystem(enemyAiMarkers ?? EnemyAiMarkers.FirstLanding, enemyAiProfile);
+        var enemyProfile = enemyAiProfile ?? EnemyAiProfileDefinition.Default;
+        _enemyAi = new EnemyAiSystem(
+            enemyAiMarkers ?? EnemyAiMarkers.FirstLanding,
+            enemyProfile,
+            enemyProfile.Doctrine ?? catalog.GetEnemyDoctrine(EnemyDoctrineDefinition.BasicId));
         _enemyPatrolRandom = new Random(_enemyAi.Profile.RandomSeed);
         _nextEnemyPatrolDispatchSeconds = _enemyAi.Profile.FirstPatrolDelaySeconds;
         _missionObjectives = new MissionObjectiveSystem(objectiveIds);
@@ -130,7 +132,7 @@ public sealed partial class RtsSimulation
     public BuildingState AddStartingBuilding(string buildingId, SimVector2 position, string factionId = ContentIds.Factions.PlayerExpedition)
     {
         var definition = _catalog.GetBuilding(buildingId);
-        var targetWell = FindCompatibleResourceWell(definition, BuildingFootprint.Place(definition.Footprint, position));
+        var targetWell = FindWellUnder(definition, BuildingFootprint.Place(definition.Footprint, position), isFree: true);
         position = targetWell?.Position ?? position;
         var building = new BuildingState(_nextEntityId++, definition, factionId, position, targetWell?.Definition.Id)
         {
@@ -160,15 +162,20 @@ public sealed partial class RtsSimulation
         return ValidatePlacementForFaction(ContentIds.Factions.PlayerExpedition, buildingId, requested, Materials, out position);
     }
 
+    // asPlayerKnows leaves out buildings, units and wells in use that the player has not seen.
     private PlacementValidation ValidatePlacementForFaction(
-        string factionId, string buildingId, SimVector2 requested, float availableMaterials, out SimVector2 position)
+        string factionId, string buildingId, SimVector2 requested, float availableMaterials, out SimVector2 position, bool asPlayerKnows = false)
     {
+        bool IsHidden(SimVector2 at) => asPlayerKnows && !IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, at);
+        bool IsFree(ResourceWellState candidate) => IsHidden(candidate.Position) || (!candidate.IsDepleted && IsResourceWellOpen(candidate));
         var definition = _catalog.GetBuilding(buildingId);
         EnsurePowerCurrent();
-        // Overlap picks a well. The preview and all legality checks use the machine's final foundation.
+        // Overlap picks a well, free or not: jumping only to a free one would tell him who owns a well he has not seen.
+        // The preview and all legality checks use the machine's final foundation.
         var footprint = BuildingFootprint.Place(definition.Footprint, requested);
-        var targetWell = FindCompatibleResourceWell(definition, footprint);
-        position = targetWell?.Position ?? requested;
+        var well = FindWellUnder(definition, footprint);
+        var targetWell = well is not null && IsFree(well) ? well : null;
+        position = well?.Position ?? requested;
         if (position != requested) footprint = BuildingFootprint.Place(definition.Footprint, position);
 
         if (definition.Id == ContentIds.Buildings.ColonyHub &&
@@ -201,26 +208,7 @@ public sealed partial class RtsSimulation
                 SimulationMessage.Args(("amount", definition.Cost)));
         }
 
-        foreach (var building in _buildings)
-        {
-            if (building.IsDestroyed)
-            {
-                continue;
-            }
-
-            // The buffer only keeps models from touching; it is not a walkway rule.
-            var requiredGap = ToWorldRadius(MathF.Max(building.Definition.PlacementBuffer, definition.PlacementBuffer));
-            if (building.Footprint.DistanceTo(footprint) < requiredGap)
-            {
-                return new PlacementValidation(
-                    false,
-                    $"Blocked by {building.Definition.DisplayName}.",
-                    null,
-                    "sim.placement.blocked_by_building",
-                    SimulationMessage.Args(("buildingId", building.Definition.Id), ("building", building.Definition.DisplayName)));
-            }
-        }
-
+        // First the land itself and his own base. Whatever stands on ground he has not seen cannot change these answers.
         if (_map?.BlocksBuildingAt(footprint) == true || footprint.Parts.Any(part => part.IsCircle
             ? !_playableBounds.Contains(part.Center, -part.Radius)
             : part.Points.Any(point => !_playableBounds.Contains(point))))
@@ -232,15 +220,6 @@ public sealed partial class RtsSimulation
                 "sim.placement.blocked_by_terrain");
         }
 
-        if (IsBuildingFootprintBlockedByEnergyWall(footprint))
-        {
-            return new PlacementValidation(
-                false,
-                "Blocked by energy wall.",
-                null,
-                "sim.placement.blocked_by_energy_wall");
-        }
-
         if (_map?.AllowsBuildingAt(footprint) == false)
         {
             return new PlacementValidation(
@@ -248,16 +227,6 @@ public sealed partial class RtsSimulation
                 "Must be placed in a buildable clearing.",
                 null,
                 "sim.placement.requires_buildable_clearing");
-        }
-
-        if (definition.ProvidesResourceExtraction && targetWell is null)
-        {
-            return new PlacementValidation(false, "Extractor must be placed on an open resource well.", null, "sim.placement.extractor_requires_well");
-        }
-
-        if (BlocksOpenResourceWell(definition, footprint))
-        {
-            return new PlacementValidation(false, "Resource wells are reserved for Extractors.", null, "sim.placement.resource_well_reserved");
         }
 
         if (!IsAdjacentRequirementMet(factionId, definition, footprint))
@@ -275,12 +244,66 @@ public sealed partial class RtsSimulation
                     ("requiredBuilding", required.DisplayName)));
         }
 
+        if (!IsNearEnoughToHub(factionId, definition, footprint))
+        {
+            return new PlacementValidation(
+                false,
+                $"{definition.DisplayName} must be built near the Colony Hub.",
+                null,
+                "sim.placement.too_far_from_hub",
+                SimulationMessage.Args(("buildingId", definition.Id), ("building", definition.DisplayName)));
+        }
+
         if (definition.RequiresPower && !WouldBePowered(factionId, definition, footprint))
         {
             return new PlacementValidation(false, "Must be placed inside powered support.", null, "sim.placement.requires_powered_support");
         }
 
-        if (_units.Any(unit => !unit.IsDestroyed && footprint.IsWithin(unit.Position, ToWorldRadius(unit.Definition.SpawnRadius))))
+        foreach (var building in _buildings)
+        {
+            if (building.IsDestroyed || IsHidden(building.Position))
+            {
+                continue;
+            }
+
+            // The buffer only keeps models from touching; it is not a walkway rule.
+            var requiredGap = ToWorldRadius(MathF.Max(building.Definition.PlacementBuffer, definition.PlacementBuffer));
+            if (building.Footprint.DistanceTo(footprint) < requiredGap)
+            {
+                return new PlacementValidation(
+                    false,
+                    $"Blocked by {building.Definition.DisplayName}.",
+                    null,
+                    "sim.placement.blocked_by_building",
+                    SimulationMessage.Args(("buildingId", building.Definition.Id), ("building", building.Definition.DisplayName)));
+            }
+        }
+
+        if (IsBuildingFootprintBlockedByEnergyWall(footprint))
+        {
+            return new PlacementValidation(
+                false,
+                "Blocked by energy wall.",
+                null,
+                "sim.placement.blocked_by_energy_wall");
+        }
+
+        if (definition.ProvidesResourceExtraction && targetWell is null)
+        {
+            return new PlacementValidation(false, "Extractor must be placed on an open resource well.", null, "sim.placement.extractor_requires_well");
+        }
+
+        if (!definition.ProvidesResourceExtraction && _resourceWells.Any(other => IsFree(other) && footprint.IsWithin(other.Position, ResourceWellCoreRadius)))
+        {
+            return new PlacementValidation(false, "Resource wells are reserved for Extractors.", null, "sim.placement.resource_well_reserved");
+        }
+
+        if (factionId == ContentIds.Factions.PlayerExpedition && !CanPlayerTroopsReach(footprint))
+        {
+            return new PlacementValidation(false, "Your troops can't get there.", null, OutOfReachKey);
+        }
+
+        if (_units.Any(unit => !unit.IsDestroyed && !IsHidden(unit.Position) && footprint.IsWithin(unit.Position, ToWorldRadius(unit.Definition.SpawnRadius))))
         {
             return new PlacementValidation(false, "sim.placement.blocked_by_unit", null, "sim.placement.blocked_by_unit");
         }
@@ -357,10 +380,13 @@ public sealed partial class RtsSimulation
         TickPresentationState(deltaSeconds);
         EnsurePowerCurrent();
         TickBarracksUpgrades(deltaSeconds);
-        _enemyAi.Tick(this, deltaSeconds);
+        RememberLostGround(); // The enemy looks before it spends.
+        _enemyAi.Tick(this);
         _missionTriggers.Tick(this, _elapsedSeconds);
         TickProduction(deltaSeconds);
-        if (_navigationGrid != null) GetNavigationGrid(); // Refresh active path revisions once before movement.
+        // Refresh active path revisions once before movement.
+        if (_navigationGrid != null) GetNavigationGrid();
+        if (_enemyKnownGrid != null) GetEnemyKnownGrid();
         TickEnemyPressure(deltaSeconds);
         TickBuildingAttacks(deltaSeconds);
 
@@ -386,7 +412,7 @@ public sealed partial class RtsSimulation
 
             if (extractor.FactionId == ContentIds.Factions.PrivateMilitary)
             {
-                EnemyMaterials += extracted * EnemyIncomeMultiplier;
+                EnemyMaterials += extracted * EnemyDoctrine.IncomeMultiplier;
             }
             else
             {
@@ -417,6 +443,19 @@ public sealed partial class RtsSimulation
         return unit;
     }
 
+    /// <summary>
+    /// Once the mission is over nothing steps any more: nobody goes on working, and the last shots and hits fade out.
+    /// True as long as there was something to end.
+    /// </summary>
+    public bool FadeAfterMission(float seconds)
+    {
+        if (MissionState.Status == MissionStatus.Active) return false;
+        if (!_units.Any(unit => unit.ActiveRepair != null || unit.AttackFlashSeconds > 0 || unit.HitFlashSeconds > 0) &&
+            !_buildings.Any(building => building.HitFlashSeconds > 0)) return false;
+        TickPresentationState(seconds);
+        return true;
+    }
+
     private void TickPresentationState(float deltaSeconds)
     {
         foreach (var unit in _units)
@@ -428,6 +467,13 @@ public sealed partial class RtsSimulation
         {
             building.TickPresentation(deltaSeconds);
         }
+    }
+
+    public bool DebugDestroyBuilding(SimVector2 position)
+    {
+        var building = _buildings.FirstOrDefault(candidate => !candidate.IsDestroyed && candidate.Position.DistanceTo(position) < 1.0f);
+        building?.ApplyDamage(building.Health + 999.0f, "debug");
+        return building is not null;
     }
 
     public bool DebugKillPlayerCommander()
@@ -573,17 +619,7 @@ public sealed partial class RtsSimulation
             liveExtractor.FactionId == ContentIds.Factions.PrivateMilitary;
     }
 
-    internal bool IsEnemyBaseUnderThreat(SimVector2 hubPosition)
-    {
-        var threatRadius = ToWorldRadius(18.0f);
-        return _units.Any(unit =>
-            unit.FactionId == ContentIds.Factions.PlayerExpedition &&
-            !unit.IsDestroyed &&
-            unit.Definition.CanAttack &&
-            unit.Position.DistanceTo(hubPosition) <= threatRadius);
-    }
-
-    private ResourceWellState? FindCompatibleResourceWell(BuildingDefinition definition, BuildingFootprint footprint)
+    private ResourceWellState? FindWellUnder(BuildingDefinition definition, BuildingFootprint footprint, bool isFree = false)
     {
         if (!definition.ProvidesResourceExtraction || definition.ExtractorResourceId is null)
         {
@@ -592,24 +628,10 @@ public sealed partial class RtsSimulation
 
         return _resourceWells
             .Where(well => well.Definition.ResourceId == definition.ExtractorResourceId)
-            .Where(IsResourceWellOpen)
-            .Where(well => !well.IsDepleted)
+            .Where(well => !isFree || (!well.IsDepleted && IsResourceWellOpen(well)))
             .Where(well => footprint.IsWithin(well.Position, ResourceWellCoreRadius))
             .OrderBy(well => well.Position.DistanceTo(footprint.Origin))
             .FirstOrDefault();
-    }
-
-    private bool BlocksOpenResourceWell(BuildingDefinition definition, BuildingFootprint footprint)
-    {
-        if (definition.ProvidesResourceExtraction)
-        {
-            return false;
-        }
-
-        return _resourceWells
-            .Where(well => !well.IsDepleted)
-            .Where(IsResourceWellOpen)
-            .Any(well => footprint.IsWithin(well.Position, ResourceWellCoreRadius));
     }
 
     private bool IsResourceWellOpen(ResourceWellState well)
@@ -634,6 +656,16 @@ public sealed partial class RtsSimulation
             building.Definition.Id == definition.RequiresAdjacentBuildingId &&
             !building.IsDestroyed &&
             building.Footprint.DistanceTo(footprint) <= maxGap);
+    }
+
+    // Measured like a power field: from the Hub's center to the nearest part of the new outline.
+    private bool IsNearEnoughToHub(string factionId, BuildingDefinition definition, BuildingFootprint footprint)
+    {
+        return definition.MaxHubDistance <= 0 || _buildings.Any(building =>
+            building.FactionId == factionId &&
+            building.Definition.Id == ContentIds.Buildings.ColonyHub &&
+            !building.IsDestroyed &&
+            footprint.IsWithin(building.Position, ToWorldRadius(definition.MaxHubDistance)));
     }
 
     private float GetMaterialsForFaction(string factionId)
@@ -676,31 +708,16 @@ public sealed partial class RtsSimulation
 
     private bool IsPylonSupported(string factionId, BuildingFootprint footprint)
     {
-        foreach (var building in _buildings.Where(building =>
+        return _buildings.Any(building =>
             building.FactionId == factionId &&
             building.Definition.ProvidesPower &&
-            building.IsPowered))
-        {
-            if (IsInsideLocalPowerField(building, footprint))
-            {
-                return true;
-            }
-
-            if (building.Definition.Id == ContentIds.Buildings.Pylon &&
-                building.Definition.PylonLinkRange > 0 &&
-                building.Position.DistanceTo(footprint.Origin) <= ToWorldRadius(building.Definition.PylonLinkRange))
-            {
-                return true;
-            }
-        }
-
-        return false;
+            building.IsPowered &&
+            CanFeedPylon(building, footprint));
     }
 
     private static bool IsInsideLocalPowerField(BuildingState building, BuildingFootprint footprint)
     {
-        return building.Definition.PowerRadius > 0 &&
-            footprint.IsWithin(building.Position, ToWorldRadius(building.Definition.PowerRadius));
+        return PowerFieldReaches(building.Definition, building.Position, footprint);
     }
 
     private void RecomputePower()
@@ -732,6 +749,7 @@ public sealed partial class RtsSimulation
             }
         }
 
+        RecomputePowerLinks();
         RecomputeEnergyWalls();
         _knownDestroyedPowerBuildingIds.Clear();
         foreach (var building in _buildings.Where(building => building.IsDestroyed))
@@ -780,18 +798,11 @@ public sealed partial class RtsSimulation
         for (var leftIndex = 0; leftIndex < anchors.Length; leftIndex++)
         {
             var left = anchors[leftIndex];
-            var linkRange = ToWorldRadius(left.Definition.WallLinkRange);
-
             for (var rightIndex = leftIndex + 1; rightIndex < anchors.Length; rightIndex++)
             {
                 var right = anchors[rightIndex];
-                if (left.FactionId != right.FactionId)
-                {
-                    continue;
-                }
-
-                var maxLinkRange = MathF.Min(linkRange, ToWorldRadius(right.Definition.WallLinkRange));
-                if (left.Position.DistanceTo(right.Position) > maxLinkRange)
+                if (left.FactionId != right.FactionId ||
+                    !CanLinkWall(left.Definition, left.Position, right.Definition, right.Position))
                 {
                     continue;
                 }

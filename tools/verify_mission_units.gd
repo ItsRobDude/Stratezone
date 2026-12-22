@@ -2,6 +2,7 @@ extends SceneTree
 ## Requires the imported RTS GLBs. Run through tools/godot.ps1 -Check -Script res://../tools/verify_mission_units.gd.
 ## This opt-in art check is separate from the LFS-free simulation and input regressions.
 
+const Wall := preload("res://../tools/first_landing_wall.gd")
 var failures := 0
 
 func _initialize():
@@ -55,7 +56,7 @@ func run():
         main.ProcessSimulation(0.016)
         await process_frame
         presented_units(world, 4)
-    check(not viewport.has_node("Model_13_unit_rifleman"), "Unexplored enemy was instantiated")
+    check(not viewport.has_node("Model_14_unit_rifleman"), "Unexplored enemy was instantiated")
     var start := guardian.position
     main.SelectSingleAt(start + Vector2.UP * 26)
     main.CommandSelectedUnits(start + Vector2(-140, 110))
@@ -84,12 +85,15 @@ func run():
     presented_units(world, 4)
     # Scout the enemy Hub. The Rover is exposed to the defenders here.
     var rover := world.get_node("SimUnit_4_unit_rover") as Node2D
-    camera.position = Vector2(540, 172)
+    check(Wall.drop(main, rover), "The enemy wall stayed up")
     camera.zoom = Vector2.ONE * 1.8
+    camera.position = rover.position
+    main.ProcessSimulation(0.05)
     main.SelectSingleAt(rover.position)
-    main.CommandSelectedUnits(Vector2(575, 206))
-    for i in 100: main.ProcessSimulation(0.05)
-    var defender := viewport.get_node_or_null("Model_13_unit_rifleman") as Node3D
+    main.CommandSelectedUnits(Vector2(1519, 100))
+    camera.position = Vector2(1484, 172)
+    for i in 260: main.ProcessSimulation(0.05)
+    var defender := viewport.get_node_or_null("Model_15_unit_rifleman") as Node3D
     check(defender != null and defender.visible, "Scouting did not reveal a defender")
     # Guard positions affect time to kill. Check cleanup on the first frame after death.
     for i in 240:

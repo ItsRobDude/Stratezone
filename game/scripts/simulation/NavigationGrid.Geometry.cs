@@ -49,7 +49,7 @@ internal sealed partial class NavigationGrid
         if (!AreExtraSegmentsPassable(from, to, radius, escaping)) return false;
         foreach (var wall in _walls)
         {
-            if (wall.OwnerFactionId == factionId) continue;
+            if (wall.OwnerFactionId == factionId || factionId == IgnoreWalls) continue;
             var segment = wall.Segment;
             var distance = SimulationGeometry.DistanceSegmentToSegment(from, to, segment.ExtendedStart, segment.ExtendedEnd);
             if (distance > EnergyWallSegment.BlockingClearance) continue;

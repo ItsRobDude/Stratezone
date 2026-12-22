@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s7d1sbg4o02w"
-path="res://.godot/imported/cadet_rts_cadet_surface.png-97ce7edfdc85d79308d53efb9b7d1ca3.ctex"
+path.bptc="res://.godot/imported/cadet_rts_cadet_surface.png-97ce7edfdc85d79308d53efb9b7d1ca3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "244cf4f323ba4491e964d82980bc86d3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/studies/infantry_rts/cadet_rts_cadet_surface.png"
-dest_files=["res://.godot/imported/cadet_rts_cadet_surface.png-97ce7edfdc85d79308d53efb9b7d1ca3.ctex"]
+dest_files=["res://.godot/imported/cadet_rts_cadet_surface.png-97ce7edfdc85d79308d53efb9b7d1ca3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

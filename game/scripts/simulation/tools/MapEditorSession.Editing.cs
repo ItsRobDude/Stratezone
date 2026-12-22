@@ -634,12 +634,12 @@ public sealed partial class MapEditorSession
 
         var ai = _sourceMission.EnemyAiProfile;
         CountReferences(references, "enemy_ai_profile.hub_marker", ai.HubMarkerId == id ? 1 : 0);
-        CountReferences(references, "enemy_ai_profile.power_plant_marker", ai.PowerPlantMarkerId == id ? 1 : 0);
-        CountReferences(references, "enemy_ai_profile.barracks_marker", ai.BarracksMarkerId == id ? 1 : 0);
         CountReferences(references, "enemy_ai_profile.extractor_marker", ai.ExtractorMarkerId == id ? 1 : 0);
-        CountReferences(references, "enemy_ai_profile.defense_tower_marker", ai.DefenseTowerMarkerId == id ? 1 : 0);
         CountReferences(references, "enemy_ai_profile.rally_marker", ai.RallyMarkerId == id ? 1 : 0);
         CountReferences(references, "enemy_ai_profile.patrol_markers", ai.PatrolMarkerIds.Count(markerId => markerId == id));
+        CountReferences(references, "enemy_ai_profile.wall_guard_markers", ai.WallGuardMarkerIds.Count(markerId => markerId == id));
+        CountReferences(references, "enemy_ai_profile.rebuild_sites", ai.RebuildSites.Count(site => site.MarkerId == id));
+        CountReferences(references, "enemy_ai_profile.doctrine_overrides.attack_focus", ai.Doctrine?.AttackFocus.Count(entry => entry == id) ?? 0);
         return references;
     }
 

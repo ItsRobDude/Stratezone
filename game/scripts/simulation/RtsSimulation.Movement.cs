@@ -70,7 +70,11 @@ public sealed partial class RtsSimulation
     private void MoveUnitToward(UnitState unit, SimVector2 target, float deltaSeconds)
     {
         if (unit.MoveTarget == target && unit.RequestedMoveTarget is { } requested) target = requested;
-        if ((_navigationGrid != null && unit.PathRevision != _navigationGrid.Revision) || NeedsNewPath(unit, target))
+        // A blocked unit waits for the map to change, so make sure the grid is current.
+        if (unit.IsPathBlocked) GetNavigationGrid();
+        var mapChanged = _navigationGrid != null && unit.PathRevision != MapRevisionFor(unit);
+        if (!mapChanged && unit.HasAlreadyArrivedFor(target)) return;
+        if (mapChanged || NeedsNewPath(unit, target))
         {
             SetUnitPathTo(unit, target);
         }
@@ -105,7 +109,10 @@ public sealed partial class RtsSimulation
         }
         if (unit.CurrentWaypoint is null)
         {
+            var goal = unit.RequestedMoveTarget;
             unit.ClearPath();
+            // Whoever stopped in front of something has to look again from there.
+            unit.NoteArrival(unit.IsPathCutShort ? null : goal);
             SpreadArrival(unit);
         }
     }
@@ -113,8 +120,25 @@ public sealed partial class RtsSimulation
     private void SetUnitPathTo(UnitState unit, SimVector2 target)
     {
         DebugPathRequestCount++;
-        var path = FindUnitPath(unit, target);
-        unit.PathRevision = _navigationGrid!.Revision;
+        var grid = GetNavigationGrid();
+        unit.IsPathCutShort = false;
+        PathResult? path = null;
+        if (PlansWithWhatItHasSeen(unit))
+        {
+            var planned = PathfindingSystem.FindPath(GetEnemyKnownGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId);
+            var walkable = PathfindingSystem.FollowUntilBlocked(planned, grid, unit.Position, target, UnitRadius(unit), unit.FactionId);
+            unit.IsPathCutShort = walkable.Success && walkable.Destination != planned.Destination;
+            // Standing right in front of whatever is in the way, he can see the way round.
+            if (walkable.Success) path = walkable;
+        }
+
+        path ??= FindUnitPath(unit, target);
+        unit.PathRevision = MapRevisionFor(unit);
+        if (!path.Success && _energyWalls.Count > 0)
+        {
+            path = PathfindingSystem.FindPathUpToWall(grid, unit.Position, target, UnitRadius(unit), unit.FactionId);
+            unit.IsPathCutShort = path.Success;
+        }
 
         if (path.Success)
         {
@@ -152,9 +176,10 @@ public sealed partial class RtsSimulation
             return true;
         }
 
+        // Searching again from the same spot gives the same answer until the grid changes.
         if (unit.IsPathBlocked)
         {
-            return true;
+            return unit.MoveTarget.Value.DistanceTo(target) > 32.0f;
         }
 
         // Compare against what was requested, not the substituted fallback, so a unit headed

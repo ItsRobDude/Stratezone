@@ -65,7 +65,7 @@ foreach ($role in @('commander', 'grunt')) {
 pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_commander_grunt_actions.gd
 ```
 
-The shared Blender checker samples the equipped poses at quarter frames. The Godot check uses the installed exports in First Landing. It lets the first raid damage the Hub, orders the Commander to attack the Rifleman and the Grunt to repair, then recalls both. A separate run checks accepted and rejected Pylon placement. For gameplay and close-ups at 60 fps, replace `-Headless` with `-TimeoutSeconds 230` and append `-UserArgsJson '["--capture"]'`. The frames go under `artifacts/commander-grunt-actions/`.
+The shared Blender checker samples the equipped poses at quarter frames. The Godot check uses the installed exports in First Landing. It lets the first raid damage the Hub, orders the Commander to attack the Rifleman under the Guardian's cover and the Grunt to repair, then recalls both. A rifle kills the Commander in four hits, so he takes two shots and falls back. A separate run checks accepted and rejected Pylon placement. For gameplay and close-ups at 60 fps, replace `-Headless` with `-TimeoutSeconds 230` and append `-UserArgsJson '["--capture"]'`. The frames go under `artifacts/commander-grunt-actions/`.
 
 ## Rifleman actions
 
@@ -90,6 +90,40 @@ Run these commands from the repo root with imports current. The Blender helper w
 & ./tools/blender.ps1 -Blend artifacts/rifleman-bake/rifleman_rts.blend -Script tools/art/verify_rifleman_stance.py
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifleman_action.gd
 ```
+
+## Deaths
+
+Every soldier leaves a body for five seconds, then fades out. The clips are named for the side the killing shot or vehicle came from. The Guardian has one clip for both sides.
+
+| Godot clip | Frames at 24 fps | Shooter Pack source | Motion |
+| --- | ---: | --- | --- |
+| `Death_rifleman_front` | 28 | `death from front headshot.fbx` | Buckles and lands on his back |
+| `Death_rifleman_back` | 30 | `death from the back.fbx` | Pitches forward |
+| `Death_cadet_front` | 27 | `death from right.fbx` | Topples onto his left side |
+| `Death_cadet_back` | 32 | `death from back headshot.fbx` | Drops to his knees, then forward |
+| `Death_guardian` | 32 | `death from back headshot.fbx` | Drops to his knees, then forward |
+| `Death_commander_front` | 30 | `death from the front.fbx` | Staggers and folds forward |
+| `Death_commander_back` | 30 | `death from the back.fbx` | Pitches forward |
+| `Death_grunt_front` | 27 | `death from right.fbx` | Topples onto his left side |
+| `Death_grunt_back` | 30 | `death from the front.fbx` | Staggers and folds forward |
+
+[bake_infantry_deaths.py](../../../tools/art/bake_infantry_deaths.py) copies the source limb directions, keeps the lowest point of the body on the ground and trims the sway before each fall. The weapon leaves the hands on the hit and settles flat. It can brush the body on the way down. The resting spots for the cannon and the welder keep the hose and cable close to their normal length. The ground only catches shadows in the game, so buried gear shows through it. The Rifleman's radio pack sinks up to 18 cm. The Guardian and Grunt never fall on their backs because their packs would sink 28 cm.
+
+The bake also gives the Grunt's whole cable plug to the welder. Two of its vertices followed his left hand, which pulled a wedge out of the cable while he worked and a long one when he dropped the tool. The ready pose is unchanged.
+
+A stain spreads under the chest as the body lands, throws drops away from the shot, and dries over 25 seconds. It stays until the mission ends. A soldier who dies off camera on ground the player can see leaves a dry stain and no body. The game keeps the latest 256 stains in one draw call. The simulation has already removed the soldier, so bodies and stains never block movement, take fire or answer clicks.
+
+Rebuild and check copies from the repo root. The pack is only needed for the bake.
+
+```powershell
+foreach ($role in @('rifleman', 'cadet', 'guardian', 'commander', 'grunt')) {
+    & ./tools/blender.ps1 -Blend "art/units/infantry_rts/${role}_rts.blend" -Script tools/art/bake_infantry_deaths.py -ScriptArgs @('artifacts/infantry-deaths', "$HOME/Downloads/Mixamo Rifle and Shooter.zip")
+    & ./tools/blender.ps1 -Blend "artifacts/infantry-deaths/${role}_rts.blend" -Script tools/art/verify_infantry_deaths.py
+}
+pwsh -NoProfile -File tools/godot.ps1 -Check -TimeoutSeconds 280 -Script res://../tools/verify_infantry_deaths.gd
+```
+
+The Godot check marches each role into the First Landing defenders, turns a second Rifleman back under fire, and loses a second Cadet off camera. Add `-Headless` to skip stain positions, or `-UserArgsJson '["--capture"]'` to save frames under `artifacts/infantry-deaths/game/`. `--roles=commander,grunt` picks roles.
 
 ## Review scope
 

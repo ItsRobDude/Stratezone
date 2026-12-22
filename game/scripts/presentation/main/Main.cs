@@ -44,6 +44,7 @@ public partial class Main : Node2D
     private LocalizationCatalog? _localization;
     private string _gameRoot = string.Empty;
     private RtsSimulation? _simulation;
+    protected RtsSimulation? Simulation => _simulation;
     private Camera2D? _camera;
     private Control? _uiLayoutRoot;
     private Control? _gameHudRoot;
@@ -79,7 +80,7 @@ public partial class Main : Node2D
     {
         var gameRoot = ProjectSettings.GlobalizePath("res://");
         _gameRoot = gameRoot;
-        var gameDataReader = new GodotGameDataReader();
+        var gameDataReader = CreateGameDataReader();
         _catalog = ContentCatalog.LoadFromGameData(gameDataReader);
         var localizationResult = LocalizationCatalog.LoadFromGameData(gameDataReader);
         _localization = localizationResult.Catalog;
@@ -119,6 +120,8 @@ public partial class Main : Node2D
         GD.Print($"{GameInfo.Title} scaffold ready. Mission target: {_activeMissionId}");
     }
 
+    protected virtual IGameDataReader CreateGameDataReader() => new GodotGameDataReader();
+
     public override void _Process(double delta)
     {
         var deltaSeconds = (float)delta;
@@ -128,6 +131,7 @@ public partial class Main : Node2D
         UpdateUiScaleIndicator(deltaSeconds);
 
         ProcessSimulation(delta);
+        UpdateHover();
 
         UpdatePlacementGhost();
         if (_mapEditorEnabled)
@@ -607,12 +611,20 @@ public partial class Main : Node2D
         var definition = _catalog.GetBuilding(_placementBuildingId);
         var validation = _simulation.ValidatePlacement(_placementBuildingId, ToSim(GetGlobalMousePosition()), out var center);
         var position = new Vector2(center.X, center.Y);
-        _placementGhost.SetPreview(definition, position, validation.IsLegal);
+        // Show the ground this building may use: around the Hub for a Power Plant, inside live power for the rest.
+        var fields = _simulation.Buildings
+            .Where(source => source.FactionId == ContentIds.Factions.PlayerExpedition && source.IsPowered && !source.IsDestroyed)
+            .Select(source => (Center: new Vector2(source.Position.X, source.Position.Y), Radius: RtsSimulation.ToWorldRadius(
+                source.Definition.Id == ContentIds.Buildings.ColonyHub ? definition.MaxHubDistance :
+                definition.RequiresPower && source.Definition.ProvidesPower ? source.Definition.PowerRadius : 0)))
+            .Where(field => field.Radius > 0)
+            .ToArray();
+        var refusal = validation.IsLegal ? null : LocalizedPlacement(_simulation.ExplainPlacement(definition.Id, center, validation));
+        _placementGhost.SetPreview(definition, position, refusal, _simulation.PreviewLinks(_placementBuildingId, center), fields);
         _unitLayer?.PreviewBuilding(_placementBuildingId, position, validation.IsLegal);
     }
 
-    private void UpdateHud()
-    {
+    private void UpdateHud()    {
         if (_simulation is null)
         {
             return;

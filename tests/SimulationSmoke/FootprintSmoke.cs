@@ -50,7 +50,7 @@ internal static class FootprintSmoke
         var blocked = Fixture(-96);
         Assert(!blocked.ValidatePlacement(extractor, offset, out var rejected).IsLegal && rejected == center,
             "offset placement cannot bypass a building blocking the well center");
-        var distant = Fixture(290);
+        var distant = Fixture(340);
         Assert(distant.ValidatePlacement(extractor, offset).MessageKey == "sim.placement.requires_powered_support",
             "power must reach the centered foundation even when the cursor is in range");
         Assert(distant.ValidatePlacement(extractor, center + new SimVector2(110, 0)).MessageKey == "sim.placement.extractor_requires_well",
@@ -300,7 +300,7 @@ internal static class FootprintSmoke
     private static RtsSimulation CreateSimulation(SmokeTestContext context)
     {
         var simulation = new RtsSimulation(context.Catalog, 4000, []);
-        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-700, 0));
+        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-330, 0));
         return simulation;
     }
 }

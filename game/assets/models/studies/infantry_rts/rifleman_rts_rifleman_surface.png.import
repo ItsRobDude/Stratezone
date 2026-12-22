@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsafwug7xkmxx"
-path="res://.godot/imported/rifleman_rts_rifleman_surface.png-b53702145b38fe081f63e2be9577c163.ctex"
+path.bptc="res://.godot/imported/rifleman_rts_rifleman_surface.png-b53702145b38fe081f63e2be9577c163.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8cf6cd5a94fc4553ca496fcde2909810"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/studies/infantry_rts/rifleman_rts_rifleman_surface.png"
-dest_files=["res://.godot/imported/rifleman_rts_rifleman_surface.png-b53702145b38fe081f63e2be9577c163.ctex"]
+dest_files=["res://.godot/imported/rifleman_rts_rifleman_surface.png-b53702145b38fe081f63e2be9577c163.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -34,9 +34,8 @@ internal sealed class InfantryCombatMotion
     private InfantryShot? _shot;
     private StringName _clip;
     private Vector3 _target;
-    private int? _building;
-    private int? _unitTarget;
-    private float _lastFlash;
+    private int? _targetId;
+    private float? _lastFlash;
     private float _hold;
     private float _time;
     private float _breath;
@@ -45,6 +44,10 @@ internal sealed class InfantryCombatMotion
     private bool Aiming => _clip == _kit.Fire || _clip == _kit.Aim;
 
     public bool ImpactVisible => _shot is { ImpactVisible: true };
+
+    /// <summary>Raising the gun, firing, and the flash and tracer that follow the barrel.</summary>
+    public bool NeedsEveryFrame(UnitState unit) =>
+        !(unit.AttackFlashSeconds <= _lastFlash) || _clip == _kit.Raise || _shot is { Active: true };
 
     public static InfantryCombatMotion? Create(Node3D root, UnitState unit)
     {
@@ -76,13 +79,14 @@ internal sealed class InfantryCombatMotion
         Reset();
     }
 
+    public void CeaseFire() => _shot?.Hide();
+
     public void Reset()
     {
-        _shot?.Hide();
+        CeaseFire();
         _time = _hold = _stride = 0;
         _breath = _readyOffset % _breathCycle;
-        // Don't replay the tail of a previous flash on return from fog or camera culling.
-        _lastFlash = float.PositiveInfinity;
+        _lastFlash = null;
         _clip = _kit.Ready;
         _player.Stop();
         _player.Play(_kit.Ready);
@@ -93,13 +97,13 @@ internal sealed class InfantryCombatMotion
     {
         _hold = Mathf.Max(0, _hold - delta);
         _breath = (_breath + delta) % _breathCycle;
-        var fired = unit.AttackFlashSeconds > _lastFlash;
+        // On return from fog or camera culling, show a fresh shot but not the tail of an older one.
+        var fired = _lastFlash is { } last ? unit.AttackFlashSeconds > last : unit.JustAttacked;
         _lastFlash = unit.AttackFlashSeconds;
         if (fired && unit.LastAttackTargetPosition is { } hit)
         {
             _target = MissionUnitLayer.Ground(new Vector2(hit.X, hit.Y));
-            _building = unit.TargetBuildingEntityId;
-            _unitTarget = unit.TargetUnitEntityId;
+            _targetId = unit.LastAttackTargetId;
             _hold = unit.Definition.AttackCooldown + 0.18f;
             if (!Aiming) Play(_kit.Raise, 0.085);
         }
@@ -130,7 +134,7 @@ internal sealed class InfantryCombatMotion
             }
         }
 
-        var victim = release ? layer.ShotTarget(_unitTarget) : null;
+        var victim = release ? layer.ShotTarget(_targetId) : null;
         if (victim?.VisiblePosition is { } position) _target = position;
         if (_clip == _kit.Raise || Aiming)
         {
@@ -146,8 +150,8 @@ internal sealed class InfantryCombatMotion
             _player.Seek(0, true);
             var muzzle = Muzzle();
             var end = _target + Vector3.Up * 1.38f;
-            if (_building is { } id) end = layer.BuildingImpact(id, muzzle, end);
-            else if (victim != null) end = victim.Impact(muzzle, end);
+            if (victim != null) end = victim.Impact(muzzle, end);
+            else if (_targetId is { } id) end = layer.BuildingImpact(id, muzzle, end);
             _shot ??= new InfantryShot(_root, _kit.Role);
             _shot.Start(muzzle, end, _root.Basis.Z);
         }

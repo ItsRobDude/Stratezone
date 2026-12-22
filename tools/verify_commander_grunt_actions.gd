@@ -124,7 +124,8 @@ func raid(take: String):
     # Let the first raid damage the Hub while the other defenders are out of range.
     var grunt := world.get_node("SimUnit_2_unit_grunt") as Node2D
     var officer := world.get_node("SimUnit_5_unit_commander") as Node2D
-    move(world.get_node("SimUnit_3_unit_guardian"), Vector2(-650, 220))
+    var guardian := world.get_node("SimUnit_3_unit_guardian") as Node2D
+    move(guardian, Vector2(-650, 220))
     ticks(2)
     move(world.get_node("SimUnit_4_unit_rover"), Vector2(-732, 155))
     ticks(2)
@@ -132,8 +133,13 @@ func raid(take: String):
     ticks(2)
     move(officer, Vector2(-474, 123))
     ticks(2)
-    ticks(2700)
-    var enemy := world.get_node("SimUnit_14_unit_rifleman") as Node2D
+    ticks(3100)
+    # The starting Riflemen guard the wall, so the first attacker is a trained unit. Find him at the landing.
+    var enemy: Node2D
+    for node in world.get_children():
+        if (str(node.name).match("SimUnit_*_unit_cadet") or str(node.name).match("SimUnit_*_unit_rifleman")) and node.position.x < 0:
+            enemy = node
+    check(enemy != null, "No raider reached the landing")
     var units := {"commander": officer, "grunt": grunt}
     var phases := {"commander": 0.0, "grunt": 0.0}
     var cycles := {"commander": 0, "grunt": 0}
@@ -160,9 +166,13 @@ func raid(take: String):
     var kick := 0.0
     var aim := 0
     var raises := 0
+    var raised := 0
     var work := 0
     var sparks := 0
     var welder := 0
+    # A rifle kills the Commander in four hits. The Guardian covers him while he takes two shots and falls back.
+    move(guardian, enemy.position)
+    ticks(24)
     move(grunt, Vector2(-300, -140))
     ticks(2)
     move(officer, enemy.position)
@@ -196,10 +206,13 @@ func raid(take: String):
             if previous == "Run_commander":
                 max_turn = maxf(max_turn, rad_to_deg(last_arm.angle_to(arm)))
             last_arm = arm
-        if clips.commander == "Raise_commander": raises += 1
+        if clips.commander == "Raise_commander":
+            if not raises: raised = f
+            raises += 1
         if clips.commander == "Aim_commander": aim += 1
         if lit(officer, "InfantryShot"):
-            check(clips.commander == "Fire_commander", "Flash outside shot")
+            # He may set off after a moving target while the shot is still fading.
+            check(clips.commander == "Fire_commander" or (not shots.is_empty() and f - shots[-1] < 14), "Flash outside shot")
             var tip := skeleton.get_bone_global_pose(skeleton.find_bone("weapon")) * PISTOL
             if not flashes:
                 print("Pistol ", f, " launch ", tip)
@@ -222,19 +235,22 @@ func raid(take: String):
             check(mesh.get_aabb().grow(.005).has_point(tip), "Welder left nozzle")
             sparks += 1
         if capture: await record(take, units.get(take), f)
+        if f == 288:
+            move(officer, Vector2(-460, 108))
+            main.SelectSingleAt(Vector2(-41, 277))
     print("Cycles ", cycles, " raise ", raises, " shots ", shots, " recoil ", kick, " aim ", aim,
         " repair ", work, " sparks ", sparks)
     print("Commander peak forearm turn per running frame at 60 Hz ", max_turn)
     check(max_turn > 1.0 and max_turn < 30.0, "Commander free arm frozen or flipping during run")
     check(cycles.commander >= 4 and cycles.grunt >= 4, "Expected sustained runs")
-    check(raises > 0 and aim > 15 and shots.size() == 3, "Expected raise, fire and aim")
+    check(raises > 0 and aim > 15 and shots.size() == 2, "Expected raise, fire and aim")
     check(absf(kick - .088) < .007, "Missing wrist recoil")
-    if shots.size() == 3: check(shots[2] - shots[1] == 60, "Changed pistol cadence")
+    # The first shot waits for the raise. The second lands one cooldown after the raise began.
+    if shots.size() == 2: check(shots[1] - raised == 60, "Changed pistol cadence")
     check(work > 150 and sparks > 130, "Expected sustained repair")
     if take != "gameplay":
         viewport.get_camera_3d().rotation = Vector3(-PI / 4, 0, 0)
         world.get_node("FirstLandingTerrain/TerrainViewport").get_camera_3d().rotation = Vector3(-PI / 4, 0, 0)
-    move(officer, Vector2(-460, 108))
     move(grunt, Vector2(-210, 215))
     ticks(9)
     for role in units: check(players[role].assigned_animation == "Run_" + role, "Could not break " + role)

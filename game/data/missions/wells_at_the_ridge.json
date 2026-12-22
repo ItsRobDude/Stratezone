@@ -46,8 +46,8 @@
         { "id": "enemy_well", "position": { "x": 1200, "y": 350 } },
         { "id": "enemy_base", "position": { "x": 1400, "y": -250 } },
         { "id": "enemy_power", "position": { "x": 1240, "y": -350 } },
-        { "id": "enemy_base_pylon", "position": { "x": 1170, "y": -210 } },
-        { "id": "enemy_wall_power_pylon", "position": { "x": 705, "y": 0 } },
+        { "id": "enemy_base_pylon", "position": { "x": 1060, "y": -250 } },
+        { "id": "enemy_wall_power_pylon", "position": { "x": 655, "y": 0 } },
         { "id": "enemy_well_pylon", "position": { "x": 1180, "y": 200 } },
         { "id": "enemy_pylon_weak_point", "position": { "x": 180, "y": 0 } },
         { "id": "enemy_barracks", "position": { "x": 1320, "y": 100 } },
@@ -194,6 +194,7 @@
       ],
       "enemy_ai_profile": {
         "id": "ai_profile_level_2_private_military_island",
+        "doctrine_id": "ai_doctrine_basic",
         "first_rebuild_delay_seconds": 60,
         "first_central_well_rebuild_delay_seconds": 185,
         "first_attack_delay_seconds": 180,
@@ -201,7 +202,7 @@
         "patrol_interval_seconds": 38,
         "rebuild_cooldown_seconds": 24,
         "production_cooldown_seconds": 32,
-        "attack_group_size": 2,
+        "attack_group_sizes": [2],
         "patrol_group_size": 1,
         "max_patrol_dispatches": 3,
         "central_well_interest": 1.0,
@@ -211,13 +212,19 @@
         "train_time_multiplier": 1.4,
         "random_seed": 202,
         "hub_marker": "enemy_base",
-        "power_plant_marker": "enemy_power",
-        "barracks_marker": "enemy_barracks",
         "extractor_marker": "enemy_extractor",
-        "defense_tower_marker": "enemy_defense",
         "rally_marker": "enemy_rally",
         "central_island_attack_via_bridge_id": "bridge_central_isle_east",
-        "patrol_markers": ["enemy_patrol_north_overlook", "enemy_patrol_south_forest", "enemy_patrol_west_probe"]
+        "patrol_markers": ["enemy_patrol_north_overlook", "enemy_patrol_south_forest", "enemy_patrol_west_probe"],
+        "rebuild_sites": [
+          { "building_id": "building_power_plant", "marker": "enemy_power" },
+          { "building_id": "building_barracks", "marker": "enemy_barracks" },
+          { "building_id": "building_pylon", "marker": "enemy_wall_power_pylon" },
+          { "building_id": "building_pylon", "marker": "enemy_base_pylon" },
+          { "building_id": "building_pylon", "marker": "enemy_pylon_weak_point", "only_for_well": true },
+          { "building_id": "building_extractor_refinery", "marker": "enemy_extractor" },
+          { "building_id": "building_defense_tower", "marker": "enemy_defense" }
+        ]
       },
       "mission_triggers": [
         {

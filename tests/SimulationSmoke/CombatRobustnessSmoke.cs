@@ -7,6 +7,38 @@ internal static class CombatRobustnessSmoke
     {
         ValidateDirectTargetDamage(context);
         ValidateUnitSplashBuildingDestructionUpdatesPower(context);
+        ValidateGuardiansCounterHeavyTank(context);
+        ValidateShellsHurtTroopsOnABridge(context);
+    }
+
+    // A Heavy Tank costs about three Guardians. It wins the duel and loses to its price in Guardians, from either side.
+    private static void ValidateGuardiansCounterHeavyTank(SmokeTestContext context)
+    {
+        var guardian = context.Catalog.GetUnit(ContentIds.Units.Guardian);
+        var tank = context.Catalog.GetUnit(ContentIds.Units.Tank);
+        Assert(guardian.Cost * 3 <= tank.Cost, "three Guardians cost no more than one Heavy Tank");
+        Assert(RosterReport.Fight(context, tank, guardian, 1, 1) > 0, "the player's Heavy Tank beats one Guardian");
+        Assert(RosterReport.Fight(context, guardian, tank, 1, 1) < 0, "the enemy's Heavy Tank beats one Guardian");
+        Assert(RosterReport.Fight(context, guardian, tank, 3, 1) > 0, "three player Guardians beat a Heavy Tank");
+        Assert(RosterReport.Fight(context, tank, guardian, 1, 3) < 0, "three enemy Guardians beat a Heavy Tank");
+    }
+
+    // The player sees the blast, so whoever stands in it has to feel it.
+    private static void ValidateShellsHurtTroopsOnABridge(SmokeTestContext context)
+    {
+        foreach (var (shooterId, hurts) in new[] { (ContentIds.Units.MediumTank, true), (ContentIds.Units.Rifleman, false) })
+        {
+            var simulation = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge).Simulation;
+            var bridge = simulation.Bridges.First(candidate => candidate.IsIntact);
+            var shooter = simulation.AddUnit(shooterId, ContentIds.Factions.PlayerExpedition, bridge.Center + new SimVector2(-RtsSimulation.ToWorldRadius(5), 0));
+            var under = simulation.AddUnit(ContentIds.Units.Guardian, ContentIds.Factions.PlayerExpedition, bridge.Center);
+            var clear = simulation.AddUnit(ContentIds.Units.Guardian, ContentIds.Factions.PlayerExpedition, bridge.Center + new SimVector2(RtsSimulation.ToWorldRadius(4), 0));
+            simulation.CommandUnitAttackBridge(shooter.EntityId, bridge.Id);
+            while (!bridge.IsDamaged && simulation.ElapsedSeconds < 10) simulation.Step();
+            Assert(bridge.IsDamaged, "setup: the bridge is hit");
+            Assert(under.HealthRatio < 1 == hurts, $"a {shooterId} firing at a bridge {(hurts ? "hurts" : "does not hurt")} the man standing on that spot");
+            Assert(clear.HealthRatio == 1, "nobody outside the blast is hurt");
+        }
     }
 
     private static void ValidateDirectTargetDamage(SmokeTestContext context)

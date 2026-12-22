@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csapdf265xhlw"
-path="res://.godot/imported/medium_tank_rts_medium_tank_surface.png-206f06d0d94e04b6b2645f87b39be4e1.ctex"
+path.bptc="res://.godot/imported/medium_tank_rts_medium_tank_surface.png-206f06d0d94e04b6b2645f87b39be4e1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "42bd2efeae147b26bb551c122a57049a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/studies/vehicles_rts/medium_tank_rts_medium_tank_surface.png"
-dest_files=["res://.godot/imported/medium_tank_rts_medium_tank_surface.png-206f06d0d94e04b6b2645f87b39be4e1.ctex"]
+dest_files=["res://.godot/imported/medium_tank_rts_medium_tank_surface.png-206f06d0d94e04b6b2645f87b39be4e1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -125,7 +125,7 @@ internal static class NavigationRegressionSmoke
     private static void ValidateBridgeRepairChoosesReachableBank(SmokeTestContext context)
     {
         var simulation = new RtsSimulation(context.Catalog, 4000, [], map: context.WellsAtTheRidgeMap);
-        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-1100, 0));
+        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-940, 0));
         foreach (var y in new[] { -84.0f, 0.0f, 84.0f })
             Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(-535, y)).Success, "the bank blockers use legal six-pixel packing");
         var bridge = simulation.Bridges.First();
@@ -169,7 +169,7 @@ internal static class NavigationRegressionSmoke
         var simulation = runtime.Simulation;
         var landing = runtime.Markers["player_landing_zone"];
         simulation.TryPlaceBuilding(ContentIds.Buildings.ColonyHub, landing);
-        var markers = EnemyAiMarkers.FromMission(context.WellsAtTheRidgeMission);
+        var markers = EnemyAiMarkers.FromMission(context.WellsAtTheRidgeMission, context.Catalog);
         var grid = simulation.GetNavigationGrid();
         Assert(simulation.IsReachableForFaction(Enemy, markers.HubPosition, landing), "a blocked player Hub is reachable at its outline");
         var searches = grid.DebugPathSearchCount;
@@ -188,8 +188,10 @@ internal static class NavigationRegressionSmoke
 
     private static RtsSimulation WallSimulation(SmokeTestContext context, SimVector2 first, SimVector2 second, SimVector2 plant)
     {
-        var simulation = new RtsSimulation(context.Catalog, 4000, [], enemyStartingMaterials: 4000);
-        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(500, 200), Enemy);
+        // Just enough to build the wall, so the enemy AI cannot add to the scene.
+        var budget = context.Catalog.GetBuilding(ContentIds.Buildings.PowerPlant).Cost + 2 * context.Catalog.GetBuilding(ContentIds.Buildings.DefenseTower).Cost;
+        var simulation = new RtsSimulation(context.Catalog, 4000, [], enemyStartingMaterials: budget);
+        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(380, -170), Enemy);
         Assert(simulation.TryPlaceBuildingForFaction(Enemy, ContentIds.Buildings.PowerPlant, plant).Success, "the hostile wall's power source places");
         Assert(simulation.TryPlaceBuildingForFaction(Enemy, ContentIds.Buildings.DefenseTower, first).Success, "the first wall anchor places");
         Assert(simulation.TryPlaceBuildingForFaction(Enemy, ContentIds.Buildings.DefenseTower, second).Success, "the second wall anchor places");

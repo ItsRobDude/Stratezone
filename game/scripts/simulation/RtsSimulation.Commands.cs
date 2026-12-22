@@ -92,7 +92,10 @@ public sealed partial class RtsSimulation
                 var placement = TryPlaceBuilding(c.BuildingId, c.Position);
                 if (placement.Success && placement.Building is { } placed)
                     builder.LastPlacement = (placed.EntityId, placed.Footprint.ClosestPoint(builder.Position));
-                return new(placement.Success, placement.MessageKey, placement.MessageArgs);
+                if (placement.Success) return new(true, placement.MessageKey, placement.MessageArgs);
+                var refusal = ValidatePlacement(c.BuildingId, c.Position, out var center);
+                var told = ExplainPlacement(c.BuildingId, center, refusal); // The same words as the preview.
+                return new(false, told.MessageKey, told.MessageArgs);
             case TrainUnitCommand c:
                 var production = TryQueueUnit(c.UnitId, c.BarracksId);
                 return new(production.Success, production.MessageKey, production.MessageArgs);

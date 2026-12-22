@@ -157,11 +157,20 @@ def report_mission(mission: dict, units: dict[str, dict], buildings: dict[str, d
         "first_attack_delay_seconds",
         "rebuild_cooldown_seconds",
         "production_cooldown_seconds",
-        "attack_group_size",
+        "attack_group_sizes",
         "pressure_slowdown_multiplier",
         "train_time_multiplier",
+        "wall_guard_markers",
+        "wall_guard_min_materials",
     ]:
         print(f"- {key}: {ai_profile.get(key)}")
+    overrides = ai_profile.get("doctrine_overrides", {})
+    doctrine = records_by_id("game/data/ai/enemy_doctrines.json").get(ai_profile.get("doctrine_id"), {})
+    print("")
+    print(f"Enemy behavior: {ai_profile.get('doctrine_id')} (* set by this mission)")
+    for key, value in {**doctrine, **overrides}.items():
+        if key != "id":
+            print(f"- {key}{' *' if key in overrides else ''}: {json.dumps(value)}")
     triggers = mission.get("mission_triggers", [])
     if triggers:
         print("")

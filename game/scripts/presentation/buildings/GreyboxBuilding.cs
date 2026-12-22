@@ -165,11 +165,9 @@ public partial class GreyboxBuilding : Node2D
         return GetSpriteRect() is { } rect && rect.Grow(padding).HasPoint(local);
     }
 
-    public override void _Process(double delta)
+    public void UpdateHover(Vector2 pointer)
     {
-        var hovered = Visible && _state is not null &&
-            !_state.IsDestroyed &&
-            ContainsInteractionPoint(GetGlobalMousePosition(), padding: 4.0f);
+        var hovered = Visible && ContainsInteractionPoint(pointer, padding: 4.0f);
         if (hovered == _hovered)
         {
             return;
@@ -220,6 +218,11 @@ public partial class GreyboxBuilding : Node2D
         if (ShouldDrawPowerRadius(_state))
         {
             DrawArc(Vector2.Zero, RtsSimulation.ToWorldRadius(_state.Definition.PowerRadius), 0, Mathf.Tau, 96, new Color(0.35f, 0.8f, 1.0f, 0.35f), 2.0f);
+        }
+
+        if (_selected && _state.IsPowered && _state.Definition.PylonLinkRange > 0)
+        {
+            DrawArc(Vector2.Zero, RtsSimulation.ToWorldRadius(_state.Definition.PylonLinkRange), 0, Mathf.Tau, 96, new Color(0.35f, 0.8f, 1.0f, 0.6f), 2.0f);
         }
 
         if (_model == null && _state.Definition.WallAnchor)

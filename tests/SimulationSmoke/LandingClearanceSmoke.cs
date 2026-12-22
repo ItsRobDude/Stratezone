@@ -24,31 +24,25 @@ internal static class LandingClearanceSmoke
         foreach (var id in new[] { ContentIds.Units.Rifleman, ContentIds.Units.Rover, ContentIds.Units.MediumTank, ContentIds.Units.Tank })
         {
             var radius = RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(id).CollisionRadius);
-            var northA = new SimVector2(-75, -260);
-            var northB = new SimVector2(224, -260);
-            var southA = new SimVector2(-90, 192);
-            var southB = new SimVector2(321, 192);
-            foreach (var reverse in new[] { false, true })
+            // One metre beyond the ramp, so every size starts on open ground.
+            var near = home.ExitPoint!.Value + new SimVector2(0, 24);
+            var far = new SimVector2(1470, 140);
+            Assert(grid.IsPassableAt(near, radius, Player) && grid.IsPassableAt(far, radius, Player), $"{id} fits at both ends");
+            Assert(!PathfindingSystem.CanReach(grid, near, far, radius, Player), $"{id} finds no way round the enemy wall");
+            Assert(PathfindingSystem.CanReach(grid, far, near, radius, Enemy), $"{id} walks through its own wall");
+            // Either answer opens the way: cut the power, or knock out one end.
+            foreach (var target in new[] { "enemy_pylon_weak_point", "enemy_defense", "enemy_defense_south" })
             {
-                PathResult Route(SimVector2 a, SimVector2 b)
-                {
-                    if (reverse) (a, b) = (b, a);
-                    var result = PathfindingSystem.FindPath(grid, a, b, radius, Player);
-                    Assert(grid.IsPassableAt(a, radius, Player) && result.Success && result.Destination == b,
-                        $"{id} reaches the exact flank endpoint in both directions");
-                    return result;
-                }
-                var north = Route(northA, northB);
-                Assert((north.Waypoints.Count == 1) == (id == ContentIds.Units.Rifleman), "only infantry can take the northern cut");
-                var south = Route(southA, southB);
-                var wide = id == ContentIds.Units.Tank || id == ContentIds.Units.MediumTank;
-                Assert(south.Waypoints.Any(v => v.Y > 380) == wide, "both tanks take the outside route past the southern spur");
-                // Compare all sizes at the same lane entrance, one metre beyond the ramp.
-                Route(home.ExitPoint!.Value + new SimVector2(0, 24), new(526, 140));
+                var opened = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.FirstLanding);
+                opened.Simulation.Step();
+                opened.Simulation.Buildings.Single(b => b.Position == opened.Markers[target]).ApplyDamage(9999, "explosive");
+                opened.Simulation.Step();
+                Assert(PathfindingSystem.CanReach(opened.Simulation.GetNavigationGrid(), near, far, radius, Player), $"{id} gets through once {target} is gone");
             }
         }
-        var raid = PathfindingSystem.FindPath(grid, enemy.ExitPoint!.Value, new(300, 80), 14.4f, Enemy);
-        Assert(raid.Success && raid.Destination == new SimVector2(300, 80), "the actual enemy door connects to the rally");
+        ValidateOrdersAtTheWall(context);
+        var raid = PathfindingSystem.FindPath(grid, enemy.ExitPoint!.Value, new(748, 80), 14.4f, Enemy);
+        Assert(raid.Success && raid.Destination == new SimVector2(748, 80), "the actual enemy door connects to the rally");
         Assert(sim.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(-507, -178)).Success &&
             sim.TryPlaceBuilding(ContentIds.Buildings.Pylon, new(-430, -6)).Success &&
             sim.TryPlaceBuilding(ContentIds.Buildings.Barracks, new(-616, 1)).Success &&
@@ -57,6 +51,43 @@ internal static class LandingClearanceSmoke
         Assert(sim.GetNavigationGrid().IsPassableAt(home.ExitPoint!.Value, 14.4f, Player), "the developed base leaves a working door");
         ValidateNewObstacle(context);
         ValidatePassing(context);
+    }
+
+    // Orders past the wall must take troops to it, and any infantry must be able to open it.
+    private static void ValidateOrdersAtTheWall(SmokeTestContext context)
+    {
+        foreach (var id in new[] { ContentIds.Units.Cadet, ContentIds.Units.Rifleman, ContentIds.Units.Guardian })
+        {
+            var runtime = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.FirstLanding);
+            var sim = runtime.Simulation;
+            var pylon = sim.Buildings.Single(b => b.Position == runtime.Markers["enemy_pylon_weak_point"]);
+            var shooter = sim.AddUnit(id, Player, new(380, 30));
+            sim.CommandUnitAttackBuilding(shooter.EntityId, pylon.EntityId);
+            for (var step = 0; step < 40 * RtsSimulation.StepsPerSecond; step++)
+            {
+                // The enemy defends its Pylons. This check is only about where the shooter can stand.
+                foreach (var defender in sim.Units.Where(unit => unit.FactionId == Enemy)) defender.ApplyDamage(9999, "debug");
+                sim.Step();
+            }
+            Assert(pylon.IsDestroyed && shooter.Position.X < 540, $"{id} hits the forward Pylon from the near side of the wall");
+        }
+
+        var mission = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.FirstLanding);
+        var simulation = mission.Simulation;
+        var hub = simulation.Buildings.Single(b => b.FactionId == Enemy && b.Definition.Id == ContentIds.Buildings.ColonyHub);
+        var walker = simulation.AddUnit(ContentIds.Units.Rifleman, Player, new(200, 30));
+        var attacker = simulation.AddUnit(ContentIds.Units.Rifleman, Player, new(200, 90));
+        simulation.CommandUnitMove(walker.EntityId, new(1200, 60));
+        simulation.CommandUnitAttackBuilding(attacker.EntityId, hub.EntityId);
+        TickFor(simulation, 8);
+        foreach (var unit in new[] { walker, attacker })
+            Assert(unit.Position.X is > 500 and < 540, $"an order past the wall stops at the wall, got {unit.Position}");
+        var searches = simulation.GetNavigationGrid().DebugPathSearchCount;
+        TickFor(simulation, 2);
+        Assert(simulation.GetNavigationGrid().DebugPathSearchCount - searches < 5, "a unit held at the wall does not search every step");
+        simulation.Buildings.Single(b => b.Position == mission.Markers["enemy_pylon_weak_point"]).ApplyDamage(9999, "explosive");
+        TickFor(simulation, 3);
+        Assert(attacker.Position.X > 600, "an attack order carries on when the wall falls");
     }
 
     private static void ValidatePassing(SmokeTestContext context)
@@ -80,7 +111,7 @@ internal static class LandingClearanceSmoke
     private static void ValidateNewObstacle(SmokeTestContext context)
     {
         var sim = new RtsSimulation(context.Catalog, 4000, []);
-        sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-500, 0));
+        sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-300, -250));
         var rover = sim.AddUnit(ContentIds.Units.Rover, Player, new(-220, 0));
         var startMaterials = sim.Materials;
         Assert(!sim.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, rover.Position).Success &&

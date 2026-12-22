@@ -54,7 +54,7 @@ The first prototype stack is locked as Godot 4 with C#.
 
 ## Settled Direction
 
-- Grunts are important recruitable units. They are useless in combat, flee from attackers, and replacing them costs resources and slows the outpost.
+- Grunts are important recruitable units. They are useless in combat, run when badly hurt, and replacing them costs resources and slows the outpost.
 - The primary format is mission RTS, not survival sandbox.
 - Each level starts as a fresh scenario, closer to a classic RTS campaign. The project can still feel like a simulator inside each mission, but the first demo should be a structured mission arc rather than an open-ended sandbox.
 - Combat uses individual units with varied cost, strength, and specialty.
@@ -88,7 +88,7 @@ The first prototype stack is locked as Godot 4 with C#.
 - Colony Hub is where new units spawn.
 - Barracks controls what can be trained by level, allowed troop count, and upgrade unlocks.
 - Guardian production should be unlocked by upgrading the Barracks itself. Vehicle Bay is the powered physical Barracks add-on for Rover/heavy-armor capacity.
-- Power Plant generates power in a small radius. Underpowered buildings shut off.
+- Power Plant generates power in a small radius and must be built near the Colony Hub. Underpowered buildings shut off.
 - Pylons link power over long distances.
 - Defense Towers create energy walls between compatible tower pairs; enemies must destroy or disable a tower to open the path.
 - Enemy bases should rebuild and produce from limited resources, racing the player for additional wells, but Level 1 should do this slower than normal.
@@ -106,7 +106,7 @@ The first prototype stack is locked as Godot 4 with C#.
    - **Track A:** fix building footprints and pathfinding. Real outline shapes, buildings as physical walls, spawn from the Hub exit, clearance-aware cached nav grid, separation, and a path-request budget. This is needed regardless of 3D and lands first. A0 (fixed-step simulation), A1 (shape-accurate footprints), A2 (clearance-aware nav grid, with A4 reachability labels and A5 path straightening), and A3 (authored Hub exit, safe production fallback, and AI door protection) have implemented baselines. Next: A6 separation, A6b shared group paths, A7 request budgets, and A8 attacks against blocking buildings.
    - **Track B:** overhaul controls and hotkeys to real-RTS conventions (grid command card, control groups, Stop/Hold/Attack-move/Shift-queue).
    - **Track C:** the 3D presentation, starting with a scale lineup and a crowd-performance spike on the Steam Deck, then 3D greybox parity.
-     - Build the repeatable benchmark runner alongside the P0 crowd scene, as specified in `docs/3d-presentation-plan.md` "Order Of Work": frozen workload/camera/settings, warmup, raw frame times and build/hardware receipts for matched renderer, Linux/Proton and far-zoom-icon comparisons. This remains deferred until that performance work starts; the acceptance runs require actual Steam Deck hardware.
+     - The repeatable crowd test exists (`tools/crowd_test.ps1`, see `docs/engineering-standards.md` "Crowd Test"). Next for performance: run it on a real Steam Deck, then compare renderers, Linux/Proton and far-zoom icons as specified in `docs/3d-presentation-plan.md` "Order Of Work". Desktop runs cannot satisfy that gate.
 
 1. First Landing tactical route closeout
    - Treat the user-completed win run as the first playable proof for the current greybox slice.

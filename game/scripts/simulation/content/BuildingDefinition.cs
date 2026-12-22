@@ -13,6 +13,7 @@ public sealed record BuildingDefinition(
     bool RequiresPower,
     bool ProvidesPower,
     float PowerRadius,
+    float MaxHubDistance,
     float PylonLinkRange,
     bool ProvidesResourceExtraction,
     string? ExtractorResourceId,

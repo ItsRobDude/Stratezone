@@ -276,6 +276,27 @@ Git hooks in `.githooks/` (enable with `git config core.hooksPath .githooks`):
 
 The Claude-compatible Stop hook in `.claude/settings.json` runs content/drift checks, the C# build, simulation/tooling tests and the headless interaction check for changed watched paths. Grok also loads it when the repository is trusted. Its 300-second client budget covers the entire sequence; the interaction launcher has its own 120-second default. Treat a client timeout as incomplete validation and run the full validator directly before closeout. Pre-push does not run the interaction check. Graphical art captures are run explicitly through `check_art.py`, not automatically by the full validator or Stop hook.
 
+### Crowd Test
+
+Run this after big changes to units, animation, effects, UI or the simulation loop, and compare with the run before the change:
+
+```powershell
+pwsh -NoProfile -File tools/crowd_test.ps1
+```
+
+It takes about a minute. It stages First Landing with up to 300 infantry, 30 vehicles and 40 extra buildings in one fight, at 1280×800 without a frame cap, and measures standing still, scrolling, moving the mouse and normal zoom. The map's own trees, rocks and grass are about 7,000 instances. Both sides walk into each other, and more than 80% of the units shoot while it measures. They have 1000 times their health, so the crowd keeps its size. Every row restarts the same fight, warms up for 2 seconds and measures for 4.
+
+- The table shows the change against the newest run with the same hardware, driver, engine and settings. Two runs in a row usually agree within 10%, so treat smaller changes as noise. Look at the 99% and worst columns for stutter.
+- `script` is what `Main` does each frame, `sim` is the simulation's part of it, and `gpu` is measured drawing time. What is left of `frame` is mostly the engine posing skeletons and preparing draws, plus smaller scripts such as the HUD's.
+- `-Gpu 1` uses a second graphics chip. `-Quick` only proves that the test works.
+- It builds optimized C#, like a shipped game, and restores the normal build afterwards. Playing from the editor is slower than these numbers.
+- Results stay local in the ignored `artifacts/crowd-test/`: every frame time, the hardware, the commit and a screenshot.
+- It stops if the 3D models are missing, because the flat fallback pictures are a different test.
+- If you change what `CrowdStudy` stages or the rows in `tools/crowd_test.gd`, raise its `Workload` number so old results are no longer compared.
+- **A desktop run finds problems. It cannot pass the Steam Deck targets.**
+
+`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -TimeoutSeconds 300 -Script res://../tools/verify_crowd.gd` checks that the savings behind these numbers still work and break nothing: one mouse lookup per frame, 20 staggered poses a second from far away, smooth movement and shots at the right moment. It needs the runtime GLBs, so the full validator does not run it.
+
 ### Study Art Evidence
 
 Use `python tools/art/check_art.py --asset rifleman` (asset IDs: `colony_hub`, `rifleman`, `rifleman_industrial`, `rover`, `trees`, `field_buildings`) or `python tools/art/check_art.py --all` for fresh checks and real Godot captures of existing study exports. The runner compiles the current C# adapters before capturing. It writes one ignored `artifacts/art-check/` folder per run with logs, captures and a receipt of asset hashes, engine/camera settings, check results and unchecked items. It does not rebuild or export art, finalize Blender sources, download LFS assets or overwrite tracked previews. Missing required runtime/check inputs, including LFS pointers, block a pass. Unavailable authoring sources are recorded separately and leave source provenance unverified even when runtime checks pass.

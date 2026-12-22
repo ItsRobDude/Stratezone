@@ -83,7 +83,7 @@ internal static class NavigationSmoke
     private static void ValidateGridRebuildsOnlyWhenObstaclesChange(SmokeTestContext context)
     {
         var simulation = new RtsSimulation(context.Catalog, 4000, []);
-        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-600, 0));
+        simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(0, -340));
         var units = Enumerable.Range(0, 10)
             .Select(index => simulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PlayerExpedition, new SimVector2(-300, -200 + (index * 40))))
             .ToArray();

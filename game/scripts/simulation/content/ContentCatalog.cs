@@ -11,6 +11,7 @@ public sealed class ContentCatalog
     private readonly Dictionary<string, ResourceWellDefinition> _resourceWells;
     private readonly Dictionary<string, MapDefinition> _maps;
     private readonly Dictionary<string, MissionDefinition> _missions;
+    private readonly Dictionary<string, EnemyDoctrineDefinition> _enemyDoctrines;
 
     private ContentCatalog(
         Dictionary<string, UnitDefinition> units,
@@ -18,7 +19,8 @@ public sealed class ContentCatalog
         Dictionary<string, BarracksUpgradeDefinition> barracksUpgrades,
         Dictionary<string, ResourceWellDefinition> resourceWells,
         Dictionary<string, MapDefinition> maps,
-        Dictionary<string, MissionDefinition> missions)
+        Dictionary<string, MissionDefinition> missions,
+        Dictionary<string, EnemyDoctrineDefinition> enemyDoctrines)
     {
         _units = units;
         _buildings = buildings;
@@ -26,6 +28,7 @@ public sealed class ContentCatalog
         _resourceWells = resourceWells;
         _maps = maps;
         _missions = missions;
+        _enemyDoctrines = enemyDoctrines;
     }
 
     public IReadOnlyDictionary<string, UnitDefinition> Units => _units;
@@ -77,6 +80,13 @@ public sealed class ContentCatalog
             : throw new KeyNotFoundException($"Unknown mission id '{id}'.");
     }
 
+    public EnemyDoctrineDefinition GetEnemyDoctrine(string id)
+    {
+        return _enemyDoctrines.TryGetValue(id, out var doctrine)
+            ? doctrine
+            : throw new KeyNotFoundException($"Unknown enemy doctrine id '{id}'.");
+    }
+
     public static ContentCatalog LoadFromGameData(string gameRoot)
     {
         return LoadFromGameData(new FileSystemGameDataReader(gameRoot));
@@ -89,8 +99,13 @@ public sealed class ContentCatalog
         var barracksUpgrades = LoadBarracksUpgrades(reader, "data/upgrades/barracks_upgrades.json");
         var resourceWells = LoadResourceWells(reader, "data/resources/resource_wells.json");
         var maps = LoadMaps(reader, "data/maps/maps.json");
-        var missions = LoadMissions(reader, "data/missions");
-        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions);
+        var doctrineRecords = EnemyDoctrineDefinition.LoadRecords(reader, "data/ai/enemy_doctrines.json");
+        var missions = LoadMissions(reader, "data/missions", doctrineRecords);
+        var enemyDoctrines = doctrineRecords.ToDictionary(
+            entry => entry.Key,
+            entry => EnemyDoctrineDefinition.Read(entry.Value),
+            StringComparer.Ordinal);
+        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions, enemyDoctrines);
     }
 
     private static Dictionary<string, UnitDefinition> LoadUnits(IGameDataReader reader, string path)
@@ -160,6 +175,7 @@ public sealed class ContentCatalog
                 record.GetProperty("requires_power").GetBoolean(),
                 record.GetProperty("provides_power").GetBoolean(),
                 record.GetProperty("power_radius").GetSingle(),
+                GetOptionalFloat(record, "max_hub_distance"),
                 record.GetProperty("pylon_link_range").GetSingle(),
                 record.GetProperty("provides_resource_extraction").GetBoolean(),
                 GetOptionalString(record, "extractor_resource_id"),
@@ -235,12 +251,13 @@ public sealed class ContentCatalog
         return wells;
     }
 
-    private static Dictionary<string, MissionDefinition> LoadMissions(IGameDataReader reader, string missionsPath)
+    private static Dictionary<string, MissionDefinition> LoadMissions(
+        IGameDataReader reader, string missionsPath, IReadOnlyDictionary<string, JsonElement> doctrineRecords)
     {
         var missions = new Dictionary<string, MissionDefinition>(StringComparer.Ordinal);
         foreach (var path in reader.EnumerateFiles(missionsPath, "*.json"))
         {
-            LoadMissionFile(reader, path, missions);
+            LoadMissionFile(reader, path, missions, doctrineRecords);
         }
 
         return missions;
@@ -332,7 +349,11 @@ public sealed class ContentCatalog
             .ToArray();
     }
 
-    private static void LoadMissionFile(IGameDataReader reader, string path, Dictionary<string, MissionDefinition> missions)
+    private static void LoadMissionFile(
+        IGameDataReader reader,
+        string path,
+        Dictionary<string, MissionDefinition> missions,
+        IReadOnlyDictionary<string, JsonElement> doctrineRecords)
     {
         using var document = JsonDocument.Parse(reader.ReadAllText(path));
         var records = document.RootElement.GetProperty("records");
@@ -378,7 +399,7 @@ public sealed class ContentCatalog
             var presentation = LoadMissionPresentation(record);
             var missionTriggers = LoadMissionTriggers(record);
             var mapObjectOverrides = LoadMissionMapObjectOverrides(record);
-            var enemyAiProfile = LoadEnemyAiProfile(record);
+            var enemyAiProfile = LoadEnemyAiProfile(record, doctrineRecords);
 
             var mission = new MissionDefinition(
                 id,
@@ -539,7 +560,8 @@ public sealed class ContentCatalog
             .ToArray();
     }
 
-    private static EnemyAiProfileDefinition LoadEnemyAiProfile(JsonElement record)
+    private static EnemyAiProfileDefinition LoadEnemyAiProfile(
+        JsonElement record, IReadOnlyDictionary<string, JsonElement> doctrineRecords)
     {
         if (!record.TryGetProperty("enemy_ai_profile", out var profile) || profile.ValueKind != JsonValueKind.Object)
         {
@@ -555,7 +577,9 @@ public sealed class ContentCatalog
             GetOptionalFloat(profile, "patrol_interval_seconds"),
             GetOptionalFloat(profile, "rebuild_cooldown_seconds"),
             GetOptionalFloat(profile, "production_cooldown_seconds"),
-            profile.TryGetProperty("attack_group_size", out var attackGroupSize) ? attackGroupSize.GetInt32() : 1,
+            profile.TryGetProperty("attack_group_sizes", out var attackGroupSizes)
+                ? attackGroupSizes.EnumerateArray().Select(size => size.GetInt32()).ToArray()
+                : EnemyAiProfileDefinition.Default.AttackGroupSizes,
             profile.TryGetProperty("patrol_group_size", out var patrolGroupSize) ? patrolGroupSize.GetInt32() : 1,
             profile.TryGetProperty("max_patrol_dispatches", out var maxPatrolDispatches) ? maxPatrolDispatches.GetInt32() : 0,
             GetOptionalFloat(profile, "central_well_interest"),
@@ -564,14 +588,28 @@ public sealed class ContentCatalog
             profile.TryGetProperty("pressure_slowdown_multiplier", out var slowdown) ? slowdown.GetSingle() : 1.0f,
             profile.TryGetProperty("train_time_multiplier", out var trainTime) ? trainTime.GetSingle() : RtsSimulation.EnemyTrainTimeMultiplier,
             GetOptionalString(profile, "hub_marker") ?? EnemyAiProfileDefinition.Default.HubMarkerId,
-            GetOptionalString(profile, "power_plant_marker") ?? EnemyAiProfileDefinition.Default.PowerPlantMarkerId,
-            GetOptionalString(profile, "barracks_marker") ?? EnemyAiProfileDefinition.Default.BarracksMarkerId,
             GetOptionalString(profile, "extractor_marker") ?? EnemyAiProfileDefinition.Default.ExtractorMarkerId,
-            GetOptionalString(profile, "defense_tower_marker") ?? EnemyAiProfileDefinition.Default.DefenseTowerMarkerId,
             GetOptionalString(profile, "rally_marker") ?? EnemyAiProfileDefinition.Default.RallyMarkerId,
             LoadStringArray(profile, "patrol_markers"),
             GetOptionalString(profile, "central_island_attack_via_bridge_id") ?? string.Empty,
-            GetOptionalInt(profile, "random_seed", EnemyAiProfileDefinition.Default.RandomSeed));
+            GetOptionalInt(profile, "random_seed", EnemyAiProfileDefinition.Default.RandomSeed),
+            LoadStringArray(profile, "wall_guard_markers"),
+            GetOptionalFloat(profile, "wall_guard_min_materials"),
+            LoadEnemyRebuildSites(profile),
+            EnemyDoctrineDefinition.Read(
+                doctrineRecords[GetOptionalString(profile, "doctrine_id") ?? EnemyDoctrineDefinition.BasicId],
+                profile.TryGetProperty("doctrine_overrides", out var overrides) ? overrides : null));
+    }
+
+    private static IReadOnlyList<EnemyRebuildSiteDefinition> LoadEnemyRebuildSites(JsonElement profile)
+    {
+        if (!profile.TryGetProperty("rebuild_sites", out var sites)) return [];
+        return sites.EnumerateArray()
+            .Select(site => new EnemyRebuildSiteDefinition(
+                site.GetProperty("building_id").GetString()!,
+                site.GetProperty("marker").GetString()!,
+                GetOptionalBool(site, "only_for_well")))
+            .ToArray();
     }
 
     private static DestroyedRevealDefinition? LoadDestroyedReveal(JsonElement record)

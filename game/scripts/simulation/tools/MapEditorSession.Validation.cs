@@ -68,14 +68,21 @@ public sealed partial class MapEditorSession
         }
 
         ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.hub_marker", _sourceMission.EnemyAiProfile.HubMarkerId);
-        ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.power_plant_marker", _sourceMission.EnemyAiProfile.PowerPlantMarkerId);
-        ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.barracks_marker", _sourceMission.EnemyAiProfile.BarracksMarkerId);
         ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.extractor_marker", _sourceMission.EnemyAiProfile.ExtractorMarkerId);
-        ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.defense_tower_marker", _sourceMission.EnemyAiProfile.DefenseTowerMarkerId);
         ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.rally_marker", _sourceMission.EnemyAiProfile.RallyMarkerId);
         foreach (var patrolMarkerId in _sourceMission.EnemyAiProfile.PatrolMarkerIds)
         {
             ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.patrol_markers", patrolMarkerId);
+        }
+
+        foreach (var guardMarkerId in _sourceMission.EnemyAiProfile.WallGuardMarkerIds)
+        {
+            ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.wall_guard_markers", guardMarkerId);
+        }
+
+        foreach (var site in _sourceMission.EnemyAiProfile.RebuildSites)
+        {
+            ValidateAiMarkerReference(issues, markerIds, "enemy_ai_profile.rebuild_sites", site.MarkerId);
         }
     }
 
@@ -133,15 +140,12 @@ public sealed partial class MapEditorSession
 
         var ai = _sourceMission.EnemyAiProfile;
         referenced.Add(ai.HubMarkerId);
-        referenced.Add(ai.PowerPlantMarkerId);
-        referenced.Add(ai.BarracksMarkerId);
         referenced.Add(ai.ExtractorMarkerId);
-        referenced.Add(ai.DefenseTowerMarkerId);
         referenced.Add(ai.RallyMarkerId);
-        foreach (var patrolMarkerId in ai.PatrolMarkerIds)
-        {
-            referenced.Add(patrolMarkerId);
-        }
+        referenced.UnionWith(ai.PatrolMarkerIds);
+        referenced.UnionWith(ai.WallGuardMarkerIds);
+        referenced.UnionWith(ai.RebuildSites.Select(site => site.MarkerId));
+        referenced.UnionWith(ai.Doctrine?.AttackFocus ?? []);
 
         foreach (var marker in _markers.Where(marker => !referenced.Contains(marker.Id)))
         {

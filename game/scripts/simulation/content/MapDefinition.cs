@@ -63,6 +63,7 @@ public sealed record MapObjectDefinition(
     IReadOnlyList<string> Tags)
 {
     public bool IsBridge => string.Equals(ObjectType, "bridge", StringComparison.Ordinal);
+    public float BoundingRadius => MathF.Max(Radius, Size.Length() / 2.0f);
 
     public bool Contains(SimVector2 position, float padding = 0.0f)
     {

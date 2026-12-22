@@ -37,7 +37,9 @@ internal sealed class MeadowScatter
             else Outcrop(center, radius);
         }
         var bounds = map.PlayableBounds;
-        for (var i = 0; i < 590; i++)
+        // One clump for every 10.5 square metres, whatever size the map is.
+        var clumps = (bounds.MaxX - bounds.MinX) * (bounds.MaxY - bounds.MinY) / (ScaleFactor * ScaleFactor * 10.5f);
+        for (var i = 0; i < clumps; i++)
         {
             var center = new Vector2(Range(bounds.MinX, bounds.MaxX), Range(bounds.MinY, bounds.MaxY)) / ScaleFactor;
             if (markers.Any(p => p.DistanceTo(center) < 4.6f)) continue;

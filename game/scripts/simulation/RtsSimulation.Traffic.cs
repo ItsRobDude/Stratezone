@@ -63,6 +63,16 @@ public sealed partial class RtsSimulation
         }
 
         if (Clear(step)) return step;
+
+        // Pushed past a corner he still has to touch, while an ally comes for the same corner from the other side:
+        // both would wait forever. If the next stretch is open from here, the corner no longer matters.
+        if (unit.CurrentWaypointIndex + 1 < unit.PathWaypoints.Count &&
+            _navigationGrid.HasLineOfSight(start, unit.PathWaypoints[unit.CurrentWaypointIndex + 1], radius, unit.FactionId))
+        {
+            unit.AdvanceWaypoint();
+            return start;
+        }
+
         foreach (var other in _nearby)
         {
             if (other.MoveTarget != null || other.Position.DistanceTo(waypoint) >= radius + UnitRadius(other)) continue;

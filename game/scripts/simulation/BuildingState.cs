@@ -29,6 +29,9 @@ public sealed class BuildingState
     public int? LastIncomingAttackerId { get; private set; }
     public SimVector2? LastIncomingAttackOrigin { get; private set; }
     public float HitFlashSeconds { get; private set; }
+    // Hit since the last step. RtsSimulation.Reactions.cs calls the player's troops with it, then
+    // RtsSimulation.EnemyDefense.cs raises the enemy's alarms and clears it.
+    internal bool WasShot { get; set; }
     private readonly HashSet<string> _completedBarracksUpgradeIds = [];
     public bool IsDestroyed => Health <= 0.0f;
     public bool IsDamaged => !IsDestroyed && Health < Definition.Health;
@@ -70,6 +73,7 @@ public sealed class BuildingState
     {
         LastIncomingAttackerId = attackerId;
         LastIncomingAttackOrigin = origin;
+        WasShot = true;
         HitFlashSeconds = 0.28f;
     }
 

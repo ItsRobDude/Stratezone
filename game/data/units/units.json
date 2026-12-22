@@ -34,7 +34,7 @@
       "can_attack": false,
       "can_capture": false,
       "can_run_over_infantry": false,
-      "tags": ["grunt", "non_combat", "flees"],
+      "tags": ["infantry", "grunt", "non_combat", "flees"],
       "balance_status": "tunable_placeholder"
     },
     {
@@ -42,7 +42,7 @@
       "display_name": "Cadet",
       "faction_availability": ["faction_player_expedition", "faction_private_military"],
       "role": "light_infantry",
-      "cost": 75,
+      "cost": 50,
       "train_time_seconds": 3,
       "health": 35,
       "damage_resistances": {
@@ -224,7 +224,7 @@
       "can_attack": true,
       "can_capture": false,
       "can_run_over_infantry": false,
-      "tags": ["commander", "fragile", "mission_critical"],
+      "tags": ["infantry", "commander", "fragile", "mission_critical"],
       "balance_status": "tunable_placeholder"
     },
     {
@@ -277,7 +277,7 @@
       "health": 450,
       "damage_resistances": {
         "ballistic": 0.8,
-        "energy": 0.2,
+        "energy": -0.75,
         "explosive": 0.15,
         "crush": 0.5
       },

@@ -297,7 +297,7 @@ internal static class HubSpawnSmoke
             var hub = simulation.Buildings.Single(building => building.FactionId == Enemy && building.Definition.Id == ContentIds.Buildings.ColonyHub);
             var grid = simulation.GetNavigationGrid();
             Assert(grid.IsPassableAt(hub.ExitPoint!.Value, 14.4f, Enemy), "authored enemy bases leave their production door open");
-            var markers = EnemyAiMarkers.FromMission(context.Catalog.GetMission(missionId));
+            var markers = EnemyAiMarkers.FromMission(context.Catalog.GetMission(missionId), context.Catalog);
             Assert(PathfindingSystem.CanReach(grid, hub.ExitPoint.Value, markers.RallyPosition, 14.4f, Enemy),
                 "both missions connect the enemy door to its internal rally");
         }

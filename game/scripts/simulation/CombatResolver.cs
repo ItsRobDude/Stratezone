@@ -29,7 +29,7 @@ internal static class CombatResolver
             null,
             units,
             buildings);
-        attacker.RegisterOutgoingAttack(directTarget.Position);
+        attacker.RegisterOutgoingAttack(directTarget.Position, directTarget.EntityId);
         attacker.AttackCooldownRemaining = MathF.Max(0.05f, attacker.Definition.AttackCooldown);
         return destroyedBuilding;
     }
@@ -59,7 +59,7 @@ internal static class CombatResolver
             directTarget,
             units,
             buildings);
-        attacker.RegisterOutgoingAttack(directTarget.Position);
+        attacker.RegisterOutgoingAttack(directTarget.Position, directTarget.EntityId);
         attacker.AttackCooldownRemaining = MathF.Max(0.05f, attacker.Definition.AttackCooldown);
         return destroyedBuilding;
     }
@@ -122,6 +122,25 @@ internal static class CombatResolver
         return destroyedBuilding;
     }
 
+    // For a shot at something that keeps its own health, such as a bridge: only what stands in the blast is hit.
+    public static bool ResolveBlast(UnitState attacker, SimVector2 center, IReadOnlyList<UnitState> units, IReadOnlyList<BuildingState> buildings)
+    {
+        return attacker.Definition.AreaRadius > 0.0f && ResolveDamage(
+            attacker.EntityId,
+            attacker.FactionId,
+            attacker.Position,
+            attacker.Definition.AttackDamage,
+            attacker.Definition.DamageType,
+            attacker.Definition.AreaRadius,
+            attacker.Definition.FriendlyFire,
+            attacker.Definition.TargetFilters,
+            center,
+            null,
+            null,
+            units,
+            buildings);
+    }
+
     public static bool TryCrushInfantry(UnitState crusher, SimVector2 start, SimVector2 end,
         IReadOnlyList<UnitState> units, ISet<(int CrusherId, int TargetId)> contactsThisStep)
     {
@@ -148,6 +167,7 @@ internal static class CombatResolver
 
             if (!contactsThisStep.Add((crusher.EntityId, target.EntityId))) continue;
             target.ApplyDamage(crusher.Definition.RunOverDamage, crusher.Definition.RunOverDamageType);
+            if (target.IsDestroyed) target.CrushedFrom = start;
             didCrush = true;
         }
 
@@ -242,7 +262,7 @@ internal static class CombatResolver
         return friendlyFire || sourceFactionId != targetFactionId;
     }
 
-    private static bool MatchesUnitFilters(UnitDefinition unit, IReadOnlyList<string> targetFilters)
+    internal static bool MatchesUnitFilters(UnitDefinition unit, IReadOnlyList<string> targetFilters)
     {
         return targetFilters.Count == 0 ||
             unit.Tags.Any(tag => targetFilters.Contains(tag, StringComparer.Ordinal));

@@ -9,7 +9,14 @@ public partial class MissionUnitLayer : Sprite2D
 {
     private const float PixelsPerMeter = RtsSimulation.ContentUnitScale;
     private const float Tilt = Mathf.Pi / 4f;
+    private const float FarZoomThreshold = 0.75f;
     private readonly Dictionary<int, MissionUnitModel> _models = [];
+    private readonly List<FallenSoldier> _fallen = [];
+    private BloodStains _blood = null!;
+    // Ids are never used twice, so a dead tank stays in here and its last shell still explains the hit on its target.
+    private readonly Dictionary<int, float> _shellFlashes = [];
+    private readonly List<(Vector3 Gun, Vector3 Center, int? TargetId, float Radius)> _landing = [];
+    private ShellBursts _bursts = null!;
     private readonly Dictionary<string, PackedScene?> _scenes = [];
     private readonly SubViewport _viewport = new()
     {
@@ -53,6 +60,8 @@ public partial class MissionUnitLayer : Sprite2D
                 Shader = GD.Load<Shader>("res://scripts/presentation/world3d/unit_shadows.gdshader")
             }
         });
+        _viewport.AddChild(_blood = new BloodStains());
+        _viewport.AddChild(_bursts = new ShellBursts());
     }
 
     // Project the entire game board once, so ground distances, unit positions and
@@ -63,8 +72,12 @@ public partial class MissionUnitLayer : Sprite2D
     public static Vector3 Ground(Vector2 point) =>
         new(point.X / PixelsPerMeter, 0, point.Y / PixelsPerMeter);
 
+    /// <summary>Zoomed out so far that a soldier is about 20 pixels tall.</summary>
+    internal bool IsFarZoom { get; private set; }
+
     public void Align(Camera2D camera)
     {
+        IsFarZoom = camera.Zoom.X < FarZoomThreshold;
         var size = (Vector2I)GetViewportRect().Size;
         if (size.X < 2 || size.Y < 2) return;
         if (_viewport.Size != size) _viewport.Size = size;
@@ -78,6 +91,35 @@ public partial class MissionUnitLayer : Sprite2D
 
     private InfantryCombatMotion? Shooter(int? sourceId) =>
         sourceId is { } id && _models.TryGetValue(id, out var shooter) ? shooter.VisibleShooter : null;
+
+    // These attacks draw their own hit, so the flat hit marker stays off.
+    private bool DrawsHits(int? sourceId) =>
+        Shooter(sourceId) != null || (sourceId is { } id && _shellFlashes.ContainsKey(id));
+
+    /// <summary>Explode where the simulation centred the damage, even when the gun itself is off camera.</summary>
+    private void WatchShells(UnitState unit)
+    {
+        if (unit.Definition.AreaRadius <= 0) return;
+        var fired = unit.AttackFlashSeconds > _shellFlashes.GetValueOrDefault(unit.EntityId);
+        _shellFlashes[unit.EntityId] = unit.AttackFlashSeconds;
+        if (!fired || unit.LastAttackTargetPosition is not { } hit) return;
+        var gun = Ground(new Vector2(unit.Position.X, unit.Position.Y)) + Vector3.Up * 1.6f;
+        _landing.Add((gun, Ground(new Vector2(hit.X, hit.Y)), unit.LastAttackTargetId, unit.Definition.AreaRadius));
+    }
+
+    // Waits until this frame's buildings stand, or a shell would miss the walls of one that just came into view.
+    private void LandShells()
+    {
+        foreach (var (gun, center, targetId, radius) in _landing)
+        {
+            var chest = center + Vector3.Up;
+            // A building's damage is centred inside it and stays there, so show a smaller hit on the near wall.
+            var wall = targetId is { } id ? BuildingImpact(id, gun, chest) : chest;
+            if (wall != chest) _bursts.Burst(wall, radius * 0.6f, ground: false);
+            else _bursts.Burst(center, radius, ground: true);
+        }
+        _landing.Clear();
+    }
 
     internal MissionUnitModel? ShotTarget(int? id) =>
         id is { } key && _models.TryGetValue(key, out var model) && model.VisiblePosition != null ? model : null;
@@ -101,7 +143,8 @@ public partial class MissionUnitLayer : Sprite2D
     public void Present(GreyboxSimUnit view, float delta)
     {
         var state = view.State;
-        view.HasIncomingTracer = state.HitFlashSeconds > 0 && Shooter(state.LastIncomingAttackerId) != null;
+        WatchShells(state);
+        view.HasIncomingTracer = state.HitFlashSeconds > 0 && DrawsHits(state.LastIncomingAttackerId);
         _models.TryGetValue(state.EntityId, out var model);
         if (!view.Visible || !view.ModelActive)
         {
@@ -120,29 +163,62 @@ public partial class MissionUnitLayer : Sprite2D
         model.Present(view, delta, this);
     }
 
-    public void Forget(int id)
+    /// <param name="known">Whether the player can see this ground, on camera or not.</param>
+    public void Forget(UnitState unit, bool known)
     {
-        if (_models.Remove(id, out var model)) model.Release();
+        // He may have fired in the same step that killed him.
+        WatchShells(unit);
+        _models.Remove(unit.EntityId, out var model);
+        if (unit.IsDestroyed && model?.Fall(unit, _blood) is { } body)
+        {
+            _fallen.Add(body);
+            return;
+        }
+        // Nobody watched him fall, but the player still finds the stain later.
+        if (unit.IsDestroyed && known && VehicleWrapper(unit.Definition.Id) == null)
+        {
+            var spot = Ground(new Vector2(unit.Position.X, unit.Position.Y));
+            _blood.Spill(spot, FallenSoldier.ShotDirection(unit, spot), fresh: false);
+        }
+        model?.Release();
+    }
+
+    /// <summary>After this frame's buildings and units.</summary>
+    public void AdvanceEffects(float delta)
+    {
+        LandShells();
+        AdvanceCollapsed(delta);
+        _fallen.RemoveAll(body => !body.Advance(delta));
+        _blood.Advance(delta);
+        _bursts.Advance(delta);
     }
 
     public void Clear()
     {
         foreach (var model in _models.Values) model.Release();
         _models.Clear();
+        foreach (var body in _fallen) body.Release();
+        _fallen.Clear();
+        _blood.Clear();
+        _shellFlashes.Clear();
+        _landing.Clear();
+        _bursts.Clear();
         ClearBuildings();
     }
+
+    private static string? VehicleWrapper(string unitId) => unitId switch
+    {
+        Units.Rover => "RoverRts",
+        Units.MediumTank => "MediumTankRts",
+        Units.Tank => "HeavyTankRts",
+        _ => null
+    };
 
     private PackedScene? SceneFor(string unitId)
     {
         if (_scenes.TryGetValue(unitId, out var cached)) return cached;
         if (!unitId.StartsWith("unit_", StringComparison.Ordinal)) return null;
-        var wrapper = unitId switch
-        {
-            Units.Rover => "RoverRts",
-            Units.MediumTank => "MediumTankRts",
-            Units.Tank => "HeavyTankRts",
-            _ => null
-        };
+        var wrapper = VehicleWrapper(unitId);
         var family = wrapper == null ? "infantry_rts" : "vehicles_rts";
         var slug = unitId.Substring("unit_".Length);
         var glb = $"res://assets/models/studies/{family}/{slug}_rts.glb";

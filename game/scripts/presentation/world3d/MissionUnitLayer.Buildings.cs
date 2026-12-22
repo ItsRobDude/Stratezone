@@ -12,14 +12,17 @@ public partial class MissionUnitLayer
     }
 
     private readonly record struct Finish(bool Enemy, bool Offline, bool Flashing, bool Depleted);
+    private const float CollapsedSeconds = 0.5f;
     private readonly Dictionary<int, Structure> _structures = [];
+    private readonly List<(int Id, float SecondsLeft)> _collapsed = [];
     private readonly Dictionary<string, BuildingSilhouette> _silhouettes = [];
     private readonly Dictionary<(StandardMaterial3D, Finish), StandardMaterial3D> _finishes = [];
     private Structure? _preview;
     private readonly List<MeshInstance3D> _beams = [];
+    private readonly List<MeshInstance3D> _cables = [];
 
     internal Vector3 BuildingImpact(int id, Vector3 muzzle, Vector3 target) =>
-        _structures.TryGetValue(id, out var building) && building.Root.Visible
+        _structures.TryGetValue(id, out var building) && (building.Root.Visible || _collapsed.Exists(gone => gone.Id == id))
             ? SurfaceImpact(building.Meshes, muzzle, target) : target;
 
     private PackedScene? BuildingScene(string id)
@@ -51,10 +54,9 @@ public partial class MissionUnitLayer
         return new Structure(id, root, meshes.ToArray());
     }
 
-    public void PresentBuilding(GreyboxBuilding view, BuildingState state, bool editing, bool enabled)
+    /// <summary>Before the units, whose shots end on these walls.</summary>
+    public void PlaceBuilding(GreyboxBuilding view, BuildingState state, bool editing, bool enabled)
     {
-        var shooter = state.HitFlashSeconds > 0 ? Shooter(state.LastIncomingAttackerId) : null;
-        view.HasIncomingTracer = shooter != null;
         var key = state.EntityId;
         var id = state.Definition.Id;
         if (_structures.TryGetValue(key, out var model) && model.Id != id)
@@ -79,6 +81,14 @@ public partial class MissionUnitLayer
         model.Root.Position = Ground(view.Position);
         model.Root.Visible = true;
         view.SetModel(_silhouettes[id], false);
+    }
+
+    /// <summary>After the units, because it depends on who draws a hit.</summary>
+    public void FinishBuilding(GreyboxBuilding view, BuildingState state)
+    {
+        var shooter = state.HitFlashSeconds > 0 ? Shooter(state.LastIncomingAttackerId) : null;
+        view.HasIncomingTracer = state.HitFlashSeconds > 0 && DrawsHits(state.LastIncomingAttackerId);
+        if (!_structures.TryGetValue(state.EntityId, out var model) || !model.Root.Visible) return;
         var finish = new Finish(state.FactionId == ContentIds.Factions.PrivateMilitary,
             state.Definition.RequiresPower && !state.IsPowered,
             state.HitFlashSeconds > 0 && (shooter == null || shooter.ImpactVisible), view.WellDepleted);
@@ -149,36 +159,77 @@ public partial class MissionUnitLayer
 
     // The map draws the blocking line at ground level. A second line between
     // emitters keeps north-south connections visible behind the nearer tower.
-    public void PresentWalls(IReadOnlyList<EnergyWallSegment> walls)
+    // Links follow what the player knows, not the camera: one end is often off screen.
+    public void PresentLinks(RtsSimulation sim)
     {
-        int count = 0;
-        foreach (var wall in walls)
-        {
-            if (!_structures.TryGetValue(wall.StartAnchorEntityId, out var a) || !a.Root.Visible ||
-                !_structures.TryGetValue(wall.EndAnchorEntityId, out var b) || !b.Root.Visible) continue;
-            if (count == _beams.Count)
-            {
-                var emitter = new MeshInstance3D
-                {
-                    Name = $"WallBeam_{count}", Mesh = new BoxMesh(),
-                    MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-                };
-                _viewport.AddChild(emitter);
-                _beams.Add(emitter);
-            }
-            var beam = _beams[count++];
-            var span = b.Root.Position - a.Root.Position;
-            beam.Position = (a.Root.Position + b.Root.Position) * 0.5f + Vector3.Up * 4.28f;
-            beam.Rotation = Vector3.Up * Mathf.Atan2(span.X, span.Z);
-            beam.Scale = new Vector3(0.12f, 0.105f, span.Length());
-            ((StandardMaterial3D)beam.MaterialOverride).AlbedoColor = new Color(a.Applied?.Enemy == true ? "ff7156" : "74edff");
-            beam.Visible = true;
-        }
+        var known = sim.Buildings.Where(building => !building.IsDestroyed && BuildingScene(building.Definition.Id) != null &&
+            (building.FactionId != ContentIds.Factions.PrivateMilitary ||
+                sim.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)))
+            .ToDictionary(building => building.EntityId);
+        var count = 0;
+        foreach (var wall in sim.EnergyWalls)
+            Connect(_beams, "WallBeam", ref count, known, wall.StartAnchorEntityId, wall.EndAnchorEntityId, 0.12f, "ff7156", "74edff");
         for (; count < _beams.Count; count++) _beams[count].Visible = false;
+        count = 0;
+        foreach (var link in sim.PowerLinks)
+            Connect(_cables, "PowerCable", ref count, known, link.StartEntityId, link.EndEntityId, 0.08f, "e8604c", "4fc3f0");
+        for (; count < _cables.Count; count++) _cables[count].Visible = false;
     }
 
-    public void ForgetBuilding(int id)
+    private void Connect(List<MeshInstance3D> pool, string name, ref int count, Dictionary<int, BuildingState> known,
+        int from, int to, float width, string enemyColor, string playerColor)
+    {
+        if (!known.TryGetValue(from, out var a) || !known.TryGetValue(to, out var b)) return;
+        if (count == pool.Count)
+        {
+            var emitter = new MeshInstance3D
+            {
+                Name = $"{name}_{count}", Mesh = new BoxMesh(),
+                MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            _viewport.AddChild(emitter);
+            pool.Add(emitter);
+        }
+        var beam = pool[count++];
+        var (start, end) = (Emitter(a), Emitter(b));
+        beam.LookAtFromPosition((start + end) / 2, end);
+        beam.Scale = new Vector3(width, width, start.DistanceTo(end));
+        ((StandardMaterial3D)beam.MaterialOverride).AlbedoColor =
+            new Color(a.FactionId == ContentIds.Factions.PrivateMilitary ? enemyColor : playerColor);
+        beam.Visible = true;
+    }
+
+    private static Vector3 Emitter(BuildingState building) =>
+        Ground(new Vector2(building.Position.X, building.Position.Y)) + Vector3.Up * building.Definition.Id switch
+        {
+            Buildings.Pylon => 5.9f,
+            Buildings.PowerPlant => 4.5f,
+            _ => 4.28f
+        };
+
+    /// <summary>It is gone at once, but the shot that did it, and any other on its way, still ends on its walls.</summary>
+    public void CollapseBuilding(int id)
+    {
+        if (!_structures.TryGetValue(id, out var model)) return;
+        if (model.Root.Visible) _collapsed.Add((id, CollapsedSeconds));
+        else ForgetBuilding(id);
+        model.Root.Visible = false;
+    }
+
+    private void AdvanceCollapsed(float delta)
+    {
+        for (var i = _collapsed.Count - 1; i >= 0; i--)
+        {
+            var (id, left) = _collapsed[i];
+            _collapsed[i] = (id, left - delta);
+            if (left > delta) continue;
+            _collapsed.RemoveAt(i);
+            ForgetBuilding(id);
+        }
+    }
+
+    private void ForgetBuilding(int id)
     {
         if (!_structures.Remove(id, out var model)) return;
         _viewport.RemoveChild(model.Root);
@@ -187,8 +238,9 @@ public partial class MissionUnitLayer
 
     private void ClearBuildings()
     {
-        foreach (var beam in _beams) beam.Visible = false;
+        foreach (var beam in _beams.Concat(_cables)) beam.Visible = false;
         PreviewBuilding(null, default, false);
+        _collapsed.Clear();
         foreach (var id in _structures.Keys.ToArray()) ForgetBuilding(id);
     }
 }

@@ -6,6 +6,8 @@ namespace Stratezone.Presentation.World3D;
 
 internal sealed class MissionUnitModel
 {
+    // From far away 20 poses a second look the same as 60. Posing is most of what a crowd costs.
+    private const float FarPoseSeconds = 0.05f;
     private readonly Node3D _root;
     private readonly VehicleRtsModel? _vehicle;
     private readonly GruntMotion? _worker;
@@ -15,10 +17,15 @@ internal sealed class MissionUnitModel
     private float _yaw;
     private float _turret;
     private float _radar;
+    private float _untilPose;
+    private float _owedTime;
+    private float _owedDistance;
 
     public MissionUnitModel(Node3D root, UnitState unit)
     {
         _root = root;
+        // Everybody keeps his own rhythm, so a crowd does not change pose all in one frame.
+        _untilPose = unit.EntityId * 0.618f % 1 * FarPoseSeconds;
         var enemy = unit.FactionId == ContentIds.Factions.PrivateMilitary;
         if (root is VehicleRtsModel vehicle)
         {
@@ -53,7 +60,19 @@ internal sealed class MissionUnitModel
         _shooter?.Reset();
         _worker?.Reset();
         _root.Hide();
+        _owedTime = _owedDistance = 0;
         _placed = false;
+    }
+
+    /// <summary>Hands the model over to a body when the soldier died in view.</summary>
+    public FallenSoldier? Fall(UnitState unit, BloodStains blood)
+    {
+        var body = _placed && _vehicle == null ? FallenSoldier.Create(_root, unit, blood) : null;
+        if (body == null) return null;
+        // Both draw in world space, so they would hang in the air above the body.
+        _shooter?.CeaseFire();
+        _worker?.StopWork();
+        return body;
     }
 
     public void Release()
@@ -72,7 +91,8 @@ internal sealed class MissionUnitModel
         var heading = Mathf.DegToRad(view.HeadingDegrees);
         var forward = MissionUnitLayer.Ground(new Vector2(Mathf.Sin(heading), -Mathf.Cos(heading)));
         var facing = Mathf.Atan2(forward.X, forward.Z);
-        if (!_placed)
+        var appeared = !_placed;
+        if (appeared)
         {
             _root.Show();
             _yaw = _turret = facing;
@@ -93,15 +113,20 @@ internal sealed class MissionUnitModel
             _root.Position = anchor;
             _root.Rotation = Vector3.Up * _yaw;
         }
-        else if (_shooter != null)
+        else
         {
+            // He always moves smoothly. Only the pose waits, and then catches up on what it missed.
             _root.Position = anchor;
-            _yaw = _shooter.Apply(unit, _yaw, facing, distance, delta, layer);
-        }
-        else if (_worker != null)
-        {
-            _root.Position = anchor;
-            _yaw = _worker.Apply(unit, _yaw, facing, distance, delta);
+            _owedTime += delta;
+            // Once he stands still he owes no more steps, or he would seem to walk while he starts to work.
+            _owedDistance = distance > 0.0001f ? _owedDistance + distance : 0;
+            _untilPose -= delta;
+            var busy = _shooter?.NeedsEveryFrame(unit) ?? _worker?.NeedsEveryFrame ?? true;
+            if (layer.IsFarZoom && !busy && !appeared && _untilPose > 0) return;
+            _untilPose = Mathf.PosMod(_untilPose, FarPoseSeconds);
+            (delta, distance, _owedTime, _owedDistance) = (_owedTime, _owedDistance, 0, 0);
+            if (_shooter != null) _yaw = _shooter.Apply(unit, _yaw, facing, distance, delta, layer);
+            else if (_worker != null) _yaw = _worker.Apply(unit, _yaw, facing, distance, delta);
         }
     }
 }

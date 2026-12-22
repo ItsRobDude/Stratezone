@@ -46,7 +46,7 @@ You command an expedition on a dangerous frontier world. Each level is a fresh s
 - Extend power and build radius.
 - Build refineries/extractors on limited resource wells that can run out.
 - Expand production with Barracks upgrades and powered production add-ons.
-- Protect expensive grunts who flee from combat, the on-map commander, and critical infrastructure.
+- Protect expensive grunts who run when badly hurt, the on-map commander, and critical infrastructure.
 - Command individual units, vehicles, artillery, commanders, and units that perform better in groups.
 - Upgrade Defense Towers in place into armed towers when the wall line needs teeth.
 - Repair after raids, storms, and sabotage.

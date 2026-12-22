@@ -31,10 +31,10 @@ public sealed partial class RtsSimulation
         if (destroyedCommitted)
         {
             _enemyTelemetry.AttackGroupsLost++;
-            _enemyOfficer.NextAttackAllowedSeconds = MathF.Max(
-                _enemyOfficer.NextAttackAllowedSeconds,
-                _elapsedSeconds + EnemyRegroupDelaySeconds);
         }
+
+        // Waves rest after every attack, won or lost.
+        if (destroyedCommitted || EnemyDoctrine.AttackInWaves) StartEnemyRegroup();
 
         _knownCommittedEnemyIds.RemoveWhere(id =>
         {

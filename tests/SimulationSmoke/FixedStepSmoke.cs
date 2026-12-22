@@ -12,6 +12,7 @@ internal static class FixedStepSmoke
         ValidatePlacementCancellation(context);
         ValidateMovementBudget(context);
         ValidateCornerCrush(context);
+        ValidateFragileRolesTakeFire(context);
         ValidateInterpolation();
     }
 
@@ -210,13 +211,16 @@ internal static class FixedStepSmoke
         var outgoingTarget = sim.AddUnit(ContentIds.Units.Guardian, ContentIds.Factions.PrivateMilitary, new(0, 23));
         rover.SetPath(new(0, 100), [new(0, 0), new(0, 100)]);
         sim.Step();
+        Assert(cornerTarget.CrushedFrom is null, "surviving a run-over records no crush death");
         Assert(cornerTarget.Health == 5, $"corner contact deals one crush, leaving Guardian at 5 HP (got {cornerTarget.Health})");
         Assert(outgoingTarget.Health == 5, "outgoing-only contact still receives crush damage");
 
         // Contact immunity lasts one step, not the whole movement order.
         cornerTarget.Position = rover.Position + new SimVector2(0, 1);
+        var approach = rover.Position;
         sim.Step();
         Assert(cornerTarget.IsDestroyed, "the same vehicle can crush the same target again on the next step");
+        Assert(cornerTarget.CrushedFrom is { } from && from.DistanceTo(approach) < 0.01f, "a crush death records where the vehicle came from");
 
         var pair = new RtsSimulation(context.Catalog, 0, []);
         var first = pair.AddUnit(ContentIds.Units.Rover, ContentIds.Factions.PlayerExpedition, new(-4, 0));
@@ -226,6 +230,18 @@ internal static class FixedStepSmoke
         second.SetPath(new(100, 0), [new(100, 0)]);
         pair.Step();
         Assert(sharedTarget.IsDestroyed, "two separate vehicles can each deal crush damage within one step");
+    }
+
+    private static void ValidateFragileRolesTakeFire(SmokeTestContext context)
+    {
+        foreach (var id in new[] { ContentIds.Units.Commander, ContentIds.Units.Grunt })
+        {
+            var sim = new RtsSimulation(context.Catalog, 0, []);
+            var target = sim.AddUnit(id, ContentIds.Factions.PlayerExpedition, new(0, 0));
+            sim.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, new(48, 0));
+            for (var i = 0; i < 200 && !target.IsDestroyed; i++) sim.Step();
+            Assert(target.IsDestroyed, $"rifle fire can kill {id} (health {target.Health})");
+        }
     }
 
     private static void ValidateInterpolation()

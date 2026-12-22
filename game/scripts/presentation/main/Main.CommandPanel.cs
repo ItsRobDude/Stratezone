@@ -241,8 +241,10 @@ public partial class Main
 
     private string BuildingDetail(BuildingDefinition building, string commandHint)
     {
-        var roleLine = building.ProvidesPower
-            ? L("ui.detail.building_power", SimulationMessage.Args(("radius", $"{building.PowerRadius:0.0}")))
+        var roleLine = building.PylonLinkRange > 0
+            ? L("ui.detail.building_pylon", SimulationMessage.Args(("radius", $"{building.PowerRadius:0.0}"), ("range", $"{building.PylonLinkRange:0.0}")))
+            : building.ProvidesPower
+            ? L("ui.detail.building_power", SimulationMessage.Args(("radius", $"{building.PowerRadius:0.0}"), ("range", $"{building.MaxHubDistance:0.0}")))
             : building.ProvidesResourceExtraction
                 ? L("ui.detail.building_extractor")
                 : building.WallAnchor

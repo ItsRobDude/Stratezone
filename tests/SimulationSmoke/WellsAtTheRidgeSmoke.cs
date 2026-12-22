@@ -289,6 +289,7 @@ internal static class WellsAtTheRidgeSmoke
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.ColonyHub, landingZone).Success, "Level 2 natural route deploys the Colony Hub at the landing marker");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, landingZone + new SimVector2(-260, -120)).Success, "Level 2 natural route places a Power Plant from the landing marker");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-1340, 60)).Success, "Level 2 natural route can start a Pylon chain from base");
+        Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-960, 190)).Success, "Level 2 natural route relays past the Hub");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-750, 380)).Success, "Level 2 natural route can power the player well approach");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-300, 500)).Success, "Level 2 natural route can route Pylons south around the water channel");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-150, 60)).Success, "Level 2 natural route can extend power onto the island");
@@ -320,6 +321,7 @@ internal static class WellsAtTheRidgeSmoke
         var barracks = simulation.TryPlaceBuilding(ContentIds.Buildings.Barracks, hubPosition + new SimVector2(-180, -260));
         Assert(barracks.Success, $"Level 2 route places Barracks ({barracks.MessageKey}: {barracks.Message})");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-1340, 60)).Success, "Level 2 route can start a Pylon chain toward the player well");
+        Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-960, 190)).Success, "Level 2 route relays past the Hub");
         Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.Pylon, new SimVector2(-750, 380)).Success, "Level 2 route can power the player well approach");
         var startWellPlacement = simulation.TryPlaceBuilding(ContentIds.Buildings.ExtractorRefinery, playerWell);
         Assert(startWellPlacement.Success, $"Level 2 route captures the safe start well ({startWellPlacement.MessageKey}: {startWellPlacement.Message})");

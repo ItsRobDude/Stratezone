@@ -24,6 +24,7 @@ public sealed partial class RtsSimulation
         validation.Grunt.RepairTargetBridgeId = null;
         validation.Grunt.TargetFormationOffset = default;
         validation.Grunt.ClearPath();
+        PutOrderFirst(validation.Grunt);
         return validation;
     }
 
@@ -42,6 +43,7 @@ public sealed partial class RtsSimulation
         validation.Grunt.RepairTargetBridgeId = validation.Bridge.Id;
         validation.Grunt.TargetFormationOffset = default;
         validation.Grunt.ClearPath();
+        PutOrderFirst(validation.Grunt);
         return validation;
     }
 

@@ -45,6 +45,10 @@ public partial class Main
         return true;
     }
 
+    // For the check scripts under tools/, which look at models and must not depend on winning a fight first.
+    private bool DebugDestroyBuildingAt(Vector2 position) =>
+        _simulation?.DebugDestroyBuilding(new SimVector2(position.X, position.Y)) ?? false;
+
     private string GetCommanderHudLine()
     {
         if (_simulation is null)

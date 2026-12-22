@@ -13,6 +13,9 @@ internal sealed partial class NavigationGrid
 {
     public const float CellSize = 8.0f;
 
+    // Pass this in place of a faction ID to route as if no energy wall stood.
+    public const string IgnoreWalls = "";
+
     // Clearance is tracked up to this distance; it must exceed the largest unit radius.
     public const float MaxClearance = 64.0f;
 
@@ -324,6 +327,7 @@ internal sealed partial class NavigationGrid
 
     private bool IsWallBlocked(int cell, string factionId)
     {
+        if (factionId == IgnoreWalls) return false;
         foreach (var (owner, mask) in _wallMasksByOwner)
         {
             if (mask[cell] && !string.Equals(owner, factionId, StringComparison.Ordinal))

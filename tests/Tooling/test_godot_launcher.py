@@ -33,8 +33,9 @@ exit ([int]$env:TEST_PROBE_EXIT)
                    TEST_PROBE_EXIT=str(code))
         return subprocess.run(
             ["pwsh", "-NoProfile", "-File", str(self.launcher), "-Which"],
-            cwd=self.root, env=env, text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=20,
+            # Without a console, pwsh writes in the system code page, which may not be UTF-8.
+            cwd=self.root, env=env, text=True, encoding="utf-8", errors="replace",
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20,
         )
 
     def test_stable_patch_versions_and_sdk_are_reported_separately(self):

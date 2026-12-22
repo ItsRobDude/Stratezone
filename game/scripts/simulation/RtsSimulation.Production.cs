@@ -195,21 +195,37 @@ public sealed partial class RtsSimulation
         return _productionOrders.Count(order => order.ProducerBuildingEntityId == producer.EntityId);
     }
 
-    internal UnitDefinition? SelectEnemyProductionUnit()
+    // The troop to train next. It may cost more than the enemy has, as long as more is coming in.
+    internal UnitDefinition? SelectEnemyProductionUnit(bool isEmergency)
     {
-        var candidates = CandidateEnemyProductionUnits().ToArray();
-        if (candidates.Length == 0)
+        var canWait = !isEmergency && EnemyDoctrine.TroopMix.Count > 0 && EnemyEarns;
+        var spendable = canWait
+            ? float.MaxValue
+            : EnemyMaterials - (isEmergency ? _enemyAi.PylonReserve(this) : _enemyAi.SavingsForBuildings(this));
+        var candidates = CandidateEnemyProductionUnits(spendable).ToArray();
+        if (isEmergency &&
+            candidates.FirstOrDefault(unit => EnemyDoctrine.EmergencyUnitIds.Contains(unit.Id, StringComparer.Ordinal)) is { } quick)
         {
-            return null;
+            return quick;
         }
 
-        return candidates
+        var wanted = candidates
+            .Where(unit => EnemyDoctrine.TroopMix.GetValueOrDefault(unit.Id) > 0.0f)
+            .OrderBy(unit => (CountEnemyUnitsAndOrders(unit.Id) + 1) / EnemyDoctrine.TroopMix[unit.Id])
+            .ThenByDescending(unit => unit.Cost)
+            .FirstOrDefault();
+        return wanted ?? candidates
             .OrderByDescending(ScoreEnemyProductionCandidate)
             .ThenByDescending(unit => unit.Cost)
-            .First();
+            .FirstOrDefault();
     }
 
-    private IEnumerable<UnitDefinition> CandidateEnemyProductionUnits()
+    internal bool CanEnemyAffordUnit(string unitId, float savings) => EnemyMaterials - savings >= _catalog.GetUnit(unitId).Cost;
+
+    private float CheapestEnemyTroopCost() =>
+        CandidateEnemyProductionUnits(float.MaxValue).Select(unit => (float)unit.Cost).DefaultIfEmpty(float.PositiveInfinity).Min();
+
+    private IEnumerable<UnitDefinition> CandidateEnemyProductionUnits(float spendable)
     {
         var unitIds = _trainableUnitIds ?? _catalog.Units.Keys;
         foreach (var unitId in unitIds)
@@ -220,7 +236,7 @@ public sealed partial class RtsSimulation
                 continue;
             }
 
-            if (ValidateUnitProductionForFaction(ContentIds.Factions.PrivateMilitary, unit.Id, null, EnemyMaterials).CanQueue)
+            if (ValidateUnitProductionForFaction(ContentIds.Factions.PrivateMilitary, unit.Id, null, spendable).CanQueue)
             {
                 yield return unit;
             }
@@ -232,11 +248,13 @@ public sealed partial class RtsSimulation
         return _trainableUnitIds?.Contains(unitId) == true;
     }
 
+    // Wall guards are left out. They never join an attack, so counting them would skew what gets trained.
     private int CountEnemyUnitsAndOrders(string unitId)
     {
         return _units.Count(unit =>
                 unit.FactionId == ContentIds.Factions.PrivateMilitary &&
                 unit.Definition.Id == unitId &&
+                unit.GuardPost is null &&
                 !unit.IsDestroyed) +
             _productionOrders.Count(order =>
                 order.FactionId == ContentIds.Factions.PrivateMilitary &&

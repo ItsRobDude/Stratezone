@@ -18,13 +18,13 @@ internal static class MapEditorPathingSmoke
             ?? throw new InvalidOperationException("The edited map must be valid for a route test.");
 
         // Use the player side of the starting wall, then verify its owner's path.
-        var from = new SimVector2(46, 30);
-        var to = new SimVector2(169, 30);
+        var from = new SimVector2(494, 30);
+        var to = new SimVector2(617, 30);
         var enemy = session.BuildPathingPreview(catalog, ContentIds.Factions.PrivateMilitary)!;
-        Assert(Draft().Probe(from, to)[0].Status == RouteStatus.Detour &&
+        Assert(Draft().Probe(from, to)[0].Status == RouteStatus.Disconnected &&
             enemy.Probe(from, to)[0].Status == RouteStatus.Direct, "the preview respects wall ownership");
-        Assert(session.SelectAt(new(220, 30)), "select the enemy forward Pylon");
-        session.MoveSelectedTo(new(1100, 630));
+        Assert(session.SelectAt(new(650, 78)), "select the enemy forward Pylon");
+        session.MoveSelectedTo(new(1100, 455));
         Assert(Draft().Probe(from, to)[0].Status == RouteStatus.Direct, "an edited power link changes starting wall clearance");
         session.Undo();
 
@@ -71,7 +71,7 @@ internal static class MapEditorPathingSmoke
         session.AddRegion("rect", new(0, 0), new(30, 1600), 0);
         Assert(Draft().Probe(a, b).All(route => route.Status == RouteStatus.Disconnected && route.Waypoints.Count == 0),
             "a complete barrier reports disconnection even when a substitute endpoint is nearby");
-        session.SelectAt(new(220, 30));
+        session.SelectAt(new(650, 78));
         session.DeleteSelected();
         Assert(session.BuildPathingPreview(catalog, Player) == null, "invalid edits do not display stale or invented paths");
 

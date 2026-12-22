@@ -16,7 +16,7 @@ Keep the base alive, readable, and tactically relevant. Avoid adding deep simula
 
 Current locked vision choices:
 
-- Grunts are important recruitable units. They are useless in combat, should flee from attackers, and losing them should hurt because replacing them costs resources.
+- Grunts are important recruitable units. They are useless in combat, should run when badly hurt, and losing them should hurt because replacing them costs resources.
 - Levels are fresh authored scenarios, closer to a classic RTS campaign than a persistent colony sim.
 - Combat uses individual units with varied strength, specialty, and cost. Some units should perform best in groups; elite or expensive units can stand alone better.
 - First-pass combat balance should make basic infantry die fast, make base structures slow to crack with small arms, make armor highly resistant to ballistics, and make explosives the siege lane.
@@ -31,7 +31,7 @@ Current locked vision choices:
 - Barracks controls what can be trained by level, allowed troop count, and upgrade unlocks.
 - Guardian production should be unlocked by upgrading the Barracks itself. Vehicle Bay remains a powered physical Barracks add-on for Rover/heavy-armor capacity.
 - Vehicle Bay is silently locked and hidden in Level 1.
-- Power Plant generates power in a small radius. Underpowered buildings shut off.
+- Power Plant generates power in a small radius and must be built near the Colony Hub, so remote sites need a Pylon chain. Underpowered buildings shut off.
 - Pylons link power over long distances.
 - Defense Towers create an energy wall when placed near another compatible Defense Tower, blocking enemy pathing until a tower is destroyed.
 - Gun Towers and Rocket Towers are preferred as in-place upgrades from Defense Towers; they can still act as wall anchors, but cost more because they are armed.
@@ -121,7 +121,7 @@ If this direction changes, update this file and the README in the same pass.
 - Treat Defense Tower wall links as path-blocking gameplay, not cosmetic VFX.
 - Prefer in-place armed tower upgrades from existing Defense Towers so players can establish walls quickly, then invest in weapons without losing the wall role.
 - Make grunts valuable as expensive recruitable units, not life-sim colonists.
-- Grunts must not be given combat utility in the first prototype; fleeing is their defensive behavior.
+- Grunts must not be given combat utility in the first prototype; running when badly hurt is their defensive behavior.
 - Building placement should not show a visible grid.
   - Each footprint is the building's real outline plus a small buffer.
   - Pathing, placement, picking, and ranges to buildings all use that same shape.
@@ -187,6 +187,7 @@ When adding or changing game direction, update the smallest relevant doc:
 - `docs/implementation-checklists.md` for acceptance checks, done rules, or content ID changes.
 - `docs/engineering-standards.md` for validation and process changes.
 - `docs/product-roadmap.md` for milestone status and open decisions.
+- `docs/unit-roster.md` for unit jobs, matchups and open roster decisions.
 - `docs/release-roadmap.md` for public-build or storefront-readiness changes.
 - `docs/3d-presentation-plan.md` for 3D presentation, asset pipeline, camera, controls, and footprint/pathing plan changes.
 - `docs/3d-art-direction.md` for 3D asset look, per-asset design notes, palette, and armored-character rigging/animation guidance.
@@ -214,6 +215,7 @@ Individual checks:
 - `python -m unittest discover -s tests/Tooling`: repository tooling regressions.
 - `pwsh -NoProfile -File tools/godot.ps1 -Smoke`: headless engine smoke. `-Which` prints the resolved build, `-Import` runs an editor import pass, and any other arguments launch the game.
 - `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_fixed_step_presentation.gd`: real scene/input assertions without rendering. `-TimeoutSeconds` bounds a checked script run; optional rendered capture uses `-Check -Script res://../tools/verify_fixed_step_presentation.gd -UserArgsJson '["--capture"]'`.
+- `pwsh -NoProfile -File tools/crowd_test.ps1`: frame times with up to 330 units fighting, compared with the last run on the same hardware. Run it after big changes. Only a real Steam Deck run counts for the Deck targets. See `docs/engineering-standards.md` "Crowd Test".
 - `python tools/art/check_art.py --asset rifleman` or `--all`: fresh checks and Godot captures of existing study exports with ignored asset receipts. Asset IDs are `colony_hub`, `rifleman`, `rifleman_industrial`, `rover`, `trees`, `field_buildings`. `--check-receipt <path>` checks saved evidence freshness; no builders, exports or LFS downloads run automatically.
 
 Always launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x engine is supported, including 4.7.0. The C# build pins `Godot.NET.Sdk/4.7.0` separately. Godot 4.8 and later require a [compatibility review](docs/engineering-standards.md#godot-compatibility) before adoption. Keep the engine and C# log checks because Godot can exit 0 without loading C#.

@@ -76,13 +76,13 @@ The durable rule does not change: *RimWorld for colony stakes, Dominion/C&C-styl
 - **Scene:** `Main` is a Node2D with `WorldRoot` (Node2D) and `UiRoot` (CanvasLayer). Views are layered by ZIndex.
 - **Camera:** Camera2D with WASD/arrow pan and wheel zoom 0.55–1.8. No rotation.
 - **Mission view.** Both missions render the five infantry types, Rover, Medium Tank and Heavy Tank through [MissionUnitLayer](../game/scripts/presentation/world3d/MissionUnitLayer.cs). One transparent orthographic viewport tilted at 45° handles units, buildings, shadows and depth. Camera2D scales ground Y by sin(45°). A model metre spans 24 world pixels along either ground axis before projection. Text and sprite art compensate for the tilt. The editor uses a top-down map and directional sprites.
-- **Buildings.** The Hub, Barracks, Power Plant, Pylon, Extractor, Defense Tower, Gun Tower and Rocket Tower share this pass. Other buildings and missing GLBs use the existing sprite fallback. The simulation determines visibility before instantiation. Known roofs draw over fog at the edge of explored ground. The map shows the wall line and a beam connects visible powered tower models for each live link.
+- **Buildings.** The Hub, Barracks, Power Plant, Pylon, Extractor, Defense Tower, Gun Tower and Rocket Tower share this pass. Other buildings and missing GLBs use the existing sprite fallback. The simulation determines visibility before instantiation. Known roofs draw over fog at the edge of explored ground. The map shows the wall line, and a beam connects powered tower models for each live wall. Cables join the tops of linked Pylons and Power Plants. Both stay drawn when one end is off screen.
 - **Wells.** The simulation snaps the preview and final Extractor to the well center and checks the centered footprint. The map owns the pit and ground beneath the open bore. First Landing keeps the seam visible through the bore and after demolition. The ore turns grey when depleted. The remaining amount appears in the Extractor label.
 - **Map.** First Landing renders the meadow beneath fog in a separate viewport that redraws for camera changes, new ground scuffs or depleted wells. The editor, Level 2 and missing art use the 2D regions.
 - **Fog:** 64 px cells.
 - **Picking:** Canvas clicks cover the projected unit body and its ground anchor. Box selection accepts either point.
 - **Scale:** 1 content unit = 24 px.
-  - Level 1 is about 102×61 units.
+  - Level 1 is about 141×64 units.
   - Level 2 is about 142×92 units.
 - **Renderer:** Godot 4.7 .NET, Forward+.
 
@@ -98,6 +98,8 @@ pwsh -NoProfile -File tools/godot.ps1 -Import
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_units.gd
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifleman_action.gd
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_buildings.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_hits.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_tank_shells.gd
 & .\tools\godot.ps1 -GodotArgs @('res://scenes/studies/MissionUnitLineup.tscn','--resolution','1600x900')
 ```
 
@@ -105,7 +107,7 @@ The [Cadet, Guardian and Rifleman](../art/units/infantry_rts/README.md#cadet-and
 
 The Grunt runs with a cable-fed welder. He turns toward the nearest wall or bridge edge and works while repairs restore health. Placement is instantaneous, so a stationary Grunt makes one short pass after a successful build. Running, including flight, takes priority. Both roles use distance-driven run clips.
 
-Vehicle movement drives wheels, steering and tracks, with a scanning radar on the Rover and independent turret and barrel motion on tanks. Death clips, terrain height, camera rotation and Deck frame times remain open. This is an intermediate step toward P1.
+Vehicle movement drives wheels, steering and tracks, with a scanning radar on the Rover and independent turret and barrel motion on tanks. Every infantry role falls from the killing shot, leaves a body for about six seconds and a bloodstain for the rest of the mission. Tank shells explode at the size of their real blast radius. Shots and shells end on the model they hit, a building's walls included when that shot destroys it. After a mission ends, the last shots and hits fade out and nobody goes on working. A crushed clip, terrain height, camera rotation and Deck frame times remain open. This is an intermediate step toward P1.
 
 ## Track A: Footprints And Pathfinding
 
@@ -440,7 +442,7 @@ The grid layout is what makes this mapping clean.
 - **Placement ghost:** the exact sim footprint shape plus the building mesh, in green or red.
 - **Small sim-side additions** (facts only):
   - `UnitRenderSnapshot` exposes explicit activity (moving, attacking, fleeing, working/repairing), replacing the delta and timer guessing.
-  - A unit-killed event carries position, facing, and cause (shot or crushed), for death clips on short-lived corpses.
+  - `UnitState` keeps the origin of the killing shot (`LastIncomingAttackOrigin`) or vehicle (`CrushedFrom`). Death clips on short-lived corpses read those instead of a separate event.
   - `CameraZoom` leaves the sim snapshots.
 
 ## Track D: Elevation (Smooth Hills)
@@ -659,7 +661,7 @@ Godot generates mesh LODs on import. On the Deck an infantry model is roughly 20
   - about 25 runtime bones
   - one merged mesh and material per unit (gear merged at export)
   - offscreen units don't animate
-  - at far zoom, animation advances at a staggered 15–20 Hz (`AnimationMixer` manual callback)
+  - at far zoom (camera zoom below 0.75), animation advances at a staggered 20 Hz (`AnimationMixer` manual callback). Positions still update every frame, and so do soldiers who are firing or welding. `tools/verify_crowd.gd` checks this.
   - no per-frame allocations in C# sync
 - **Fallback if the Deck misses the bar:** vertex animation textures with one `MultiMeshInstance3D` per unit type. Both sit behind one `UnitVisual` seam.
   - Research shows CPU-side animation evaluation, not GPU skinning, is Godot's crowd bottleneck. One reported case was about 100 animated characters at 60 fps on desktop hardware.
@@ -685,7 +687,7 @@ Godot generates mesh LODs on import. On the Deck an infantry model is roughly 20
 | Desktop | RX 6900-class and RTX 5090 are not constraints. A "High" preset may raise shadows, ambient occlusion, anti-aliasing, and foliage density. |
 | Deck OS | Measure a native Linux export and the Windows build under Proton in P0; pick the ship path from the numbers |
 | Deck renderer | Measure Forward+ vs. the Mobile renderer in the P0 spike |
-| Textures | VRAM-compressed with mipmaps |
+| Textures | VRAM-compressed with mipmaps. Godot extracts a new GLB's textures uncompressed, so set VRAM Compressed and High Quality once in the import settings. `tests/Tooling/test_model_textures.py` checks the compression and mipmaps. |
 | Shadows (Deck preset) | 1 directional light, 1–2 short cascades; blob decals for units at far zoom if needed |
 
 ## Mockup Review (Wells at the Ridge)
@@ -708,7 +710,8 @@ Items 3–5 are `maps.json` data changes. Items 1–2 are `TerrainBuilder` rules
 3. **P0 spikes** (can run alongside step 2):
    - the scale lineup, including the far-zoom strategic-icon A/B
    - the crowd spike: 300 animated stand-ins, rotating ortho camera, profiled **on the Steam Deck** for Forward+ vs. Mobile, Linux vs. Proton, and with and without far-zoom icons
-   - **Deferred tooling, built with the crowd scene:** add a repository benchmark runner shared by Codex, Claude and Grok. Freeze crowd counts, animation workload, camera path, resolution and settings; use a stated warmup and record raw frame-time samples plus summary statistics. Save a receipt with hardware/OS, engine/export build, commit and dirty state, renderer, icon mode, run configuration and logs under ignored `artifacts/`. Run matched Forward+/Mobile, native Linux/Proton and strategic-icons on/off comparisons on the actual Deck. Desktop runs may diagnose problems but cannot satisfy this performance gate. The runner and benchmark scene are not implemented yet.
+   - **Crowd test (built, desktop only so far):** `tools/crowd_test.ps1` runs `CrowdStudy` with fixed crowds, camera moves, resolution, settings and warmup. It saves raw frame times and a receipt with hardware/OS, engine and build type, commit and dirty state, renderer and run configuration under ignored `artifacts/crowd-test/`. See [Crowd Test](engineering-standards.md#crowd-test).
+   - **Still open for the performance gate:** run matched Forward+/Mobile, native Linux/Proton and strategic-icons on/off comparisons on the actual Deck. The Mobile, icon and export variants of the test do not exist yet, and neither does the rotating camera. Desktop runs may diagnose problems but cannot satisfy this gate.
 4. **Track B: input layer and keymap,** plus the new sim verbs. The keymap is renderer-agnostic, so it lands in the 2D build first.
 5. **P1: 3D greybox parity.**
    - Primitive stand-ins sized from sim footprints.

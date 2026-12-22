@@ -78,6 +78,13 @@ public sealed record MissionMapObjectOverrideDefinition(
     float StartingHealthPercent
 );
 
+// A building the enemy puts back when it is lost. Without a list, it rebuilds what it started with.
+public sealed record EnemyRebuildSiteDefinition(
+    string BuildingId,
+    string MarkerId,
+    bool OnlyForWell
+);
+
 public sealed record EnemyAiProfileDefinition(
     string Id,
     float FirstRebuildDelaySeconds,
@@ -87,7 +94,7 @@ public sealed record EnemyAiProfileDefinition(
     float PatrolIntervalSeconds,
     float RebuildCooldownSeconds,
     float ProductionCooldownSeconds,
-    int AttackGroupSize,
+    IReadOnlyList<int> AttackGroupSizes,
     int PatrolGroupSize,
     int MaxPatrolDispatches,
     float CentralWellInterest,
@@ -96,14 +103,15 @@ public sealed record EnemyAiProfileDefinition(
     float PressureSlowdownMultiplier,
     float TrainTimeMultiplier,
     string HubMarkerId,
-    string PowerPlantMarkerId,
-    string BarracksMarkerId,
     string ExtractorMarkerId,
-    string DefenseTowerMarkerId,
     string RallyMarkerId,
     IReadOnlyList<string> PatrolMarkerIds,
     string CentralIslandAttackViaBridgeId,
-    int RandomSeed
+    int RandomSeed,
+    IReadOnlyList<string> WallGuardMarkerIds,
+    float WallGuardMinMaterials,
+    IReadOnlyList<EnemyRebuildSiteDefinition> RebuildSites,
+    EnemyDoctrineDefinition? Doctrine
 )
 {
     public static EnemyAiProfileDefinition Default { get; } = new(
@@ -115,7 +123,7 @@ public sealed record EnemyAiProfileDefinition(
         0.0f,
         0.0f,
         0.0f,
-        1,
+        [1],
         1,
         0,
         1.0f,
@@ -124,12 +132,13 @@ public sealed record EnemyAiProfileDefinition(
         1.0f,
         RtsSimulation.EnemyTrainTimeMultiplier,
         "enemy_base",
-        "enemy_power",
-        "enemy_barracks",
         "enemy_extractor",
-        "enemy_defense",
         "enemy_rally",
         [],
         string.Empty,
-        42);
+        42,
+        [],
+        0.0f,
+        [],
+        null);
 }

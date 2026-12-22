@@ -338,7 +338,7 @@ Early requirements:
 - player-commanded construction and repair
 - simple priority rules
 
-Avoid deep personality simulation in the first prototype. Grunts should behave like costly utility troops with no combat value: they can die under attack, should flee when threatened, and losing them is a meaningful economic and tactical setback.
+Avoid deep personality simulation in the first prototype. Grunts should behave like costly utility troops with no combat value: they can die under attack, should run when badly hurt, and losing them is a meaningful economic and tactical setback.
 
 ### Combat System
 
@@ -409,6 +409,8 @@ Early requirements:
 - a small internal rival-officer state for memory-shaped behavior, not player-facing adaptation narration
 
 Do not build skirmish-grade AI before the authored mission loop works. Level 1 should run slow and readable: small groups attack, some units defend the enemy base, and all enemy construction/production spends resources. Level 2 may use a small deterministic-random patrol dispatcher over authored markers so top/bottom exploration feels active without becoming hidden-plan alert spam or a general-purpose skirmish AI.
+
+One brain serves every mission. `RtsSimulation.EnemyCommand.cs` picks one goal at a time, `EnemyAttack`, `EnemyDefense`, `EnemyGuards` and `EnemyScouts` carry it out, and `EnemyAiSystem` spends the money. Missions change its behavior through doctrine data, never through mission-specific code.
 
 The rival-officer layer is not a full character simulation. It should track a few mission-local facts, such as power strikes, wall blocks, wiped attack groups, exposed Commander sightings, scouting, and retreats. It may adjust target choice, regroup timing, or production weights, but it must not announce hidden enemy strategic changes to the player. The player should infer adaptation from visible enemy actions and scouted battlefield state.
 

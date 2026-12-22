@@ -11,11 +11,28 @@ from pathlib import Path
 from typing import Any
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from enemy_ai_rules import is_count, is_number, validate_enemy_ai  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = ROOT / "game" / "data"
 I18N_ROOT = DATA_ROOT / "i18n"
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 MAX_COLLISION_RADIUS = 2.5
+# The game reads these as whole numbers, wherever they stand. It cannot load 1.5, 2.0, true or null there.
+WHOLE_NUMBER_FIELDS = {
+    "amount",
+    "cost",
+    "count",
+    "enemy_attack_group_size",
+    "health",
+    "max_central_well_rebuilds",
+    "max_fire_count",
+    "max_patrol_dispatches",
+    "patrol_group_size",
+    "random_seed",
+    "required_grunt_count",
+}
 REFERENCE_KEY_PATTERN = re.compile(r".*_ids?$")
 REQUIRED_I18N_KEYS = {
     "mission.objective.establish_outpost",
@@ -30,6 +47,8 @@ REQUIRED_I18N_KEYS = {
     "sim.placement.resource_well_reserved",
     "sim.placement.requires_adjacent_building",
     "sim.placement.requires_powered_support",
+    "sim.placement.too_far_from_hub",
+    "ui.placement.blocked_unexplored",
     "sim.placement.colony_hub_exists",
     "sim.placement.requires_colony_hub",
     "sim.placement.blocked_by_terrain",
@@ -310,25 +329,34 @@ def validate_unit_and_building_combat_fields(records: dict[str, dict[str, Any]])
         "target_filters",
     }
 
+    # Weapons only hurt units whose tags match their target filters. No filters at all means any unit,
+    # as in CombatResolver.MatchesUnitFilters. Missions and objectives have filters too, but those do not shoot.
+    weapons = [
+        set(record.get("target_filters") or [])
+        for record_id, record in records.items()
+        if record_id.startswith(("unit_", "building_")) and is_number(record.get("attack_damage")) and record["attack_damage"] > 0
+    ]
     for record_id, record in records.items():
         if record_id.startswith("unit_"):
+            if not any(not targets or targets.intersection(record.get("tags") or []) for targets in weapons):
+                errors.append(f"{record['_source_path']}: {record_id} has no tag that any weapon can target")
             required = shared_fields | {"train_time_seconds"}
             missing = sorted(field for field in required if field not in record)
             for field in missing:
                 errors.append(f"{record['_source_path']}: {record_id} missing unit field '{field}'")
             train_time = record.get("train_time_seconds")
-            if isinstance(train_time, (int, float)) and train_time < 0:
+            if is_number(train_time) and train_time < 0:
                 errors.append(f"{record['_source_path']}: {record_id} has negative train_time_seconds")
             # The navigation grid tracks clearance up to 64 px (about 2.67 content units).
             radius = record.get("collision_radius")
-            if not _is_number(radius) or not 0 < radius <= MAX_COLLISION_RADIUS:
+            if not is_number(radius) or not 0 < radius <= MAX_COLLISION_RADIUS:
                 errors.append(
                     f"{record['_source_path']}: {record_id}.collision_radius must be a number in (0, {MAX_COLLISION_RADIUS}]"
                 )
 
             elif "spawn_radius" in record:
                 spawn = record["spawn_radius"]
-                if not _is_number(spawn) or not radius <= spawn <= 2.6:
+                if not is_number(spawn) or not radius <= spawn <= 2.6:
                     errors.append(f"{record['_source_path']}: {record_id}.spawn_radius must be between collision_radius and 2.6")
 
         if record_id.startswith("building_"):
@@ -348,7 +376,7 @@ def validate_unit_and_building_combat_fields(records: dict[str, dict[str, Any]])
                 continue
             for damage_type in ("ballistic", "energy", "explosive", "crush"):
                 value = resistances.get(damage_type)
-                if not isinstance(value, (int, float)):
+                if not is_number(value):
                     errors.append(
                         f"{record['_source_path']}: {record_id} damage_resistances.{damage_type} must be numeric"
                     )
@@ -377,7 +405,7 @@ def validate_mission_profiles(records: dict[str, dict[str, Any]]) -> list[str]:
         "central_well_rebuild_cooldown_seconds",
         "pressure_slowdown_multiplier",
         "train_time_multiplier",
-        "random_seed",
+        "wall_guard_min_materials",
     }
 
     map_object_ids = collect_map_object_ids(records)
@@ -428,29 +456,18 @@ def validate_mission_profiles(records: dict[str, dict[str, Any]]) -> list[str]:
 
         for field in numeric_fields:
             value = profile.get(field)
-            if value is not None and (not isinstance(value, (int, float)) or value < 0):
+            if value is not None and (not is_number(value) or value < 0):
                 errors.append(
                     f"{record['_source_path']}: {record_id}.enemy_ai_profile.{field} must be a non-negative number"
                 )
 
-        max_rebuilds = profile.get("max_central_well_rebuilds")
-        if max_rebuilds is not None and (not isinstance(max_rebuilds, int) or max_rebuilds < 0):
-            errors.append(
-                f"{record['_source_path']}: {record_id}.enemy_ai_profile.max_central_well_rebuilds must be a non-negative integer"
-            )
-
-        for integer_field in ("patrol_group_size", "max_patrol_dispatches"):
-            value = profile.get(integer_field)
-            if value is not None and (not isinstance(value, int) or value < 0):
+        for marker_field in ("patrol_markers", "wall_guard_markers"):
+            listed_markers = profile.get(marker_field)
+            if listed_markers is None:
+                continue
+            if not isinstance(listed_markers, list) or not all(isinstance(marker_id, str) and marker_id for marker_id in listed_markers):
                 errors.append(
-                    f"{record['_source_path']}: {record_id}.enemy_ai_profile.{integer_field} must be a non-negative integer"
-                )
-
-        patrol_markers = profile.get("patrol_markers")
-        if patrol_markers is not None:
-            if not isinstance(patrol_markers, list) or not all(isinstance(marker_id, str) and marker_id for marker_id in patrol_markers):
-                errors.append(
-                    f"{record['_source_path']}: {record_id}.enemy_ai_profile.patrol_markers must be a list of marker id strings"
+                    f"{record['_source_path']}: {record_id}.enemy_ai_profile.{marker_field} must be a list of marker id strings"
                 )
             else:
                 marker_ids = {
@@ -458,10 +475,10 @@ def validate_mission_profiles(records: dict[str, dict[str, Any]]) -> list[str]:
                     for marker in record.get("mission_markers", [])
                     if isinstance(marker, dict)
                 }
-                for marker_id in patrol_markers:
+                for marker_id in listed_markers:
                     if marker_id not in marker_ids:
                         errors.append(
-                            f"{record['_source_path']}: {record_id}.enemy_ai_profile.patrol_markers references missing mission marker '{marker_id}'"
+                            f"{record['_source_path']}: {record_id}.enemy_ai_profile.{marker_field} references missing mission marker '{marker_id}'"
                         )
 
         bridge_id = profile.get("central_island_attack_via_bridge_id")
@@ -503,9 +520,9 @@ def validate_map_objects(records: dict[str, dict[str, Any]]) -> list[str]:
                         errors.append(f"{record['_source_path']}: {record_id}.map_objects[{index}].center must be an object")
                     if item.get("shape") == "rect" and not isinstance(item.get("size"), dict):
                         errors.append(f"{record['_source_path']}: {record_id}.map_objects[{index}].size must be an object for rect objects")
-                    if item.get("shape") == "circle" and not isinstance(item.get("radius"), (int, float)):
+                    if item.get("shape") == "circle" and not is_number(item.get("radius")):
                         errors.append(f"{record['_source_path']}: {record_id}.map_objects[{index}].radius must be numeric for circle objects")
-                    if not isinstance(item.get("max_health"), (int, float)) or item.get("max_health", 0) <= 0:
+                    if not is_number(item.get("max_health")) or item["max_health"] <= 0:
                         errors.append(f"{record['_source_path']}: {record_id}.map_objects[{index}].max_health must be positive")
 
         overrides = record.get("mission_object_overrides")
@@ -522,7 +539,7 @@ def validate_map_objects(records: dict[str, dict[str, Any]]) -> list[str]:
             if object_id not in map_object_ids:
                 errors.append(f"{record['_source_path']}: {record_id}.mission_object_overrides[{index}] references missing map object '{object_id}'")
             percent = item.get("starting_health_percent")
-            if not isinstance(percent, (int, float)) or percent < 0 or percent > 1:
+            if not is_number(percent) or percent < 0 or percent > 1:
                 errors.append(f"{record['_source_path']}: {record_id}.mission_object_overrides[{index}].starting_health_percent must be between 0 and 1")
 
     return errors
@@ -546,7 +563,7 @@ def validate_destroyed_reveals(records: dict[str, dict[str, Any]]) -> list[str]:
             errors.append(f"{record['_source_path']}: {record_id}.destroyed_reveal.unit_id references missing unit '{unit_id}'")
 
         count = reveal.get("count")
-        if not isinstance(count, int) or count <= 0:
+        if not is_count(count) or count == 0:
             errors.append(f"{record['_source_path']}: {record_id}.destroyed_reveal.count must be a positive integer")
 
         if not isinstance(reveal.get("occupant"), bool):
@@ -555,16 +572,29 @@ def validate_destroyed_reveals(records: dict[str, dict[str, Any]]) -> list[str]:
     return errors
 
 
-def _is_number(value: Any) -> bool:
-    """JSON numbers only: Python treats true/false as ints, but the C# loader rejects them."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+def validate_whole_numbers(records: dict[str, dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+
+    def walk(value: Any, where: str) -> None:
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                walk(child, f"{where}[{index}]")
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                if key in WHOLE_NUMBER_FIELDS and not is_count(child):
+                    errors.append(f"{where}.{key} must be a whole number, 0 or more, not {json.dumps(child)}")
+                walk(child, f"{where}.{key}")
+
+    for record_id, record in records.items():
+        walk(record, f"{record['_source_path']}: {record_id}")
+    return errors
 
 
 def _vector(value: Any) -> tuple[float, float] | None:
     if not isinstance(value, dict):
         return None
     x, y = value.get("x"), value.get("y")
-    if not _is_number(x) or not _is_number(y):
+    if not is_number(x) or not is_number(y):
         return None
     return float(x), float(y)
 
@@ -587,7 +617,7 @@ def _footprint_part_errors(prefix: str, part: Any) -> tuple[list[str], list[tupl
 
     if shape == "circle":
         center, radius = _vector(part.get("center")), part.get("radius")
-        if center is None or not _is_number(radius) or radius <= 0:
+        if center is None or not is_number(radius) or radius <= 0:
             return [f"{prefix} circle needs a numeric center and positive radius"], None, None
         return [], None, (center[0], center[1], float(radius))
 
@@ -638,7 +668,7 @@ def validate_building_footprints(records: dict[str, dict[str, Any]]) -> list[str
             errors.append(f"{source}: {record_id}.footprint_radius is retired; use footprint parts")
 
         buffer = record.get("placement_buffer")
-        if not _is_number(buffer) or buffer <= 0:
+        if not is_number(buffer) or buffer <= 0:
             errors.append(f"{source}: {record_id}.placement_buffer must be a positive number")
         else:
             buffers.setdefault(float(buffer), []).append(record_id)
@@ -763,6 +793,8 @@ def main() -> int:
     errors.extend(validate_no_separate_weapon_layer(records))
     errors.extend(validate_unit_and_building_combat_fields(records))
     errors.extend(validate_mission_profiles(records))
+    errors.extend(validate_enemy_ai(records))
+    errors.extend(validate_whole_numbers(records))
     errors.extend(validate_map_objects(records))
     errors.extend(validate_destroyed_reveals(records))
     errors.extend(validate_building_footprints(records))

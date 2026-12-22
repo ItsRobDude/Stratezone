@@ -7,6 +7,7 @@ public partial class Main
     private readonly FixedStepClock _frameClock = new();
     private readonly Dictionary<long, Action<CommandOutcome>> _commandCallbacks = [];
     private long? _pendingPlacementCommand;
+    private int _printedEnemyDecisions;
 
     private void ProcessSimulation(double delta)
     {
@@ -14,16 +15,18 @@ public partial class Main
         if (_mapEditorEnabled || _simulation.MissionState.Status != MissionStatus.Active)
         {
             _frameClock.Reset();
+            if (!_mapEditorEnabled && _simulation.FadeAfterMission((float)delta)) SyncWorldViews();
         }
         else
         {
             var discardedBefore = _frameClock.DiscardedSeconds;
             _frameClock.Advance(delta, () =>
             {
-                var stepped = _simulation.Step();
+                var stepped = StepSimulation(_simulation);
                 HandleCommandReceipts();
                 SyncWorldViews();
                 PollPlayerKnowledgeAlerts();
+                PrintEnemyDecisions();
                 return stepped;
             }, MaxSimulationStepsPerFrame);
             if (_frameClock.DiscardedSeconds > discardedBefore)
@@ -35,11 +38,24 @@ public partial class Main
         RefreshWorldPresentation((float)delta);
     }
 
+    protected virtual bool StepSimulation(RtsSimulation simulation) => simulation.Step();
+
     private void ResetSimulationLoop()
     {
         _frameClock.Reset();
         _commandCallbacks.Clear();
         _pendingPlacementCommand = null;
+        _printedEnemyDecisions = 0;
+    }
+
+    // For tuning only, with STRATEZONE_DEBUG_LABELS on. The player never sees what the enemy is thinking.
+    private void PrintEnemyDecisions()
+    {
+        if (!_debugLabelsEnabled || _simulation is null) return;
+        var log = _simulation.EnemyDecisions;
+        foreach (var decision in log.Entries.Skip(log.Entries.Count - (log.TotalCount - _printedEnemyDecisions)))
+            GD.Print($"Enemy {decision.Seconds:0.0}s [{decision.Goal}] {decision.Reason}");
+        _printedEnemyDecisions = log.TotalCount;
     }
 
     private long QueueGameplayCommand(SimulationCommand command, Action<CommandOutcome>? completed = null)
@@ -104,6 +120,15 @@ public partial class Main
             }
             _mapRegionView?.ShowTerrainModels(_meadow?.Visible == true);
         }
+        foreach (var building in _simulation.Buildings)
+            if (_buildingViews.TryGetValue(building.EntityId, out var view))
+            {
+                view.Visible = !building.IsDestroyed &&
+                    (building.FactionId != ContentIds.Factions.PrivateMilitary || _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)) &&
+                    IsCircleInsideWorldBounds(building.Position, building.Footprint.BoundingRadius, bounds);
+                view.SetCameraZoom(zoom);
+                _unitLayer?.PlaceBuilding(view, building, _mapEditorEnabled, UseBuildingModel(building));
+            }
         foreach (var view in _simUnitViews.Values)
         {
             var unit = view.State;
@@ -114,16 +139,10 @@ public partial class Main
             view.SetEditorMode(_mapEditorEnabled);
             _unitLayer?.Present(view, delta);
         }
+        _unitLayer?.AdvanceEffects(delta);
         foreach (var building in _simulation.Buildings)
-            if (_buildingViews.TryGetValue(building.EntityId, out var view))
-            {
-                view.Visible = !building.IsDestroyed &&
-                    (building.FactionId != ContentIds.Factions.PrivateMilitary || _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)) &&
-                    IsCircleInsideWorldBounds(building.Position, building.Footprint.BoundingRadius, bounds);
-                view.SetCameraZoom(zoom);
-                _unitLayer?.PresentBuilding(view, building, _mapEditorEnabled, UseBuildingModel(building));
-            }
-        if (!_mapEditorEnabled) _unitLayer?.PresentWalls(_simulation.EnergyWalls);
+            if (_buildingViews.TryGetValue(building.EntityId, out var view)) _unitLayer?.FinishBuilding(view, building);
+        if (!_mapEditorEnabled) _unitLayer?.PresentLinks(_simulation);
         for (var index = 0; index < _resourceWellViews.Count; index++)
         {
             var view = _resourceWellViews[index];

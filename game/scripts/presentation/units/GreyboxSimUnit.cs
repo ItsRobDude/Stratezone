@@ -106,6 +106,7 @@ public partial class GreyboxSimUnit : Node2D
         if (scale == _billboard) return;
         _billboard = scale;
         ModelActive = _hasModel && !editing;
+        SetProcess(!ModelActive);
         if (_groundOrders != null) _groundOrders.Visible = _selected && ModelActive;
         if (editing && _directionalSprite == null) InitializeDirectionalSprite(State.Definition.Id);
         if (_directionalSprite != null)
@@ -136,6 +137,7 @@ public partial class GreyboxSimUnit : Node2D
         _useCommanderPlaceholder = state.Definition.Id == ContentIds.Units.Commander;
         _vehicle = state.Definition.Id is ContentIds.Units.Rover or ContentIds.Units.MediumTank or ContentIds.Units.Tank;
         _hasModel = ModelActive = hasModel;
+        SetProcess(!ModelActive);
         if (!hasModel) InitializeDirectionalSprite(state.Definition.Id);
         _label = new Label
         {
@@ -233,15 +235,19 @@ public partial class GreyboxSimUnit : Node2D
         if (_selected || _state?.AttackFlashSeconds > 0 || _state?.HitFlashSeconds > 0) QueueRedraw();
     }
 
+    // Only the flat sprites animate here. A 3D model gets its pose from the unit layer.
+    public override void _Ready() => SetProcess(!ModelActive);
+
+    public void UpdateHover(Vector2 pointer)
+    {
+        var hovered = Visible && PickDistance(pointer) <= SelectionRadius;
+        if (hovered == _hovered) return;
+        _hovered = hovered;
+        ApplyZoomDetailVisibility();
+    }
+
     public override void _Process(double delta)
     {
-        var hovered = Visible && PickDistance(GetGlobalMousePosition()) <= SelectionRadius;
-        if (hovered != _hovered)
-        {
-            _hovered = hovered;
-            ApplyZoomDetailVisibility();
-        }
-
         if (ModelActive || _directionalSprite is null || _directionalAssetSlug is null)
         {
             return;

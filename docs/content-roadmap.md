@@ -557,6 +557,7 @@ Direction:
 
 - The first enemy uses the same basic buildings, power rules, units, and economy family as the player.
 - Red or alternate-color presentation is enough for now.
+- A mission sets its posture by picking a shared doctrine and overriding single fields (`docs/content-data-spec.md`, "Enemy Doctrine Definition").
 - Missions can tune posture: defensive, resource-aggressive, pylon-focused, infantry-pressure, tower-heavy, or siege-minded.
 - Differences should come from authored mission profile, layout, timing, and priorities before new faction tech.
 

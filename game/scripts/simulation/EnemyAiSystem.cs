@@ -2,10 +2,10 @@ using Stratezone.Simulation.Content;
 
 namespace Stratezone.Simulation;
 
+// What the enemy spends its materials on: rebuilding, the contested well, then troops.
+// RtsSimulation.EnemyCommand.cs decides what the troops do.
 internal sealed class EnemyAiSystem
 {
-    private const float EmergencyProductionCooldownSeconds = 8.0f;
-
     private static readonly SimVector2[] PlacementFallbackOffsets =
     [
         new(0, 0),
@@ -29,12 +29,14 @@ internal sealed class EnemyAiSystem
     private float _nextCentralWellRebuildSeconds;
     private float _nextRebuildSeconds;
     private float _nextProductionSeconds;
+    private float _nextEmergencySeconds;
     private int _centralWellRebuilds;
 
-    public EnemyAiSystem(EnemyAiMarkers markers, EnemyAiProfileDefinition? profile = null)
+    public EnemyAiSystem(EnemyAiMarkers markers, EnemyAiProfileDefinition profile, EnemyDoctrineDefinition doctrine)
     {
         _markers = markers;
-        _profile = profile ?? EnemyAiProfileDefinition.Default;
+        _profile = profile;
+        Doctrine = doctrine;
         _nextCentralWellRebuildSeconds = _profile.FirstCentralWellRebuildDelaySeconds > 0.0f
             ? _profile.FirstCentralWellRebuildDelaySeconds
             : _profile.FirstRebuildDelaySeconds;
@@ -43,11 +45,16 @@ internal sealed class EnemyAiSystem
     }
 
     public EnemyAiProfileDefinition Profile => _profile;
+    public EnemyDoctrineDefinition Doctrine { get; }
     public SimVector2 HubPosition => _markers.HubPosition;
+    public SimVector2 ExtractorPosition => _markers.ExtractorPosition;
     public SimVector2 RallyPosition => _markers.RallyPosition;
+    public IReadOnlyList<EnemyBuildSite> RebuildSites => _markers.RebuildSites;
     public IReadOnlyList<SimVector2> PatrolPositions => _markers.PatrolPositions;
+    public IReadOnlyList<SimVector2> WallGuardPositions => _markers.WallGuardPositions;
+    public IReadOnlyDictionary<string, SimVector2> FocusPositions => _markers.FocusPositions;
 
-    public void Tick(RtsSimulation simulation, float deltaSeconds)
+    public void Tick(RtsSimulation simulation)
     {
         _elapsedSeconds = simulation.ElapsedSeconds;
         if (!simulation.HasLiveBuilding(ContentIds.Factions.PrivateMilitary, ContentIds.Buildings.ColonyHub))
@@ -55,55 +62,79 @@ internal sealed class EnemyAiSystem
             return;
         }
 
-        var baseUnderThreat = simulation.IsEnemyBaseUnderThreat(_markers.HubPosition);
-        if (baseUnderThreat)
+        var baseUnderThreat = simulation.IsEnemyBaseUnderThreat();
+        var needsTroopsNow = baseUnderThreat || simulation.EnemyCallsForTroops;
+        if (needsTroopsNow)
         {
-            _nextProductionSeconds = MathF.Min(_nextProductionSeconds, _elapsedSeconds);
+            _nextProductionSeconds = MathF.Min(_nextProductionSeconds, MathF.Max(_elapsedSeconds, _nextEmergencySeconds));
         }
 
         if (_elapsedSeconds >= _nextRebuildSeconds)
         {
-            var shouldMaintainCentralWellRoute = ShouldMaintainCentralWellRoute(simulation);
-            EnsureBuilding(simulation, ContentIds.Buildings.PowerPlant, _markers.PowerPlantPosition);
-            EnsureBuilding(simulation, ContentIds.Buildings.Barracks, _markers.BarracksPosition);
-            EnsureBuildingAt(simulation, ContentIds.Buildings.Pylon, _markers.WallPowerPylonPosition);
-            if (baseUnderThreat)
-            {
-                if (!HasLiveBuildingNear(simulation, ContentIds.Buildings.Pylon, _markers.WallPowerPylonPosition, allowNearbyFallback: true))
-                {
-                    EnsureBuildingAt(simulation, ContentIds.Buildings.Pylon, _markers.BasePylonPosition);
-                    EnsureBuildingAt(simulation, ContentIds.Buildings.Pylon, _markers.WallPowerPylonPosition);
-                }
-
-                EnsureBuildingAt(simulation, ContentIds.Buildings.DefenseTower, _markers.DefenseTowerPosition);
-            }
-            else
-            {
-                EnsureBuildingAt(simulation, ContentIds.Buildings.Pylon, _markers.BasePylonPosition);
-                if (shouldMaintainCentralWellRoute)
-                {
-                    EnsureBuildingAt(simulation, ContentIds.Buildings.Pylon, _markers.ForwardPylonPosition);
-                }
-
-                TryEnsureCentralWellExtractor(simulation);
-                EnsureBuildingAt(simulation, ContentIds.Buildings.DefenseTower, _markers.DefenseTowerPosition);
-            }
-
+            RebuildMissingSites(simulation, baseUnderThreat);
+            // In a raid there is no time to wait for the next round, so try again wherever power just came back.
+            if (baseUnderThreat) RebuildMissingSites(simulation, baseUnderThreat);
             _nextRebuildSeconds = _elapsedSeconds + _profile.RebuildCooldownSeconds;
         }
         else
         {
-            TryEnsureCentralWellExtractor(simulation);
+            TryEnsureCentralWellExtractor(simulation, baseUnderThreat);
         }
 
         simulation.TryStartEnemyGuardianRetrofitIfReady();
-        TryStartProduction(simulation, baseUnderThreat);
+        TryStartProduction(simulation, baseUnderThreat, needsTroopsNow);
     }
 
-    private void TryEnsureCentralWellExtractor(RtsSimulation simulation)
+    private void RebuildMissingSites(RtsSimulation simulation, bool baseUnderThreat)
     {
-        if (simulation.IsEnemyBaseUnderThreat(_markers.HubPosition) ||
-            !ShouldMaintainCentralWellRoute(simulation))
+        foreach (var site in _markers.RebuildSites)
+        {
+            if (IsContestedWell(site))
+            {
+                TryEnsureCentralWellExtractor(simulation, baseUnderThreat);
+                continue;
+            }
+
+            if (!IsMissing(simulation, site) || !IsWorthRebuilding(simulation, site, baseUnderThreat)) continue;
+            if (CanPayFor(simulation, site))
+            {
+                TryPlaceBuildingAtOrNear(simulation, site);
+                continue;
+            }
+
+            // Pay for the important building first. A cheaper one further down must not eat the savings.
+            // With no income there is nothing to wait for, so build whatever it can.
+            if (Doctrine.SaveForRebuilds && simulation.EnemyEarns && simulation.CouldEnemyBuildAt(site.BuildingId, site.Position)) return;
+        }
+    }
+
+    // Only what brings back power or income may use the money kept for a Pylon.
+    internal bool CanPayFor(RtsSimulation simulation, EnemyBuildSite site)
+    {
+        var kept = site.BuildingId is ContentIds.Buildings.PowerPlant or ContentIds.Buildings.Pylon or ContentIds.Buildings.ExtractorRefinery
+            ? 0.0f
+            : PylonReserve(simulation);
+        return simulation.EnemyMaterials - kept >= simulation.BuildingCost(site.BuildingId);
+    }
+
+    internal static bool IsMissing(RtsSimulation simulation, EnemyBuildSite site) =>
+        !simulation.Buildings.Any(building =>
+            building.FactionId == ContentIds.Factions.PrivateMilitary && !building.IsDestroyed && StandsFor(building, site));
+
+    // On the site, or moved a little to one side of it.
+    internal static bool StandsFor(BuildingState building, EnemyBuildSite site) =>
+        building.Definition.Id == site.BuildingId && building.Position.DistanceTo(site.Position) <= RtsSimulation.ToWorldRadius(6.0f);
+
+    private bool IsContestedWell(EnemyBuildSite site) =>
+        site.BuildingId == ContentIds.Buildings.ExtractorRefinery && site.Position == _markers.ExtractorPosition;
+
+    private bool IsWorthRebuilding(RtsSimulation simulation, EnemyBuildSite site, bool baseUnderThreat) =>
+        !simulation.IsGroundHeldByPlayer(site.Position) &&
+        (!site.OnlyForWell || (!baseUnderThreat && ShouldMaintainCentralWellRoute(simulation)));
+
+    private void TryEnsureCentralWellExtractor(RtsSimulation simulation, bool baseUnderThreat)
+    {
+        if (baseUnderThreat || !ShouldMaintainCentralWellRoute(simulation))
         {
             return;
         }
@@ -111,18 +142,18 @@ internal sealed class EnemyAiSystem
         var cooldown = _profile.CentralWellRebuildCooldownSeconds > 0.0f
             ? _profile.CentralWellRebuildCooldownSeconds
             : _profile.RebuildCooldownSeconds;
-        if (HasLiveBuildingAt(simulation, ContentIds.Buildings.ExtractorRefinery, _markers.ExtractorPosition))
+        if (HasOwnCentralExtractor(simulation))
         {
             _nextCentralWellRebuildSeconds = _elapsedSeconds + cooldown;
             return;
         }
 
-        if (_elapsedSeconds < _nextCentralWellRebuildSeconds)
+        if (_elapsedSeconds < _nextCentralWellRebuildSeconds || simulation.IsGroundHeldByPlayer(_markers.ExtractorPosition))
         {
             return;
         }
 
-        if (EnsureBuildingAt(simulation, ContentIds.Buildings.ExtractorRefinery, _markers.ExtractorPosition, allowNearbyFallback: false))
+        if (simulation.TryPlaceEnemyBuilding(ContentIds.Buildings.ExtractorRefinery, _markers.ExtractorPosition))
         {
             _centralWellRebuilds++;
         }
@@ -139,40 +170,15 @@ internal sealed class EnemyAiSystem
             return false;
         }
 
-        return _centralWellRebuilds < _profile.MaxCentralWellRebuilds ||
-            HasLiveBuildingAt(simulation, ContentIds.Buildings.ExtractorRefinery, _markers.ExtractorPosition);
+        return _centralWellRebuilds < _profile.MaxCentralWellRebuilds || HasOwnCentralExtractor(simulation);
     }
 
-    private static bool EnsureBuilding(RtsSimulation simulation, string buildingId, SimVector2 position)
+    private bool HasOwnCentralExtractor(RtsSimulation simulation) =>
+        HasLiveBuildingNear(simulation, ContentIds.Buildings.ExtractorRefinery, _markers.ExtractorPosition, 1.0f);
+
+    private static bool HasLiveBuildingNear(RtsSimulation simulation, string buildingId, SimVector2 position, float contentRadius)
     {
-        if (simulation.HasLiveBuilding(ContentIds.Factions.PrivateMilitary, buildingId))
-        {
-            return false;
-        }
-
-        return TryPlaceBuildingAtOrNear(simulation, buildingId, position, allowNearbyFallback: true);
-    }
-
-    private static bool EnsureBuildingAt(RtsSimulation simulation, string buildingId, SimVector2 position, bool allowNearbyFallback = true)
-    {
-        if (HasLiveBuildingNear(simulation, buildingId, position, allowNearbyFallback))
-        {
-            return false;
-        }
-
-        return TryPlaceBuildingAtOrNear(simulation, buildingId, position, allowNearbyFallback);
-    }
-
-    private static bool HasLiveBuildingAt(RtsSimulation simulation, string buildingId, SimVector2 position)
-    {
-        return HasLiveBuildingNear(simulation, buildingId, position, allowNearbyFallback: false);
-    }
-
-    private static bool HasLiveBuildingNear(RtsSimulation simulation, string buildingId, SimVector2 position, bool allowNearbyFallback)
-    {
-        var radius = allowNearbyFallback
-            ? RtsSimulation.ToWorldRadius(6.0f)
-            : RtsSimulation.ToWorldRadius(1.0f);
+        var radius = RtsSimulation.ToWorldRadius(contentRadius);
         return simulation.Buildings.Any(building =>
             building.FactionId == ContentIds.Factions.PrivateMilitary &&
             building.Definition.Id == buildingId &&
@@ -180,41 +186,36 @@ internal sealed class EnemyAiSystem
             building.Position.DistanceTo(position) <= radius);
     }
 
-    private static bool TryPlaceBuildingAtOrNear(RtsSimulation simulation, string buildingId, SimVector2 position, bool allowNearbyFallback)
+    // Somebody may be standing on the spot. Beside it is good enough only if the building does the same job there.
+    // If not, the enemy tries again next round.
+    private void TryPlaceBuildingAtOrNear(RtsSimulation simulation, EnemyBuildSite site)
     {
         foreach (var offset in PlacementFallbackOffsets)
         {
-            if (!allowNearbyFallback && offset != new SimVector2(0, 0))
-            {
-                continue;
-            }
-
-            if (simulation.TryPlaceEnemyBuilding(buildingId, position + offset))
-            {
-                return true;
-            }
+            var spot = site.Position + offset;
+            if (simulation.DoesSameJobAt(site, spot, _markers.RebuildSites) && simulation.TryPlaceEnemyBuilding(site.BuildingId, spot)) return;
         }
-
-        return false;
     }
 
-    private void TryStartProduction(RtsSimulation simulation, bool baseUnderThreat)
+    private void TryStartProduction(RtsSimulation simulation, bool baseUnderThreat, bool needsTroopsNow)
     {
-        if ((!baseUnderThreat && _elapsedSeconds < _nextProductionSeconds) ||
+        if (_elapsedSeconds < _nextProductionSeconds ||
             simulation.ProductionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary) ||
-            !simulation.EnemyProductionOnline)
+            !simulation.EnemyProductionOnline ||
+            (!baseUnderThreat && Doctrine.ArmyLimit > 0 && simulation.CountFitEnemyTroops() >= Doctrine.ArmyLimit))
         {
             return;
         }
 
-        var selectedUnitId = baseUnderThreat
-            ? simulation.SelectEnemyProductionUnit()?.Id
+        var selectedUnitId = needsTroopsNow
+            ? simulation.SelectEnemyProductionUnit(isEmergency: true)?.Id
             : simulation.ShouldEnemyTrainGuardianRetrofitGrunt()
                 ? ContentIds.Units.Grunt
                 : simulation.ShouldEnemyHoldProductionForGuardianRetrofit()
                     ? null
-                    : simulation.SelectEnemyProductionUnit()?.Id;
-        if (selectedUnitId is null)
+                    : simulation.SelectEnemyProductionUnit(isEmergency: false)?.Id;
+        if (selectedUnitId is null ||
+            (!needsTroopsNow && !simulation.CanEnemyAffordUnit(selectedUnitId, SavingsForBuildings(simulation))))
         {
             return;
         }
@@ -227,10 +228,33 @@ internal sealed class EnemyAiSystem
 
         if (result.Success)
         {
-            var cooldown = baseUnderThreat
-                ? MathF.Min(_profile.ProductionCooldownSeconds, EmergencyProductionCooldownSeconds)
+            var cooldown = needsTroopsNow
+                ? MathF.Min(_profile.ProductionCooldownSeconds, Doctrine.EmergencyProductionCooldownSeconds)
                 : _profile.ProductionCooldownSeconds;
             _nextProductionSeconds = _elapsedSeconds + cooldown;
+            if (needsTroopsNow) _nextEmergencySeconds = _nextProductionSeconds;
         }
     }
+
+    // Buildings it is missing and could put up now, if only it had the materials.
+    internal float SavingsForBuildings(RtsSimulation simulation)
+    {
+        if (!Doctrine.SaveForRebuilds) return PylonReserve(simulation);
+        var missing = _markers.RebuildSites
+            .Where(site => IsContestedWell(site)
+                ? !HasOwnCentralExtractor(simulation) && ShouldMaintainCentralWellRoute(simulation) &&
+                    !simulation.IsGroundHeldByPlayer(site.Position)
+                : IsMissing(simulation, site) && IsWorthRebuilding(simulation, site, baseUnderThreat: false))
+            .Where(site => simulation.CouldEnemyBuildAt(site.BuildingId, site.Position))
+            .ToArray();
+        return missing.Sum(site => simulation.BuildingCost(site.BuildingId)) +
+            PylonReserve(simulation, missing.Count(site => site.BuildingId == ContentIds.Buildings.Pylon));
+    }
+
+    // Kept back at all times, emergencies included. The power line carries the income, so an enemy that cannot
+    // pay for a lost Pylon would be broke for the rest of the mission.
+    internal float PylonReserve(RtsSimulation simulation, int alreadySaved = 0) =>
+        _markers.RebuildSites.Any(site => site.BuildingId == ContentIds.Buildings.Pylon)
+            ? Math.Max(0, Doctrine.PylonReserve - alreadySaved) * simulation.BuildingCost(ContentIds.Buildings.Pylon)
+            : 0.0f;
 }

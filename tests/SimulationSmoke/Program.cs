@@ -645,6 +645,7 @@ Assert(!fogSimulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, e
 FirstLandingMissionSmoke.Run(context);
 WellsAtTheRidgeSmoke.Run(context);
 MissionTriggerSmoke.Run(context);
+TerrainSmoke.Run(context);
 MapEditorSmoke.Run(context);
 MapEditorPathingSmoke.Run(context);
 CombatRobustnessSmoke.Run(context);

@@ -523,236 +523,59 @@
       "playable_bounds": {
         "min_x": -1600,
         "max_x": 1800,
-        "min_y": -1100,
+        "min_y": -1400,
         "max_y": 1100
       },
       "required_features": ["player_landing_zone", "central_island_well", "destructible_bridges", "northern_overlook", "southern_forest_lane", "buildable_clearings", "enemy_claimed_well", "enemy_colony_hub"],
-      "terrain_regions": [
-        {
-          "id": "west_channel_water",
-          "region_type": "water",
-          "shape": "rect",
-          "center": { "x": -360, "y": 0 },
-          "size": { "x": 240, "y": 700 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["water", "bridge_gap", "central_isle"]
-        },
-        {
-          "id": "east_channel_water",
-          "region_type": "water",
-          "shape": "rect",
-          "center": { "x": 420, "y": 0 },
-          "size": { "x": 240, "y": 700 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["water", "bridge_gap", "central_isle"]
-        },
-        {
-          "id": "northern_cliff_edge",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": 100, "y": -1050 },
-          "size": { "x": 3400, "y": 60 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["map_edge", "northern_overlook"]
-        },
-        {
-          "id": "southern_creek_edge",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": 100, "y": 1050 },
-          "size": { "x": 3400, "y": 60 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["map_edge", "southern_forest_lane"]
-        },
-        {
-          "id": "north_lane_west_rocks",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": -650, "y": -700 },
-          "size": { "x": 240, "y": 180 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "cover": 0.4,
-          "tags": ["north_lane", "rocks", "tower_wall_candidate"]
-        },
-        {
-          "id": "north_lane_east_outcrop",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": 800, "y": -700 },
-          "size": { "x": 220, "y": 200 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "cover": 0.4,
-          "tags": ["north_lane", "rocks", "tower_wall_candidate"]
-        },
-        {
-          "id": "south_lane_west_thicket",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": -500, "y": 700 },
-          "size": { "x": 200, "y": 180 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["south_lane", "forest", "tower_wall_candidate"]
-        },
-        {
-          "id": "south_lane_east_forest",
-          "region_type": "blocked_terrain",
-          "shape": "rect",
-          "center": { "x": 850, "y": 680 },
-          "size": { "x": 260, "y": 200 },
-          "blocks_movement": true,
-          "blocks_building": true,
-          "allows_building": false,
-          "tags": ["south_lane", "forest", "tower_wall_candidate"]
-        },
-        {
-          "id": "player_landing_clearing",
-          "region_type": "buildable_clearing",
-          "shape": "circle",
-          "center": { "x": -1200, "y": 0 },
-          "radius": 400,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["player_start", "buildable"]
-        },
-        {
-          "id": "player_start_well_basin",
-          "region_type": "resource_basin",
-          "shape": "circle",
-          "center": { "x": -900, "y": 400 },
-          "radius": 200,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["resource_basin", "buildable"]
-        },
-        {
-          "id": "central_island_buildable",
-          "region_type": "buildable_clearing",
-          "shape": "circle",
-          "center": { "x": 0, "y": 0 },
-          "radius": 330,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["central_island", "buildable", "contested"]
-        },
-        {
-          "id": "central_island_well_basin",
-          "region_type": "resource_basin",
-          "shape": "circle",
-          "center": { "x": 0, "y": 0 },
-          "radius": 205,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["resource_basin", "central_island", "contested", "buildable"]
-        },
-        {
-          "id": "enemy_base_clearing",
-          "region_type": "buildable_clearing",
-          "shape": "circle",
-          "center": { "x": 1400, "y": -250 },
-          "radius": 400,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["enemy_base", "buildable"]
-        },
-        {
-          "id": "enemy_well_basin",
-          "region_type": "resource_basin",
-          "shape": "circle",
-          "center": { "x": 1200, "y": 350 },
-          "radius": 200,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["resource_basin", "enemy_claimed_well", "enemy_claimed", "buildable"]
-        },
-        {
-          "id": "enemy_bridgehead_clearing",
-          "region_type": "buildable_clearing",
-          "shape": "circle",
-          "center": { "x": 705, "y": 0 },
-          "radius": 195,
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": true,
-          "tags": ["enemy_bridgehead", "buildable", "defense_wall"]
-        },
-        {
-          "id": "central_bridge_chokepoint",
-          "region_type": "chokepoint_marker",
-          "shape": "rect",
-          "center": { "x": 30, "y": 0 },
-          "size": { "x": 1040, "y": 170 },
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": false,
-          "tags": ["bridge", "central_island", "tower_wall_candidate"]
-        },
-        {
-          "id": "northern_overlook_lane",
-          "region_type": "chokepoint_marker",
-          "shape": "rect",
-          "center": { "x": 100, "y": -700 },
-          "size": { "x": 3000, "y": 320 },
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": false,
-          "tags": ["northern_overlook", "alternate_route", "scout_route"]
-        },
-        {
-          "id": "southern_forest_lane",
-          "region_type": "chokepoint_marker",
-          "shape": "rect",
-          "center": { "x": 100, "y": 700 },
-          "size": { "x": 3000, "y": 320 },
-          "blocks_movement": false,
-          "blocks_building": false,
-          "allows_building": false,
-          "tags": ["forest_lane", "alternate_route", "scout_route"]
-        }
-      ],
-      "map_objects": [
-        {
-          "id": "bridge_central_isle_west",
-          "object_type": "bridge",
-          "shape": "rect",
-          "center": { "x": -360, "y": 0 },
-          "size": { "x": 270, "y": 120 },
-          "max_health": 600,
-          "starts_intact": true,
-          "blocks_movement_when_broken": true,
-          "tags": ["bridge", "central_isle", "player_approach"]
-        },
-        {
-          "id": "bridge_central_isle_east",
-          "object_type": "bridge",
-          "shape": "rect",
-          "center": { "x": 420, "y": 0 },
-          "size": { "x": 270, "y": 120 },
-          "max_health": 600,
-          "starts_intact": true,
-          "blocks_movement_when_broken": true,
-          "tags": ["bridge", "central_isle", "enemy_approach"]
-        }
-      ],
+      "terrain_regions": [{
+                            "id": "island_lake",
+                            "region_type": "water",
+                            "shape": "polygon",
+                            "center": { "x": -10, "y": -35 },
+                            "size": { "x": 10, "y": 10 },
+                            "blocks_movement": true,
+                            "blocks_building": true,
+                            "allows_building": false,
+                            "tags": ["water", "bridge_gap", "central_isle"],
+                            "points": [
+                              { "x": 295, "y": 556 }, { "x": 226, "y": 515 }, { "x": 198, "y": 524 }, { "x": 148, "y": 520 }, { "x": 124, "y": 495 },
+                              { "x": 113, "y": 498 }, { "x": 93, "y": 531 }, { "x": 31, "y": 551 }, { "x": -8, "y": 538 }, { "x": -54, "y": 480 },
+                              { "x": -128, "y": 498 }, { "x": -218, "y": 454 }, { "x": -296, "y": 468 }, { "x": -378, "y": 377 }, { "x": -387, "y": 337 },
+                              { "x": -426, "y": 284 }, { "x": -457, "y": 274 }, { "x": -475, "y": 299 }, { "x": -493, "y": 299 }, { "x": -502, "y": 282 },
+                              { "x": -511, "y": 202 }, { "x": -539, "y": 165 }, { "x": -535, "y": 91 }, { "x": -573, "y": 51 }, { "x": -573, "y": -19 },
+                              { "x": -528, "y": -64 }, { "x": -517, "y": -114 }, { "x": -478, "y": -152 }, { "x": -465, "y": -204 }, { "x": -445, "y": -232 },
+                              { "x": -426, "y": -228 }, { "x": -430, "y": -177 }, { "x": -412, "y": -148 }, { "x": -380, "y": -150 }, { "x": -370, "y": -179 },
+                              { "x": -383, "y": -226 }, { "x": -375, "y": -260 }, { "x": -381, "y": -274 }, { "x": -415, "y": -283 }, { "x": -454, "y": -324 },
+                              { "x": -519, "y": -351 }, { "x": -524, "y": -379 }, { "x": -504, "y": -389 }, { "x": -475, "y": -376 }, { "x": -411, "y": -374 },
+                              { "x": -379, "y": -394 }, { "x": -298, "y": -394 }, { "x": -279, "y": -382 }, { "x": -262, "y": -346 }, { "x": -221, "y": -331 },
+                              { "x": -173, "y": -360 }, { "x": -121, "y": -331 }, { "x": -77, "y": -330 }, { "x": -35, "y": -357 }, { "x": -26, "y": -395 },
+                              { "x": -5, "y": -435 }, { "x": -1, "y": -527 }, { "x": 16, "y": -553 }, { "x": 33, "y": -556 }, { "x": 90, "y": -485 },
+                              { "x": 106, "y": -442 }, { "x": 106, "y": -402 }, { "x": 156, "y": -374 }, { "x": 186, "y": -373 }, { "x": 238, "y": -394 },
+                              { "x": 284, "y": -369 }, { "x": 312, "y": -342 }, { "x": 334, "y": -340 }, { "x": 356, "y": -366 }, { "x": 404, "y": -392 },
+                              { "x": 436, "y": -356 }, { "x": 464, "y": -342 }, { "x": 520, "y": -249 }, { "x": 499, "y": -188 }, { "x": 499, "y": -129 },
+                              { "x": 532, "y": -98 }, { "x": 537, "y": -57 }, { "x": 561, "y": -36 }, { "x": 572, "y": -14 }, { "x": 568, "y": 58 },
+                              { "x": 505, "y": 150 }, { "x": 538, "y": 228 }, { "x": 561, "y": 251 }, { "x": 564, "y": 274 }, { "x": 547, "y": 297 },
+                              { "x": 495, "y": 295 }, { "x": 465, "y": 320 }, { "x": 408, "y": 328 }, { "x": 387, "y": 378 }, { "x": 336, "y": 421 },
+                              { "x": 301, "y": 469 }, { "x": 298, "y": 487 }, { "x": 314, "y": 510 }, { "x": 316, "y": 530 }
+                            ],
+                            "holes": [
+                              [
+                                { "x": 25, "y": 384 }, { "x": 88, "y": 351 }, { "x": 130, "y": 299 }, { "x": 198, "y": 292 }, { "x": 215, "y": 278 },
+                                { "x": 228, "y": 243 }, { "x": 267, "y": 243 }, { "x": 286, "y": 189 }, { "x": 349, "y": 155 }, { "x": 364, "y": 123 },
+                                { "x": 362, "y": 84 }, { "x": 333, "y": 46 }, { "x": 333, "y": -21 }, { "x": 349, "y": -68 }, { "x": 327, "y": -132 },
+                                { "x": 309, "y": -151 }, { "x": 267, "y": -162 }, { "x": 241, "y": -194 }, { "x": 200, "y": -202 }, { "x": 189, "y": -215 },
+                                { "x": 170, "y": -274 }, { "x": 113, "y": -302 }, { "x": 68, "y": -281 }, { "x": 30, "y": -283 }, { "x": -10, "y": -222 },
+                                { "x": -48, "y": -202 }, { "x": -95, "y": -211 }, { "x": -125, "y": -191 }, { "x": -158, "y": -191 }, { "x": -197, "y": -207 },
+                                { "x": -225, "y": -202 }, { "x": -279, "y": -149 }, { "x": -319, "y": -68 }, { "x": -346, "y": -51 }, { "x": -336, "y": -3 },
+                                { "x": -338, "y": 46 }, { "x": -366, "y": 91 }, { "x": -365, "y": 112 }, { "x": -349, "y": 147 }, { "x": -283, "y": 235 },
+                                { "x": -278, "y": 276 }, { "x": -262, "y": 306 }, { "x": -234, "y": 311 }, { "x": -156, "y": 288 }, { "x": -138, "y": 300 },
+                                { "x": -115, "y": 346 }, { "x": -90, "y": 376 }, { "x": -39, "y": 362 }
+                              ]
+                            ]
+                          }, {"id": "north_lane_west_rocks", "region_type": "blocked_terrain", "shape": "circle", "center": {"x": -560, "y": -790}, "radius": 72, "blocks_movement": true, "blocks_building": true, "allows_building": false, "cover": 0.4, "tags": ["north_lane", "rocks", "tower_wall_candidate"]}, {"id": "north_lane_east_outcrop", "region_type": "blocked_terrain", "shape": "circle", "center": {"x": 800, "y": -790}, "radius": 76, "blocks_movement": true, "blocks_building": true, "allows_building": false, "cover": 0.4, "tags": ["north_lane", "rocks", "tower_wall_candidate"]}, {"id": "south_lane_west_thicket", "region_type": "blocked_terrain", "shape": "circle", "center": {"x": -480, "y": 840}, "radius": 110, "blocks_movement": true, "blocks_building": true, "allows_building": false, "tags": ["south_lane", "forest", "tower_wall_candidate"]}, {"id": "south_lane_east_forest", "region_type": "blocked_terrain", "shape": "circle", "center": {"x": 900, "y": 850}, "radius": 118, "blocks_movement": true, "blocks_building": true, "allows_building": false, "tags": ["south_lane", "forest", "tower_wall_candidate"]}, {"id": "player_landing_clearing", "region_type": "buildable_clearing", "shape": "circle", "center": {"x": -1200, "y": 0}, "radius": 480, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["player_start", "buildable"]}, {"id": "player_start_well_basin", "region_type": "resource_basin", "shape": "circle", "center": {"x": -900, "y": 400}, "radius": 200, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["resource_basin", "buildable"]}, {"id": "central_island_buildable", "region_type": "buildable_clearing", "shape": "circle", "center": {"x": 0, "y": 0}, "radius": 230, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["central_island", "buildable", "contested"]}, {"id": "central_island_well_basin", "region_type": "resource_basin", "shape": "circle", "center": {"x": 0, "y": 0}, "radius": 180, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["resource_basin", "central_island", "contested", "buildable"]}, {"id": "enemy_base_clearing", "region_type": "buildable_clearing", "shape": "circle", "center": {"x": 1350, "y": -220}, "radius": 430, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["enemy_base", "buildable"]}, {"id": "enemy_well_basin", "region_type": "resource_basin", "shape": "circle", "center": {"x": 1200, "y": 350}, "radius": 200, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["resource_basin", "enemy_claimed_well", "enemy_claimed", "buildable"]}, {"id": "enemy_bridgehead_clearing", "region_type": "buildable_clearing", "shape": "circle", "center": {"x": 705, "y": 0}, "radius": 195, "blocks_movement": false, "blocks_building": false, "allows_building": true, "tags": ["enemy_bridgehead", "buildable", "defense_wall"]}, {"id": "central_bridge_chokepoint", "region_type": "chokepoint_marker", "shape": "rect", "center": {"x": 30, "y": 0}, "size": {"x": 1040, "y": 170}, "blocks_movement": false, "blocks_building": false, "allows_building": false, "tags": ["bridge", "central_island", "tower_wall_candidate"]}, {"id": "northern_overlook_lane", "region_type": "chokepoint_marker", "shape": "rect", "center": {"x": 100, "y": -700}, "size": {"x": 3000, "y": 320}, "blocks_movement": false, "blocks_building": false, "allows_building": false, "tags": ["northern_overlook", "alternate_route", "scout_route"]}, {"id": "southern_forest_lane", "region_type": "chokepoint_marker", "shape": "rect", "center": {"x": 100, "y": 700}, "size": {"x": 3000, "y": 320}, "blocks_movement": false, "blocks_building": false, "allows_building": false, "tags": ["forest_lane", "alternate_route", "scout_route"]}],
+      "height_shapes": [{"id": "north_cliffs", "kind": "plateau", "height": 5, "falloff": 50, "points": [{"x": -1215, "y": -1700}, {"x": -1212, "y": -1300}, {"x": -1206, "y": -1160}, {"x": -1180, "y": -1040}, {"x": -1120, "y": -975}, {"x": -1030, "y": -950}, {"x": -960, "y": -915}, {"x": -850, "y": -925}, {"x": -760, "y": -890}, {"x": -660, "y": -915}, {"x": -560, "y": -880}, {"x": -450, "y": -900}, {"x": -370, "y": -935}, {"x": -280, "y": -900}, {"x": -190, "y": -890}, {"x": -110, "y": -930}, {"x": -30, "y": -990}, {"x": 60, "y": -1005}, {"x": 140, "y": -960}, {"x": 230, "y": -905}, {"x": 330, "y": -890}, {"x": 420, "y": -925}, {"x": 540, "y": -885}, {"x": 640, "y": -905}, {"x": 740, "y": -880}, {"x": 860, "y": -910}, {"x": 950, "y": -895}, {"x": 1040, "y": -935}, {"x": 1130, "y": -965}, {"x": 1190, "y": -1040}, {"x": 1216, "y": -1160}, {"x": 1222, "y": -1300}, {"x": 1225, "y": -1700}], "tags": ["northern_overlook"]}, {"id": "west_cliff_road", "kind": "ridge", "width": 150, "falloff": 62, "points": [{"x": -1075, "y": -735, "height": 0}, {"x": -1190, "y": -840, "height": 0.9}, {"x": -1270, "y": -960, "height": 2.1}, {"x": -1290, "y": -1100, "height": 3.4}, {"x": -1265, "y": -1220, "height": 4.5}, {"x": -1180, "y": -1290, "height": 5}, {"x": -1080, "y": -1290, "height": 5}], "tags": ["northern_overlook", "cliff_road"]}, {"id": "east_cliff_road", "kind": "ridge", "width": 150, "falloff": 62, "points": [{"x": 1085, "y": -735, "height": 0}, {"x": 1200, "y": -840, "height": 0.9}, {"x": 1280, "y": -960, "height": 2.1}, {"x": 1300, "y": -1100, "height": 3.4}, {"x": 1275, "y": -1220, "height": 4.5}, {"x": 1190, "y": -1290, "height": 5}, {"x": 1090, "y": -1290, "height": 5}], "tags": ["northern_overlook", "cliff_road"]}, {"id": "south_rise", "kind": "hill", "center": {"x": 180, "y": 930}, "radius": {"x": 430, "y": 250}, "height": 3, "tags": ["southern_forest_lane"]}],
+      "roads": [{"id": "bridge_road", "width": 84, "points": [{"x": -1010, "y": 20}, {"x": -860, "y": 12}, {"x": -700, "y": 4}, {"x": -560, "y": 0}, {"x": -330, "y": 0}, {"x": -200, "y": 14}, {"x": -105, "y": 40}, {"x": 0, "y": 78}, {"x": 105, "y": 42}, {"x": 210, "y": 10}, {"x": 350, "y": 0}, {"x": 580, "y": 0}, {"x": 760, "y": 10}, {"x": 920, "y": 36}, {"x": 1070, "y": 10}, {"x": 1180, "y": -70}, {"x": 1262, "y": -150}]}, {"id": "player_well_road", "width": 76, "points": [{"x": -1040, "y": 60}, {"x": -1050, "y": 190}, {"x": -1005, "y": 300}, {"x": -950, "y": 350}]}, {"id": "enemy_well_road", "width": 76, "points": [{"x": 920, "y": 36}, {"x": 1030, "y": 130}, {"x": 1090, "y": 240}, {"x": 1150, "y": 310}]}, {"id": "north_road", "width": 84, "points": [{"x": -1010, "y": -20}, {"x": -960, "y": -180}, {"x": -970, "y": -350}, {"x": -1000, "y": -520}, {"x": -930, "y": -650}, {"x": -800, "y": -705}, {"x": -620, "y": -690}, {"x": -440, "y": -660}, {"x": -250, "y": -690}, {"x": -90, "y": -745}, {"x": 60, "y": -765}, {"x": 220, "y": -720}, {"x": 400, "y": -670}, {"x": 600, "y": -665}, {"x": 780, "y": -690}, {"x": 940, "y": -650}, {"x": 1030, "y": -540}, {"x": 1080, "y": -420}, {"x": 1150, "y": -330}]}, {"id": "cliff_road", "width": 84, "points": [{"x": -930, "y": -650}, {"x": -1010, "y": -685}, {"x": -1075, "y": -735}, {"x": -1190, "y": -840}, {"x": -1270, "y": -960}, {"x": -1290, "y": -1100}, {"x": -1265, "y": -1220}, {"x": -1180, "y": -1290}, {"x": -1040, "y": -1270}, {"x": -820, "y": -1160}, {"x": -560, "y": -1110}, {"x": -300, "y": -1130}, {"x": -60, "y": -1190}, {"x": 120, "y": -1200}, {"x": 330, "y": -1130}, {"x": 600, "y": -1100}, {"x": 840, "y": -1150}, {"x": 1050, "y": -1265}, {"x": 1190, "y": -1290}, {"x": 1275, "y": -1220}, {"x": 1300, "y": -1100}, {"x": 1280, "y": -960}, {"x": 1200, "y": -840}, {"x": 1085, "y": -735}, {"x": 1020, "y": -690}, {"x": 940, "y": -650}]}, {"id": "south_road", "width": 84, "points": [{"x": -1050, "y": 190}, {"x": -1130, "y": 360}, {"x": -1110, "y": 520}, {"x": -980, "y": 630}, {"x": -780, "y": 680}, {"x": -560, "y": 650}, {"x": -350, "y": 670}, {"x": -140, "y": 720}, {"x": 60, "y": 700}, {"x": 260, "y": 660}, {"x": 480, "y": 690}, {"x": 700, "y": 690}, {"x": 880, "y": 620}, {"x": 1000, "y": 520}, {"x": 1080, "y": 420}, {"x": 1150, "y": 310}]}],
+      "map_objects": [{"id": "bridge_central_isle_west", "object_type": "bridge", "shape": "rect", "center": {"x": -466, "y": 0}, "size": {"x": 262, "y": 176}, "max_health": 600, "starts_intact": true, "blocks_movement_when_broken": true, "tags": ["bridge", "central_isle", "player_approach"]}, {"id": "bridge_central_isle_east", "object_type": "bridge", "shape": "rect", "center": {"x": 445, "y": 0}, "size": {"x": 262, "y": 176}, "max_health": 600, "starts_intact": true, "blocks_movement_when_broken": true, "tags": ["bridge", "central_isle", "enemy_approach"]}],
       "tags": ["wells_at_the_ridge", "placeholder"]
     }
   ]

@@ -1,5 +1,6 @@
 using Godot;
 using Stratezone.Localization;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 using Stratezone.Simulation.Content;
 using Stratezone.Simulation.Tools;
@@ -232,7 +233,7 @@ public partial class Main : Node2D
             {
                 if (_placementBuildingId is not null)
                 {
-                    TryPlaceSelectedBuilding(GetGlobalMousePosition());
+                    TryPlaceSelectedBuilding(GroundLift.ToMap(GetGlobalMousePosition()));
                     return;
                 }
 
@@ -306,6 +307,7 @@ public partial class Main : Node2D
         ResetAlerts();
         _simulation = runtime.Simulation;
         SetupTerrain();
+        FollowGround();
         _mapRegionView?.UpdateFromMap(runtime.Map);
         UpdateMapEditorOverlayData();
     }
@@ -625,7 +627,7 @@ public partial class Main : Node2D
         }
 
         var definition = _catalog.GetBuilding(_placementBuildingId);
-        var validation = _simulation.ValidatePlacement(_placementBuildingId, ToSim(GetGlobalMousePosition()), out var center);
+        var validation = _simulation.ValidatePlacement(_placementBuildingId, ToSim(GroundLift.ToMap(GetGlobalMousePosition())), out var center);
         var position = new Vector2(center.X, center.Y);
         // Show the ground this building may use: around the Hub for a Power Plant, inside live power for the rest.
         var fields = _simulation.Buildings

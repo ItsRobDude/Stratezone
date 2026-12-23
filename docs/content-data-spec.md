@@ -456,6 +456,7 @@ Planned first-pass map logic fields:
 
 - `terrain_regions`: authored rectangles, polygons, or circles with stable IDs, terrain kind, and gameplay flags
 - `map_objects`: authored map-owned objects such as bridges, with stable IDs, shape, geometry, health, starting intact state, passability flags, and tags
+- `height_shapes` and `roads`: see [Land shapes](#land-shapes)
 - `requires_buildable_regions`: optional boolean; default false. When false, base missions allow building anywhere except blocked terrain, resource-well reservations, power/support limits, footprint overlap, and mission-specific rules. Set true only for an explicitly restricted scenario.
 - `buildable_regions`: authored base/expansion readability hints where normal footprint/buffer rules still apply if `requires_buildable_regions` is true
 - `blocked_regions`: impassable terrain such as cliffs, ridges, deep water, wreck fields, or map-edge blockers
@@ -463,9 +464,31 @@ Planned first-pass map logic fields:
 - `chokepoint_markers`: authored spots intended for Defense Tower wall play, attack lanes, or route proof
 - `visual_lanes`: roads, dirt paths, or open corridors that guide the player visually before any movement-speed bonus exists
 
+### Land shapes
+
+Everything here is in map units: 24 to a meter, +Y is south. `python tools/validate_content.py` checks all of it.
+
+**Polygon regions.** A terrain region with `"shape": "polygon"` has `points`, measured from its `center`, and optional `holes`, each a list of points inside it. The Level 2 lake is one polygon with the island as its hole. The outline may bend inward but not cross itself. Moving `center` moves everything. The map editor can move, copy and delete such a region, and keeps its outline when it saves. It cannot reshape it. For a shoreline, trace it from a picture with [map_from_picture.py](engineering-standards.md#maps-from-a-picture).
+
+**Height shapes.** `height_shapes` is a list of raised pieces of ground. Where several overlap, the highest wins. Without any the map is flat. Heights are in meters, all other sizes in map units.
+
+| `kind` | Fields | Shape |
+| --- | --- | --- |
+| `hill` | `center`, `radius` (`x` and `y`), `height` | A round or oval hill |
+| `plateau` | `points`, `height`, `falloff` | Level on top. The edge falls to zero over `falloff`, measured inward from the outline |
+| `ridge` | `points` (each with its own `height`), `width`, `falloff` | A band that rises and falls from point to point. Flat across `width`, then down over `falloff`. Laid against a plateau it is a road up the cliff |
+
+A 5 m plateau with a `falloff` of 50 has cliffs nobody can climb. A ridge that gains 1 m of height every 80 to 130 units is an easy road.
+
+**Roads.** `roads` is a list of `id`, `width` and `points`. They are only drawn and grant no bonus. The ground keeps grass off them.
+
+**Rules.** `game/data/maps/elevation_rules.json` has the steepest ground troops can walk on (`max_walkable_slope_degrees`, 30) and build on (`max_building_slope_degrees`, 8).
+
+The map editor keeps height shapes and roads when it saves. It cannot show or edit them yet.
+
 ### Cover
 
-Give any terrain region a `cover` number and infantry beside it are harder to hit from the other side. The number is the share of aimed shots that miss, from 0 to `max_miss_chance`. Leave it out for no cover. The map editor has a Cover field in the region panel. It works with every region shape and does not change movement or building:
+Give any terrain region a `cover` number and infantry beside it are harder to hit from the other side. The number is the share of aimed shots that miss, from 0 to `max_miss_chance`. Leave it out for no cover. The map editor has a Cover field in the region panel. It works with rectangles and circles, not with polygons, and does not change movement or building:
 
 - on a region that blocks movement, soldiers take cover behind it
 - on a region they can walk into, such as a crater or a trench, whoever stands inside is covered from every side

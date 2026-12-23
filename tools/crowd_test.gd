@@ -153,7 +153,7 @@ func run():
     crowd.UseTestPointer = true
     camera = crowd.get_node("GreyboxCamera")
     await process_frame
-    if not crowd.has_node("WorldRoot/FirstLandingTerrain/TerrainViewport"):
+    if not crowd.has_node("WorldRoot/MissionTerrain/TerrainViewport"):
         push_error("The 3D terrain is missing. Fetch and import the models first.")
         quit(1)
         return

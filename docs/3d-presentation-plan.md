@@ -80,7 +80,8 @@ The durable rule does not change: *RimWorld for colony stakes, Dominion/C&C-styl
 - **Mission view.** Both missions render the five infantry types, Rover, Medium Tank and Heavy Tank through [MissionUnitLayer](../game/scripts/presentation/world3d/MissionUnitLayer.cs). One transparent orthographic viewport tilted at 45° handles units, buildings, shadows and depth. Camera2D scales ground Y by sin(45°). A model metre spans 24 world pixels along either ground axis before projection. Text and sprite art compensate for the tilt. The editor uses a top-down map and directional sprites.
 - **Buildings.** The Hub, Barracks, Power Plant, Pylon, Extractor, Defense Tower, Gun Tower and Rocket Tower share this pass. Other buildings and missing GLBs use the existing sprite fallback. The simulation determines visibility before instantiation. Known roofs draw over fog at the edge of explored ground. The map shows the wall line, and a beam connects powered tower models for each live wall. Cables join the tops of linked Pylons and Power Plants. Both stay drawn when one end is off screen.
 - **Wells.** The simulation snaps the preview and final Extractor to the well center and checks the centered footprint. The map owns the pit and ground beneath the open bore. First Landing keeps the seam visible through the bore and after demolition. The ore turns grey when depleted. The remaining amount appears in the Extractor label.
-- **Map.** First Landing renders the meadow beneath fog in a separate viewport that redraws for camera changes, new ground scuffs or depleted wells. The editor, Level 2 and missing art use the 2D regions.
+- **Map.** The ground is drawn beneath the fog in a separate viewport that redraws for camera changes, new ground scuffs or depleted wells ([MissionTerrain](../game/scripts/presentation/world3d/MissionTerrain.cs)). First Landing keeps its own flat meadow. Every other map with water, roads or hills in its data gets its ground from that data ([MissionLand](../game/scripts/presentation/world3d/MissionLand.cs)): the land, the water, tire tracks, and rock walls wherever it is too steep to walk. The editor and missing art use the 2D regions.
+- **Height on screen.** At 45° ground one meter up is drawn one meter further north. [GroundLift](../game/scripts/presentation/world3d/GroundLift.cs) turns a place on the map into a place on the picture and back. Units, buildings, rings, order lines, fog and clicks all go through it.
 - **Fog:** 64 px cells.
 - **Picking:** Canvas clicks cover the projected unit body and its ground anchor. Box selection accepts either point.
 - **Scale:** 1 content unit = 24 px.
@@ -460,6 +461,8 @@ Decided 2026-09-30:
 - crest cover deferred
 - debuts in Level 2
 
+**Status (2026-12-23):** Level 2 has its land: cliffs, the road up them, the lake, roads and a hill in the south. Built are D1, D3 and the shapes of D2 with their save round trip. Not built: height changing range and sight (D4, D5), depressions and water levels, contour lines, and drawing or editing hills in the F5 editor. Trees, bridge models and other dressing for Level 2 come after the land. The bridges are plain gray slabs until then. The format as built is in [Land shapes](content-data-spec.md#land-shapes).
+
 **Height is gameplay truth, so it lives in map data and the sim, not in art.** "Terrain art never becomes gameplay truth" still holds: the 3D terrain and any Gaea dressing follow the sim's height field.
 
 - **D1. Height field in the sim.**
@@ -703,17 +706,17 @@ The mockup is effectively Level 2: two bases, a central island well, two bridges
 
 1. **It is top-down, not 45°.** With rotation, cliffs and tall trees beside lanes will hide units, so keep tall features at map edges and deep in blocked regions, with low shrubs and rocks at lane borders.
 2. **The roads read as single-file.** The data lanes are about 13 m wide, but the art pinches forest onto a 3 m track. Draw the road as a 3–4 m decal inside a 12–16 m open lane.
-3. **The base clearings are tight.** The data radius is about 17 m. Recommend 20–22 m (480–530 px), with an open side toward the well.
-4. **The bridges are too narrow.** At 5 m, a Medium Tank plugs the crossing. Recommend 7–8 m, or a ford on one channel.
+3. **The base clearings are tight.** Built: they grew from 17 m to 20 m for the player and 18 m for the enemy.
+4. **The bridges are too narrow.** At 5 m, a Medium Tank plugs the crossing. Built: both are 7.3 m wide now.
 5. **There are only three wells.** One small flank well per lane would make the long routes worth contesting.
 
 6. **A road climbs the cliffs** (Rob, 2026-12-23).
-   - Suggested route, not confirmed: it leaves the north road at each end, where the picture already shows a fork, and runs along the clifftop. See the [sketch](../art/maps/wells_at_the_ridge/cliff_road_sketch.jpg). Two ways up mean neither side can be sealed in on top, and either can be flanked.
-   - The map has to grow. Its north cliff is a 2.5 m strip on the map edge, so the clifftop needs about 16–20 m of new ground.
+   - Built: it leaves the north road at each end, where the picture already shows a fork, and runs along the clifftop. See the [sketch](../art/maps/wells_at_the_ridge/cliff_road_sketch.jpg). Two ways up mean neither side can be sealed in on top, and either can be flanked.
+   - The map grew to the north to make room for the clifftop.
    - The clifftop controls the north road, not the bridges. The bridges are about 40 m away, and a Rover sees 11 m, or 13.75 m with the full height bonus.
-   - Keep the cliff about 5 m high. Above 6 m the hard block stops the men below from shooting back.
+   - The cliff is 5 m high. Above 6 m the hard block stops the men below from shooting back.
 
-Items 3–6 are `maps.json` data changes, and item 6 also needs Track D. Items 1–2 are `TerrainBuilder` rules.
+Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rules.
 
 ## Order Of Work
 

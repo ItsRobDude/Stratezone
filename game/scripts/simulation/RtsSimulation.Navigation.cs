@@ -25,7 +25,7 @@ public sealed partial class RtsSimulation
     // The cached clearance field. It rebuilds only when buildings, walls, or bridges changed.
     internal NavigationGrid GetNavigationGrid()
     {
-        _navigationGrid ??= new NavigationGrid(_playableBounds);
+        _navigationGrid ??= new NavigationGrid(_playableBounds, Ground);
         _navigationGrid.Refresh(_buildings, GetNavigationWalls(), _map?.TerrainRegions ?? [], _bridges);
         return _navigationGrid;
     }
@@ -34,7 +34,7 @@ public sealed partial class RtsSimulation
     // so it finds out about a wall by walking up to it.
     private NavigationGrid GetEnemyKnownGrid()
     {
-        _enemyKnownGrid ??= new NavigationGrid(_playableBounds);
+        _enemyKnownGrid ??= new NavigationGrid(_playableBounds, Ground);
         _enemyKnownGrid.Refresh(
             _buildings.Where(IsBuildingKnownToEnemy).ToArray(),
             GetNavigationWalls(IsWallKnownToEnemy),

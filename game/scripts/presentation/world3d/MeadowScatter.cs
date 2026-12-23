@@ -1,11 +1,12 @@
 using Godot;
+using Stratezone.Simulation;
 using Stratezone.Simulation.Content;
-using static Stratezone.Presentation.World3D.MissionMeadow;
+using static Stratezone.Presentation.World3D.MissionTerrain;
 
 namespace Stratezone.Presentation.World3D;
 
 // Authored regions own the collision. Only the arrangement inside each core is cosmetic.
-internal sealed class MeadowScatter
+internal sealed class MeadowScatter(HeightField? ground)
 {
     private const float SmallRock = 1.4f;
     private static readonly string[] Trees = ["conifer_broad", "scots_pine_tall", "silver_birch_clump", "sessile_oak_gnarled"];
@@ -20,11 +21,13 @@ internal sealed class MeadowScatter
         VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled, Roughness = 0.93f
     };
 
-    private void Add(string id, Vector2 point, float scale)
+    private static SimVector2 OnMap(Vector2 meters) => new(meters.X * ScaleFactor, meters.Y * ScaleFactor);
+
+    private void Add(string id, Vector2 point, float scale, float sunk = 0)
     {
         if (!_batches.TryGetValue(id, out var batch)) _batches[id] = batch = [];
         var basis = new Basis(Vector3.Up, Range(0, Mathf.Tau)).Scaled(Vector3.One * scale);
-        batch.Add(new Transform3D(basis, new Vector3(point.X, 0, point.Y)));
+        batch.Add(new Transform3D(basis, new Vector3(point.X, (ground?.HeightAt(OnMap(point)) ?? 0) - sunk, point.Y)));
     }
 
     public bool Build(SubViewport viewport, MapDefinition map, Vector2[] markers)
@@ -44,11 +47,14 @@ internal sealed class MeadowScatter
         for (var i = 0; i < clumps; i++)
         {
             var center = new Vector2(Range(bounds.MinX, bounds.MaxX), Range(bounds.MinY, bounds.MaxY)) / ScaleFactor;
-            if (markers.Any(p => p.DistanceTo(center) < 4.6f)) continue;
+            if (markers.Any(p => p.DistanceTo(center) < 4.6f) || IsBare(map, center)) continue;
             var count = _random.Next(4, 12);
             for (var j = 0; j < count; j++)
                 Add("grass_clump", center + Offset(Range(0, 1.82f)), Range(0.29f, 0.8f));
         }
+
+        CliffFoot(map);
+        foreach (var lake in map.TerrainRegions) if (LandMesh.IsWater(lake)) Shore(map, lake.Outline!);
 
         var leaves = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/foliage.gdshader") };
         var rocks = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/rock.gdshader") };
@@ -74,6 +80,52 @@ internal sealed class MeadowScatter
             scene.Free();
         }
         return true;
+    }
+
+    // No grass on rock, in the water or in the wheel tracks. The clump it belongs to is about two meters wide.
+    private bool IsBare(MapDefinition map, Vector2 at)
+    {
+        var point = OnMap(at);
+        return ground?.IsTooSteepToWalk(point) == true ||
+            map.TerrainRegions.Any(region => LandMesh.IsWater(region) && region.Contains(point, 2.2f * ScaleFactor)) ||
+            map.Roads.Any(road => road.Points.Zip(road.Points.Skip(1)).Any(part =>
+                SimulationGeometry.DistancePointToSegment(point, part.First, part.Second) < road.Width * 0.5f + ScaleFactor));
+    }
+
+    // Fallen rocks along the foot of the cliffs. CliffRocks builds the cliffs themselves.
+    private void CliffFoot(MapDefinition map)
+    {
+        if (ground == null) return;
+        var bounds = map.PlayableBounds;
+        for (var y = bounds.MinY / ScaleFactor; y < bounds.MaxY / ScaleFactor; y++)
+            for (var x = bounds.MinX / ScaleFactor; x < bounds.MaxX / ScaleFactor; x++)
+            {
+                var at = new Vector2(x, y) + Offset(Range(0, 0.5f));
+                // Steep a step uphill and level here.
+                if (ground.IsTooSteepToWalk(OnMap(at)) || !ground.IsTooSteepToWalk(OnMap(at + Vector2.Up * 0.8f)) ||
+                    ground.HeightAt(OnMap(at + Vector2.Up)) < ground.HeightAt(OnMap(at)) || _random.NextSingle() < 0.45f) continue;
+                var scale = Range(0.2f, 0.6f);
+                Add(_random.NextSingle() < 0.5f ? "boulder_round" : "boulder_low", at, scale, scale * 0.25f);
+                if (_random.NextSingle() < 0.35f) Add("rubble_scatter", at + Offset(0.6f), Range(0.4f, 0.8f), 0.05f);
+                if (_random.NextSingle() < 0.3f) Add("shrub_clump", at + Offset(0.7f), Range(0.4f, 0.9f));
+            }
+    }
+
+    private void Shore(MapDefinition map, MapPolygon lake)
+    {
+        foreach (var (start, end) in lake.Edges)
+        {
+            var (from, to) = (Meters(start), Meters(end));
+            for (var along = Range(0, 2.4f); along < from.DistanceTo(to); along += Range(1.2f, 4.2f))
+            {
+                var at = from.MoveToward(to, along) + Offset(Range(0, 0.5f));
+                // Room for the bridges, which meet the bank here.
+                if (map.MapObjects.Any(bridge => bridge.DistanceTo(OnMap(at)) < 1.6f * ScaleFactor)) continue;
+                var scale = Range(0.25f, 0.75f);
+                Add(_random.NextSingle() < 0.5f ? "boulder_round" : "boulder_low", at, scale, 0.25f + scale * 0.2f);
+                if (_random.NextSingle() < 0.4f) Add("rubble_scatter", at + Offset(0.8f), Range(0.3f, 0.6f), 0.15f);
+            }
+        }
     }
 
     // Keep ordinary editor shading for untagged shapes, including newly drawn obstacles.

@@ -1,0 +1,10 @@
+{
+  "records": [
+    {
+      "id": "elevation_rules_default",
+      "max_walkable_slope_degrees": 30,
+      "max_building_slope_degrees": 8,
+      "balance_status": "tunable_placeholder"
+    }
+  ]
+}

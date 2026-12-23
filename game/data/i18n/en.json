@@ -90,6 +90,7 @@
     "sim.placement.requires_colony_hub": "Deploy a Colony Hub first.",
     "sim.placement.blocked_by_unit": "Move units clear of the foundation.",
     "sim.placement.blocked_by_terrain": "Blocked by terrain.",
+    "sim.placement.too_steep": "Too steep to build here.",
     "sim.placement.blocked_by_energy_wall": "Blocked by energy wall.",
     "sim.placement.requires_buildable_clearing": "Must be placed in a buildable clearing.",
     "sim.placement.legal": "Placement legal.",

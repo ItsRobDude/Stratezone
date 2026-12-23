@@ -96,7 +96,7 @@ public partial class GreyboxBuilding : Node2D
     public void UpdateFromState(BuildingState state)
     {
         _state = state;
-        Position = ToGodot(state.Position);
+        Position = GroundLift.ToCanvas(state.Position);
         if (_spriteId != state.Definition.Id)
         {
             _spriteId = state.Definition.Id;
@@ -159,11 +159,14 @@ public partial class GreyboxBuilding : Node2D
             return false;
         }
 
-        if (_state.Footprint.IsWithin(ToSim(worldPosition), padding)) return true;
+        if (_state.Footprint.IsWithin(ToSim(OnMyGround(worldPosition)), padding)) return true;
         var local = ToLocal(worldPosition);
         if (_model != null) return _model.RowDistance(local) <= padding;
         return GetSpriteRect() is { } rect && rect.Grow(padding).HasPoint(local);
     }
+
+    // The pointer is on the canvas. A building stands on level ground, so all of it is lifted by the same amount.
+    private Vector2 OnMyGround(Vector2 pointer) => pointer + ToGodot(_state!.Position) - Position;
 
     public void UpdateHover(Vector2 pointer)
     {
@@ -184,7 +187,7 @@ public partial class GreyboxBuilding : Node2D
             return float.MaxValue;
         }
 
-        var footprintDistance = _state.Footprint.DistanceTo(ToSim(worldPosition));
+        var footprintDistance = _state.Footprint.DistanceTo(ToSim(OnMyGround(worldPosition)));
         if (_model != null) return Mathf.Min(footprintDistance, _model.RowDistance(ToLocal(worldPosition)));
         if (GetSpriteRect() is not { } rect)
         {
@@ -482,7 +485,7 @@ public partial class GreyboxBuilding : Node2D
         }
 
         var alpha = Mathf.Clamp(_state.HitFlashSeconds / 0.28f, 0.0f, 1.0f);
-        var origin = ToLocal(ToGodot(_state.LastIncomingAttackOrigin.Value));
+        var origin = ToLocal(GroundLift.ToCanvas(_state.LastIncomingAttackOrigin.Value));
         var direction = origin.Length() > 0.001f ? origin.Normalized() : new Vector2(-1, 0);
         var radius = _state.Footprint.BoundingRadius;
         var edge = direction * (radius + 12.0f);

@@ -46,7 +46,7 @@ func place(id: String, position: Vector2, click_offset := Vector2.ZERO):
 func verify_projection(camera: Camera2D, hub: Node2D):
     var layer := world.get_node("MissionUnits") as Sprite2D
     var model := viewport.get_node("Structure_1_building_colony_hub") as Node3D
-    var terrain := world.get_node("FirstLandingTerrain") as Sprite2D
+    var terrain := world.get_node("MissionTerrain") as Sprite2D
     var ground := terrain.get_node("TerrainViewport") as SubViewport
     check(terrain.z_index < world.get_node("FogOfWarView").z_index, "Terrain leaked over the fog")
     var seam := ground.get_node("Bore_well_first_landing_start") as Node3D
@@ -120,7 +120,7 @@ func run():
     check(not hub.ContainsInteractionPoint(hub.position + Vector2(98, -174), 0), "Empty sky selects the Hub")
     main.ToggleMapEditor()
     tick()
-    check(not world.get_node("FirstLandingTerrain").visible, "Editor kept tilted terrain")
+    check(not world.get_node("MissionTerrain").visible, "Editor kept tilted terrain")
     check(sprite.visible and is_equal_approx(camera.zoom.y, camera.zoom.x), "Editor needs top-down sprites")
     main.ToggleMapEditor()
     tick()
@@ -162,7 +162,7 @@ func run():
     check(readout.visible and before != readout.text, "Selected Extractor did not report the changing well reserve")
     main.LoadMission("mission_wells_at_the_ridge")
     tick()
-    check(not world.has_node("FirstLandingTerrain"), "First Landing scenery on the Ridge")
+    check(world.has_node("MissionTerrain/TerrainViewport/Land"), "The Ridge does not show its own land")
     check(visible_models("colony_hub").is_empty() and visible_models("rocket_tower").is_empty(), "Stale base on mission change")
     place("colony_hub", Vector2(-1100, 0))
     place("power_plant", Vector2(-815, 75))

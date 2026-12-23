@@ -9,6 +9,7 @@ public partial class PlacementGhost : Node2D
     private static readonly Color Wall = new(0.58f, 0.95f, 1.0f);
     private static readonly Font? ReasonFont = GD.Load<Font>("res://assets/fonts/inter_or_similar.tres");
     private BuildingDefinition? _definition;
+    private Vector2 _center;
     private string? _refusal;
     private PlacementLinks _links = new([], []);
     private (Vector2 Center, float Radius)[] _fields = [];
@@ -21,7 +22,8 @@ public partial class PlacementGhost : Node2D
         _definition = definition;
         _links = links;
         _fields = fields;
-        Position = position;
+        _center = position;
+        Position = GroundLift.ToCanvas(position);
         _refusal = refusal;
         Visible = true;
         QueueRedraw();
@@ -47,8 +49,9 @@ public partial class PlacementGhost : Node2D
 
         foreach (var (center, radius) in _fields)
         {
-            DrawCircle(center - Position, radius, Power with { A = 0.07f });
-            DrawArc(center - Position, radius, 0, Mathf.Tau, 72, Power with { A = 0.4f }, 1.5f);
+            var middle = GroundLift.ToCanvas(center) - Position;
+            DrawCircle(middle, radius, Power with { A = 0.07f });
+            DrawArc(middle, radius, 0, Mathf.Tau, 72, Power with { A = 0.4f }, 1.5f);
         }
 
         // Rings show this building's own reach; a line is a connection it would really make.
@@ -56,9 +59,9 @@ public partial class PlacementGhost : Node2D
         DrawReach(_definition.PylonLinkRange, (_links.Power.Count > 0 ? Power : color) with { A = 0.75f });
         DrawReach(_definition.WallLinkRange, Wall with { A = 0.6f });
         foreach (var source in _links.Power)
-            DrawDashedLine(new Vector2(source.X, source.Y) - Position, Vector2.Zero, Power with { A = 0.9f }, 3.0f, 14.0f);
+            DrawDashedLine(GroundLift.ToCanvas(source) - Position, Vector2.Zero, Power with { A = 0.9f }, 3.0f, 14.0f);
         foreach (var tower in _links.Walls)
-            EnergyWallView.DrawWall(this, new EnergyWallSegment(0, 0, new SimVector2(Position.X, Position.Y), tower), Position);
+            EnergyWallView.DrawWall(this, new EnergyWallSegment(0, 0, new SimVector2(_center.X, _center.Y), tower), Position);
 
         // Solid outline is what blocks; the faint ring is the buffer other buildings keep clear of.
         var footprint = _definition.Footprint;

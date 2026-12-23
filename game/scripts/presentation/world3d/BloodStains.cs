@@ -30,7 +30,7 @@ internal sealed partial class BloodStains : MultiMeshInstance3D
             Mesh = new PlaneMesh { Size = Vector2.One * QuadMeters }, InstanceCount = Limit, VisibleInstanceCount = 0
         };
         // Stains cover the whole map, so skip rebuilding the bounds on every death.
-        CustomAabb = new Aabb(new Vector3(-400, -1, -400), new Vector3(800, 2, 800));
+        CustomAabb = new Aabb(new Vector3(-400, -10, -400), new Vector3(800, 30, 800));
     }
 
     /// <param name="away">Ground direction the shot was travelling. Drops land on that side.</param>
@@ -43,7 +43,7 @@ internal sealed partial class BloodStains : MultiMeshInstance3D
         var seed = GD.Randf();
         away.Y = 0;
         var yaw = away.LengthSquared() > 0.0001f ? Mathf.Atan2(away.X, away.Z) : seed * Mathf.Tau;
-        Multimesh.SetInstanceTransform(index, new Transform3D(new Basis(Vector3.Up, yaw), new Vector3(point.X, 0.006f, point.Z)));
+        Multimesh.SetInstanceTransform(index, new Transform3D(new Basis(Vector3.Up, yaw), point + Vector3.Up * 0.006f));
         SetAge(index, seed, fresh ? 0 : DrySeconds);
         if (fresh) _wet.Add((index, seed, 0));
         Multimesh.VisibleInstanceCount = Mathf.Max(Multimesh.VisibleInstanceCount, index + 1);

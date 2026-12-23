@@ -87,12 +87,12 @@ internal sealed class MissionUnitModel
     public void Present(GreyboxSimUnit view, float delta, MissionUnitLayer layer)
     {
         var unit = view.State;
-        var anchor = MissionUnitLayer.Ground(view.Position);
+        var anchor = MissionUnitLayer.Ground(view.MapPosition);
         var movement = _placed ? anchor - _root.Position : Vector3.Zero;
         movement.Y = 0;
         var distance = movement.Length();
         var heading = Mathf.DegToRad(view.HeadingDegrees);
-        var forward = MissionUnitLayer.Ground(new Vector2(Mathf.Sin(heading), -Mathf.Cos(heading)));
+        var forward = MissionUnitLayer.Flat(new Vector2(Mathf.Sin(heading), -Mathf.Cos(heading)));
         var facing = Mathf.Atan2(forward.X, forward.Z);
         var appeared = !_placed;
         if (appeared)

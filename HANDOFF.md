@@ -5,6 +5,7 @@
 Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start with [AGENTS.md](AGENTS.md) and the [mission model review](docs/3d-presentation-plan.md#reviewing-mission-models). The active infantry are in [infantry_rts](art/units/infantry_rts/README.md). The separate industrial Rifleman is a comparison study used by the art checker.
 
 - First Landing has a meadow, forest and rock obstacles, and terrain-owned ore pits. The simulation defines passability. In the map editor use **F5**, **P**, then Shift-click two points to inspect clearance and routes. Building outlines, movement radii, Hub departures and occupied spawn locations have regression coverage.
+- Level 2 has 3D ground built from its map data. Ground steeper than 30° cannot be walked on and steeper than 8° cannot be built on. Units, buildings, fog and clicks follow the hills. First Landing stays flat and looks exactly as before.
 - Both factions use the 3D infantry, vehicles and buildings. The Cadet wears blue-gray digital camouflage. Enemy uniforms lean red throughout. Vehicles animate their wheels or tracks, with turret motion on the tanks and a scanning Rover radar.
 - All five infantry runs follow distance traveled. Riflemen shoulder the rifle, Cadets use a two-handed grip, Guardians brace the cannon and Commanders fire a pistol one-handed. Animation follows confirmed shots. The Grunt remains unarmed. He welds during actual repair progress and acknowledges a successful instant placement with one pass when stationary.
 - The Commander’s free elbow flipped twice per step cycle. The corrected elbow direction and 3 cm of extra belt clearance brought the largest forearm turn from 119.8° to 13.0° per frame at 60 Hz. His pistol clips are unchanged. There is still slight forearm contact with the armor at idle and for the first two transition frames. Check motion through the transitions, even when individual poses pass.
@@ -19,15 +20,16 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 
 ## Next session
 
-1. **Hills for Level 2.** Not started. Rob said to wait on 2026-12-23, so ask before building. He has picked the [picture Level 2 should look like](art/maps/wells_at_the_ridge/reference.jpg) and wants a road up its cliffs. The suggested route is in the [mockup review](docs/3d-presentation-plan.md#mockup-review-wells-at-the-ridge), item 6, and he has not confirmed it. The work is Track D in the [3D plan](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills). Its simulation part comes first: the height field, hill shapes in map data and the F5 editor, slopes too steep to climb, and height changing weapon range and sight. It can be played in 2D with contour lines. Level 2 has no 3D ground yet, because `MissionMeadow` and its shader are written for First Landing.
-2. **How maps get made.** Rob wants different sceneries and a repeatable way to lay out maps. He will not draw maps in the editor. He brings references, AI pictures or real places, and leaves the layout to us or a generator. Suggested to him, not confirmed: the layout as shapes in map data, and a scenery theme (snow, desert and so on) that swaps the look. See the [idea pile](docs/idea-pile.md#missions-and-maps). Today only First Landing has 3D ground, its ground colors are written for that one map, and height is not built yet (Track D in the [3D plan](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills)).
-3. **Listen for Rob's impressions.** He has played First Landing twice and won both times. Open: is it hard enough, do his men end up too scattered, is picking off defenders by luring them too easy, are the voices loud enough, and do Guardians feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)). He has not played with the kneel order yet: is **K** handy, and is it right that kneeling men do not chase?
-4. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
-5. **Next steps for cover:** buildings blocking shots, and enemies who go to cover by themselves. Rob wants the second one but is not sure how good they should be at it on each level. Neither is started. Prone is not decided. Hold Position is planned with the other commands in [Track B](docs/3d-presentation-plan.md#track-b-controls-and-hotkeys-overhaul).
+1. **Dress Level 2.** The land is in: cliffs, two roads up them, the lake with its island, the roads and a low hill in the south. It follows the [picture Rob chose](art/maps/wells_at_the_ridge/reference.jpg). Trees, real bridges and the rest come next, because he wanted the land first. The bridges are plain gray slabs today. Read the [Track D status](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills) for what is built.
+2. **Let height matter.** High ground does not shoot or see farther yet (steps D4 and D5 in the same plan). The F5 editor keeps hills and roads when it saves, but cannot show or edit them.
+3. **More maps.** Rob brings references, AI pictures or real places, and leaves the layout to us. [Maps from a picture](docs/engineering-standards.md#maps-from-a-picture) is the way to do it, with a tracing tool and [map photos](docs/engineering-standards.md#map-photos). Suggested to him, not confirmed: a scenery theme (snow, desert and so on) that swaps the look. The ground colors are still written for a green meadow.
+4. **Listen for Rob's impressions.** He has played First Landing twice and won both times. Open: is it hard enough, do his men end up too scattered, is picking off defenders by luring them too easy, are the voices loud enough, and do Guardians feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)). He has not played with the kneel order yet: is **K** handy, and is it right that kneeling men do not chase?
+5. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
+6. **Next steps for cover:** buildings blocking shots, and enemies who go to cover by themselves. Rob wants the second one but is not sure how good they should be at it on each level. Neither is started. Prone is not decided. Hold Position is planned with the other commands in [Track B](docs/3d-presentation-plan.md#track-b-controls-and-hotkeys-overhaul).
 
-A "Handle is not initialized" error showed up in an in-game check once. Nobody found the cause and it has not come back.
+A "Handle is not initialized" error showed up in an in-game check once. On 2026-12-23 a First Landing map photo run ended in a C# exception, perhaps the same one, but its text was not kept. About 170 more runs and random mouse and key input did not bring it back. Save the whole log of every failed check.
 
-Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run, freely rotating the camera and terrain height presentation remain open.
+Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run and freely rotating the camera remain open.
 
 ## Verification and assets
 
@@ -35,7 +37,7 @@ Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and its C# SDK. Run from
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-steward/scripts/validate_stratezone.ps1
-foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover','mission_hud','dispatcher') {
+foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover','mission_hud','dispatcher','high_ground') {
     pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script "res://../tools/verify_$check.gd"
 }
 ```
@@ -52,3 +54,4 @@ The [infantry README](art/units/infantry_rts/README.md) covers baking and rerunn
 - 2026-12-22, on maps — “at least have a formula or repeatable way of laying out the maps.” “I'm also okay if we do hand sculpt all the maps, but I was wanting some different biomes or sceneries”
 - 2026-12-22, on who lays out maps — “I will definitely find references for us to work based off of, whether it's having an AI generate them or picking actual real life places.” “If I use the map editor, it has to be really easy and intuitive, because I'm not going to hand sculpt it. So I'll probably leave most of that up to you guys or a generator.”
 - 2026-12-23, on the Level 2 pictures — “third one looks good but I'd also like a road that goes up those cliffs too.”
+- 2026-12-23, on what comes first in Level 2 — “we can add the trees and bridges and stuff after/later but lets start the lay of the land properly next.”

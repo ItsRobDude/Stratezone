@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 using Stratezone.Simulation.Content;
 
@@ -40,7 +41,7 @@ public partial class MapRegionView : Node2D
     {
         foreach (var region in _regions)
         {
-            if (_showModels && Stratezone.Presentation.World3D.MeadowScatter.IsCore(region)) continue;
+            if (_showModels && IsShownByTerrain(region)) continue;
             DrawRegion(region);
         }
 
@@ -50,11 +51,16 @@ public partial class MapRegionView : Node2D
         }
     }
 
+    // The 3D ground shows woods, rocks and water itself. The areas to build in and the lanes are notes for the map maker.
+    private static bool IsShownByTerrain(MapRegionDefinition region) =>
+        MeadowScatter.IsCore(region) || LandMesh.IsWater(region) || (!region.BlocksMovement && !region.BlocksBuilding);
+
     private void DrawBridge(BridgeState bridge)
     {
         var fill = bridge.IsIntact
             ? new Color(0.45f, 0.36f, 0.24f, 0.82f)
             : new Color(0.24f, 0.10f, 0.08f, 0.78f);
+        if (_showModels && bridge.IsIntact) fill = new Color("5b5d5a");
         var outline = bridge.IsIntact
             ? new Color(0.86f, 0.68f, 0.42f, 0.92f)
             : new Color(0.95f, 0.25f, 0.18f, 0.92f);
@@ -93,11 +99,14 @@ public partial class MapRegionView : Node2D
             DrawCircle(ToGodot(region.Center), region.Radius, fill);
             DrawArc(ToGodot(region.Center), region.Radius, 0, Mathf.Tau, 72, outline, 2.0f);
         }
+
+        if (region.Outline is { } shape) OutlineDrawing.Draw(this, OutlineDrawing.Pieces(shape), OutlineDrawing.Rings(shape), fill, outline, 2.0f);
     }
 
     private static Color GetFill(MapRegionDefinition region)
     {
         if (!region.BlocksMovement && region.BlocksBuilding) return new Color("8967bb54");
+        if (region.RegionType == "water") return new Color(0.10f, 0.30f, 0.40f, 0.80f);
         if (region.BlocksMovement)
         {
             return new Color(0.17f, 0.19f, 0.20f, 0.72f);

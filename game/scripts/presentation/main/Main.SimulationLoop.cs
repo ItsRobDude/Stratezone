@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class Main
@@ -12,6 +13,7 @@ public partial class Main
     private void ProcessSimulation(double delta)
     {
         if (_simulation is null) return;
+        FollowGround();
         if (_mapEditorEnabled || _simulation.MissionState.Status != MissionStatus.Active)
         {
             _frameClock.Reset();
@@ -113,12 +115,12 @@ public partial class Main
         {
             _unitLayer.Visible = !_mapEditorEnabled;
             if (!_mapEditorEnabled) _unitLayer.Align(_camera);
-            if (_meadow != null)
+            if (_terrain != null)
             {
-                _meadow.Visible = !_mapEditorEnabled;
-                if (!_mapEditorEnabled) _meadow.Align(_unitLayer);
+                _terrain.Visible = !_mapEditorEnabled;
+                if (!_mapEditorEnabled) _terrain.Align(_unitLayer);
             }
-            _mapRegionView?.ShowTerrainModels(_meadow?.Visible == true);
+            _mapRegionView?.ShowTerrainModels(_terrain?.Visible == true);
         }
         foreach (var building in _simulation.Buildings)
             if (_buildingViews.TryGetValue(building.EntityId, out var view))
@@ -134,7 +136,7 @@ public partial class Main
             var unit = view.State;
             view.Visible = !unit.IsDestroyed &&
                 (unit.FactionId != ContentIds.Factions.PrivateMilitary || _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, unit.Position)) &&
-                IsCircleInsideWorldBounds(ToSim(view.Position), view.SelectionRadius, bounds);
+                bounds.Grow(view.SelectionRadius).HasPoint(view.Position);
             view.SetCameraZoom(zoom);
             view.SetEditorMode(_mapEditorEnabled);
             _unitLayer?.Present(view, delta);
@@ -150,7 +152,7 @@ public partial class Main
             // Only hide the placeholder marker while the occupying building is actually presented.
             var covered = well.ExtractorEntityId is int id && _buildingViews.TryGetValue(id, out var extractor) && extractor.Visible;
             view.Visible = (_mapEditorEnabled || !covered) && IsCircleInsideWorldBounds(well.Position, 48f, bounds);
-            view.SetEditorMode(_mapEditorEnabled, _meadow?.Visible == true);
+            view.SetEditorMode(_mapEditorEnabled, _terrain?.Visible == true);
             view.SetCameraZoom(zoom);
         }
         _fogOfWarView?.UpdateFromState(_simulation.PlayerFog, bounds);

@@ -5,27 +5,36 @@ using Stratezone.Simulation;
 public partial class Main
 {
     private MissionUnitLayer? _unitLayer;
-    private MissionMeadow? _meadow;
+    private MissionTerrain? _terrain;
 
     private void SetupTerrain()
     {
-        if (_meadow != null)
+        if (_terrain != null)
         {
-            _meadow.GetParent().RemoveChild(_meadow);
-            _meadow.QueueFree();
-            _meadow = null;
+            _terrain.GetParent().RemoveChild(_terrain);
+            _terrain.QueueFree();
+            _terrain = null;
         }
-        if (_activeMissionId != ContentIds.Missions.FirstLanding || _simulation?.ResourceWells.Count != 2 ||
-            _simulation.Map == null || _worldRoot == null) return;
-        _meadow = new MissionMeadow { Name = "FirstLandingTerrain" };
-        _worldRoot.AddChild(_meadow);
-        if (!_meadow.Build(_simulation, _markersById))
+        if (_simulation?.Map is not { } map || _worldRoot == null) return;
+        _terrain = _activeMissionId == ContentIds.Missions.FirstLanding ? new MissionMeadow() : MissionLand.Fits(map) ? new MissionLand() : null;
+        if (_terrain == null) return;
+        _terrain.Name = "MissionTerrain";
+        _worldRoot.AddChild(_terrain);
+        if (!_terrain.Build(_simulation, _markersById))
         {
             // Source-only checkouts can run the game with the map's 2D regions.
-            _worldRoot.RemoveChild(_meadow);
-            _meadow.QueueFree();
-            _meadow = null;
+            _worldRoot.RemoveChild(_terrain);
+            _terrain.QueueFree();
+            _terrain = null;
         }
+    }
+
+    // Everything is drawn at the height of its ground. The editor and the plain 2D map show the map from straight above.
+    private void FollowGround()
+    {
+        var ground = _terrain == null ? null : _simulation?.Ground;
+        GroundLift.Use(_mapEditorEnabled ? null : ground);
+        _unitLayer?.UseGround(ground);
     }
 
     private void SetupUnitLayer()
@@ -172,7 +181,7 @@ public partial class Main
             return;
         }
 
-        _meadow?.UpdateGround(_simulation);
+        _terrain?.UpdateGround(_simulation);
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
         var liveBuildingIds = new HashSet<int>();
@@ -343,7 +352,7 @@ public partial class Main
             if (!string.IsNullOrWhiteSpace(text))
             {
                 // Keep well and power-line callouts clear of their hardware at every zoom.
-                var position = new Vector2(marker.Position.X, marker.Position.Y);
+                var position = GroundLift.ToCanvas(marker.Position);
                 float? southEdge = null;
                 foreach (var building in _simulation.Buildings)
                 {

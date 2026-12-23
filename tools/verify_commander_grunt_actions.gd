@@ -51,7 +51,7 @@ func record(take: String, unit: Node2D, frame: int):
         var zoom := 12.0 if take != "build" else 10.5
         camera.zoom = Vector2(zoom, zoom * sqrt(0.5))
         var layer = world.get_node("MissionUnits")
-        var terrain = world.get_node("FirstLandingTerrain")
+        var terrain = world.get_node("MissionTerrain")
         layer.Align(camera)
         terrain.Align(layer)
         # Profile each unit with matched terrain and unit cameras.
@@ -254,7 +254,7 @@ func raid(take: String):
     check(work > 150 and sparks > 130, "Expected sustained repair")
     if take != "gameplay":
         viewport.get_camera_3d().rotation = Vector3(-PI / 4, 0, 0)
-        world.get_node("FirstLandingTerrain/TerrainViewport").get_camera_3d().rotation = Vector3(-PI / 4, 0, 0)
+        world.get_node("MissionTerrain/TerrainViewport").get_camera_3d().rotation = Vector3(-PI / 4, 0, 0)
     move(grunt, Vector2(-210, 215))
     ticks(9)
     for role in units: check(players[role].assigned_animation == "Run_" + role, "Could not break " + role)

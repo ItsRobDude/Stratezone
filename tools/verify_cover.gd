@@ -196,7 +196,7 @@ func film(take: String, at: Vector2, frames: int, every := 2):
             camera.zoom = Vector2(1, sqrt(0.5)) * (1.0 if view == "gameplay" else 3.0)
             var layer = world.get_node("MissionUnits")
             layer.Align(camera)
-            world.get_node("FirstLandingTerrain").Align(layer)
+            world.get_node("MissionTerrain").Align(layer)
             main.RefreshWorldPresentation(0)
             camera.force_update_scroll()
             for i in (8 if frame == 0 else 2): await RenderingServer.frame_post_draw

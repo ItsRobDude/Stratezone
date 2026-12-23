@@ -87,7 +87,7 @@ func record(take: String, unit: Node2D, frame: int):
         camera.zoom = Vector2(10.5, 10.5 * sqrt(0.5))
         var layer = world.get_node("MissionUnits")
         layer.Align(camera)
-        world.get_node("FirstLandingTerrain").Align(layer)
+        world.get_node("MissionTerrain").Align(layer)
     elif frame % 4 == 0: main.UpdateHud()
     camera.force_update_scroll()
     for i in (6 if frame == 0 else 1): await RenderingServer.frame_post_draw

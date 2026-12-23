@@ -26,7 +26,7 @@ public partial class ResourceWellView : Node2D
     public void UpdateFromState(ResourceWellState state)
     {
         _state = state;
-        Position = new Vector2(state.Position.X, state.Position.Y);
+        Position = GroundLift.ToCanvas(state.Position);
 
         if (_label is not null)
         {
@@ -40,6 +40,7 @@ public partial class ResourceWellView : Node2D
 
     public void SetEditorMode(bool editing, bool hasSeam)
     {
+        if (_state != null) Position = GroundLift.ToCanvas(_state.Position);
         if (_hasSeam != hasSeam)
         {
             _hasSeam = hasSeam;

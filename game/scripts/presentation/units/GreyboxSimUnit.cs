@@ -51,6 +51,9 @@ public partial class GreyboxSimUnit : Node2D
     private int _runAnimationFrameIndex;
     private int _attackAnimationFrameIndex;
 
+    /// <summary>Where he is on the map. Position is where that is drawn, which is higher up on a hill.</summary>
+    public Vector2 MapPosition { get; private set; }
+
     public UnitState State => _state ?? throw new InvalidOperationException("GreyboxSimUnit has not been initialized.");
     public float SelectionRadius { get; private set; } = 22.0f;
     public bool ShowAlwaysOnLabel
@@ -197,7 +200,7 @@ public partial class GreyboxSimUnit : Node2D
         }
 
         _state = state;
-        if (_lastPosition is null) Position = nextPosition;
+        if (_lastPosition is null) MoveTo(nextPosition);
         _lastPosition = nextPosition;
 
         if (_label is not null)
@@ -223,7 +226,7 @@ public partial class GreyboxSimUnit : Node2D
     {
         var pose = _pose.Sample(alpha);
         HeadingDegrees = pose.FacingDegrees;
-        Position = new Vector2(pose.Position.X, pose.Position.Y);
+        MoveTo(new Vector2(pose.Position.X, pose.Position.Y));
         var angle = Mathf.PosMod(Mathf.RoundToInt(pose.FacingDegrees / 45f) * 45, 360);
         if (angle != _facingAngle)
         {
@@ -233,6 +236,12 @@ public partial class GreyboxSimUnit : Node2D
         }
         if (_selected && ModelActive) _groundOrders?.QueueRedraw();
         if (_selected || _state?.AttackFlashSeconds > 0 || _state?.HitFlashSeconds > 0) QueueRedraw();
+    }
+
+    private void MoveTo(Vector2 mapPosition)
+    {
+        MapPosition = mapPosition;
+        Position = GroundLift.ToCanvas(mapPosition);
     }
 
     // Only the flat sprites animate here. A 3D model gets its pose from the unit layer.

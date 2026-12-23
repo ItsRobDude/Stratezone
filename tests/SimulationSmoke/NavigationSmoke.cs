@@ -109,10 +109,27 @@ internal static class NavigationSmoke
     {
         var runtime = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
         var grid = runtime.Simulation.GetNavigationGrid();
-        // The west channel's water spans x -480..-240; this probe stands 60 px west of it.
-        var clearance = grid.ClearanceAt(grid.CellIndexAt(new SimVector2(-540, 300)));
-        Assert(MathF.Abs(clearance - 60.0f) <= 6.0f, $"terrain clearance tracks the water edge within a cell ({clearance} px, expected about 60)");
-        Assert(!grid.IsPassableAt(new SimVector2(-360, 300), 1.0f, ContentIds.Factions.PlayerExpedition), "open water is impassable");
+        var lake = runtime.Map!.TerrainRegions.Single(region => region.Id == "island_lake");
+        // Forty units from the water all along both shores, away from the bridges. Nothing else stands that close.
+        var probes = 0;
+        foreach (var (start, end) in lake.Outline!.Edges)
+        {
+            var along = end - start;
+            var aside = new SimVector2(-along.Y, along.X) * (40.0f / MathF.Max(1.0f, along.Length()));
+            var middle = (start + end) * 0.5f;
+            var probe = lake.Contains(middle + aside) ? middle - aside : middle + aside;
+            if (lake.Contains(probe) || runtime.Map.MapObjects.Any(bridge => bridge.DistanceTo(probe) < 120.0f)) continue;
+            var cell = grid.CellIndexAt(probe);
+            var (clearance, expected) = (grid.ClearanceAt(cell), lake.Outline.DistanceToEdge(grid.CellCenter(cell)));
+            Assert(MathF.Abs(clearance - expected) <= 8.0f * MathF.Sqrt(2.0f), $"terrain clearance tracks the water edge within a cell at {probe} ({clearance} px, expected about {expected})");
+            probes++;
+        }
+
+        Assert(probes > 60, $"most of the shore is checked ({probes} spots)");
+
+        // The middle of the south west channel.
+        var water = new SimVector2(-360, 300);
+        Assert(lake.Contains(water) && !grid.IsPassableAt(water, 1.0f, ContentIds.Factions.PlayerExpedition), "open water is impassable");
         Assert(grid.IsPassableAt(new SimVector2(-360, 0), RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(ContentIds.Units.MediumTank).CollisionRadius), ContentIds.Factions.PlayerExpedition), "an intact bridge deck carries a Medium Tank");
     }
 

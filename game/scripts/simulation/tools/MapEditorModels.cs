@@ -67,13 +67,18 @@ public sealed class MapEditorRegion
     // The share of shots across it that miss a soldier beside it.
     public float Cover { get; set; }
     public IReadOnlyList<string> Tags { get; set; }
+    // Only for the shape "polygon". Its points count from Center, so moving the center moves all of it.
+    public MapPolygon? Outline { get; init; }
 
-    public float Area => Shape == "circle"
+    public float Area => Outline is { } outline
+        ? (outline.Max.X - outline.Min.X) * (outline.Max.Y - outline.Min.Y)
+        : Shape == "circle"
         ? MathF.PI * Radius * Radius
         : MathF.Abs(Size.X * Size.Y);
 
     public bool Contains(SimVector2 position)
     {
+        if (Outline is not null) return Outline.Contains(position - Center);
         if (Shape == "circle")
         {
             return Center.DistanceTo(position) <= Radius;

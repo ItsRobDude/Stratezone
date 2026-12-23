@@ -183,7 +183,10 @@ public sealed partial class MapEditorSession
                 original.BlocksBuilding,
                 original.AllowsBuilding,
                 original.Tags.ToArray(),
-                original.Cover);
+                original.Cover)
+            {
+                Outline = original.Outline
+            };
             _regions.Add(clone);
             _selectionKind = MapEditorSelectionKind.Region;
             _selectionIndex = _regions.Count - 1;
@@ -347,12 +350,16 @@ public sealed partial class MapEditorSession
         return SetSelectedRegionType(next);
     }
 
+    private const string OutlineIsFixed = "A traced outline can only be moved here. Trace it again to change its shape.";
+
     public MapEditorEditResult SetSelectedRegionShape(string shape)
     {
         if (SelectedRegion is null)
         {
             return MapEditorEditResult.Failed("Select a region before changing shape.");
         }
+
+        if (SelectedRegion.Outline is not null) return MapEditorEditResult.Failed(OutlineIsFixed);
 
         shape = NormalizeShape(shape);
         if (string.Equals(SelectedRegion.Shape, shape, StringComparison.Ordinal))
@@ -383,6 +390,8 @@ public sealed partial class MapEditorSession
             return MapEditorEditResult.Failed("Select a region before changing size.");
         }
 
+        if (SelectedRegion.Outline is not null) return MapEditorEditResult.Failed(OutlineIsFixed);
+
         var clamped = ClampSize(size);
         if (SelectedRegion.Size == clamped)
         {
@@ -402,6 +411,8 @@ public sealed partial class MapEditorSession
         {
             return MapEditorEditResult.Failed("Select a region before changing radius.");
         }
+
+        if (SelectedRegion.Outline is not null) return MapEditorEditResult.Failed(OutlineIsFixed);
 
         var clamped = MathF.Max(MinShapeDimension * 0.5f, radius);
         if (MathF.Abs(SelectedRegion.Radius - clamped) < 0.001f)
@@ -716,7 +727,10 @@ public sealed partial class MapEditorSession
             region.BlocksBuilding,
             region.AllowsBuilding,
             region.Tags.ToArray(),
-            region.Cover);
+            region.Cover)
+        {
+            Outline = region.Outline
+        };
     }
 
     private static MapEditorObject CloneObject(MapEditorObject mapObject)

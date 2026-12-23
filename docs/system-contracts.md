@@ -415,6 +415,7 @@ Prototype behavior:
 - pathing uses a cached 8 px clearance field around live building footprints, blocking terrain, and hostile wall segments. A unit passes where the clearance is at least its `collision_radius`. When a building appears or goes, only the ground around it is measured again.
 - a unit standing in blocked space, such as a building placed on top of it, walks to its nearest passable cell with a legal escape segment. The escape may leave a blocker already intersecting the unit, but cannot cross another obstacle or hostile wall.
 - a blocked or unreachable destination resolves to the nearest reachable point near it, and paths are straightened wherever the unit has line of sight
+- attackers spread out around the point they shoot from. A place that water, a cliff or a wall cuts off from that point is not used, or the man would run around the lake to reach it.
 - an order to somewhere sealed off by a hostile energy wall takes the unit up to the wall. An attack order carries on by itself when the wall falls; a move order ends at the wall.
 - movement fallback does not count as reachability for AI dispatch or placement checks. Those checks require the requested point's component, or a reachable approach to a building's outline.
 - straightening checks every crossed grid cell and diagonal corner; swept segments clear building outlines by the full unit radius and stay outside hostile wall bands
@@ -453,6 +454,7 @@ Prototype behavior:
 - bridges are authored on `MapDefinition.map_objects`; they are not separate neutral-infrastructure records
 - water or ravine terrain remains blocked, and an intact bridge creates the passable crossing through that blocked terrain
 - when a bridge reaches zero health, it becomes broken, emits a `bridge_collapsed` simulation event, and no longer subtracts passability from the blocked terrain beneath it
+- attackers of a bridge walk up to the part of it nearest to them, not to its middle
 - bridge damage is explicit; idle unit auto-fire should not target bridges as if they were normal hostile units or buildings
 - a Grunt can repair or rebuild a bridge by physically reaching its geometry and working over time
 - bridge repair chooses a reachable work point within 1.5 content units of that geometry. It may use the other bank when the nearest bank is sealed; if no work point is reachable, it drops the order rather than retrying every tick.
@@ -502,19 +504,23 @@ Acceptance checks:
 
 ## Elevation
 
-Decided 2026-09-30, debuting in Level 2. This section records the planned contract; the implementation plan is Track D of `docs/3d-presentation-plan.md`.
+Decided 2026-09-30, debuting in Level 2. Height, slopes and building on slopes are built. **Height does not change weapon range or sight yet.** The implementation plan is Track D of `docs/3d-presentation-plan.md`, the map format is in [Land shapes](content-data-spec.md#land-shapes).
 
 Owns:
 
-- the ground height field built from authored map shapes (hill, ridge, plateau, depression) and water levels
+- the ground height field built from authored map shapes (hill, ridge, plateau)
 - slope passability
 - height-scaled weapon range and exploration sight
 
-Planned behavior:
+Built:
 
-- **Height is simulation truth.** Terrain art (including any Gaea dressing) follows the height field and never defines it.
-- **Slope passability:** cells steeper than the maximum walkable slope block movement (starting proposal 30°). There are no slope speed modifiers.
-- **Placement:** buildings need near-flat ground under their footprint (starting proposal: at most 8°).
+- **Height is simulation truth.** Terrain art (including any Gaea dressing) follows the height field and never defines it. A map without height shapes has no height field and plays as before.
+- **Slope passability:** ground steeper than 30° blocks movement for everyone, like a rock. There are no slope speed modifiers. A unit that ends up on a cliff anyway may climb off it.
+- **Placement:** every part of the footprint needs ground of at most 8°. Otherwise the preview says it is too steep to build there.
+- **Clicks go to the ground under the pointer.** Where a cliff hides something behind it, that is the cliff.
+
+Planned:
+
 - **Weapon range** scales with height difference Δh (shooter minus target, in meters). Starting proposal:
   - effective range = base × (1 + 0.06 × Δh), clamped to 0.6×–1.25×
   - a target more than 6 m above the shooter can only be hit from within 2 m horizontally
@@ -523,7 +529,7 @@ Planned behavior:
 - **Hill crests do not block shots yet.** Crest cover is a possible upgrade after Level 2 playtests.
 - **Tunables** live in content data (`elevation_rules`), not code constants.
 
-Acceptance checks (when implemented):
+Acceptance checks (the ones for range and sight wait for that step):
 
 - effective range and sight match the formula at sample height differences, including both clamps and the hard block
 - paths climb gentle slopes and route around steep faces

@@ -127,6 +127,11 @@ internal static class MapEditorSmoke
             Assert(savedMap.TerrainRegions.Single(region => region.Id == "central_island_buildable").Center == new SimVector2(40, 15), "map editor save persists region edits to map JSON");
             Assert(savedMap.MapObjects.Single(item => item.Id == "bridge_central_isle_west").Center == new SimVector2(-340, 10), "map editor save persists object edits to map JSON");
 
+            var lake = context.WellsAtTheRidgeMap.TerrainRegions.Single(region => region.Id == "island_lake").Outline!;
+            var savedLake = savedMap.TerrainRegions.Single(region => region.Id == "island_lake").Outline!;
+            Assert(savedLake.Rings.Count == lake.Rings.Count && savedLake.Rings.Zip(lake.Rings).All(pair => pair.First.SequenceEqual(pair.Second)), "map editor save keeps the traced shoreline exactly");
+            Assert(savedMap.HeightShapes.Count == context.WellsAtTheRidgeMap.HeightShapes.Count && savedMap.Roads.Count == context.WellsAtTheRidgeMap.Roads.Count, "map editor save keeps the raised ground and the roads");
+
             var secondPreview = MapEditorPersistence.CreatePreview(tempRoot, session);
             Assert(!secondPreview.HasChanges, "map editor save preview reports no changes after writing the same edits");
         }

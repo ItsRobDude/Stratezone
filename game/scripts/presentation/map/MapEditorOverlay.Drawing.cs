@@ -323,6 +323,9 @@ public partial class MapEditorOverlay
         return tags.Count > 2 ? $"{text} ..." : text;
     }
 
+    // An outline never changes in the editor, only its center does.
+    private readonly Dictionary<MapPolygon, (Vector2[][] Pieces, Vector2[][] Rings)> _outlines = [];
+
     private void DrawRegions()
     {
         foreach (var region in _session.Regions)
@@ -355,6 +358,14 @@ public partial class MapEditorOverlay
                 {
                     DrawArc(ToGodot(region.Center), region.Radius + 2.0f, 0, Mathf.Tau, 72, UiPalette.AccentCommand, 1.0f);
                 }
+            }
+            else if (region.Outline is { } shape)
+            {
+                if (!_outlines.TryGetValue(shape, out var drawing))
+                    _outlines[shape] = drawing = (OutlineDrawing.Pieces(shape), OutlineDrawing.Rings(shape));
+                DrawSetTransform(ToGodot(region.Center));
+                OutlineDrawing.Draw(this, drawing.Pieces, drawing.Rings, fill, hovered ? UiPalette.AccentCommand : outline, selected ? 4.0f : 2.0f);
+                DrawSetTransform(Vector2.Zero);
             }
         }
     }

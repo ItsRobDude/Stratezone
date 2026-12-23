@@ -31,7 +31,7 @@ internal sealed partial class ShellBursts : Node3D
         _next = (_next + 1) % Limit;
         _live.RemoveAll(burst => burst.Index == index);
         var data = new Color(GD.Randf(), 0, radius, ground ? 1 : 0);
-        _ground.SetInstanceTransform(index, new Transform3D(Basis.Identity, new Vector3(point.X, 0.004f, point.Z)));
+        _ground.SetInstanceTransform(index, new Transform3D(Basis.Identity, point with { Y = GroundLift.HeightAt(new Vector2(point.X, point.Z) * Simulation.RtsSimulation.ContentUnitScale) + 0.004f }));
         _fire.SetInstanceTransform(index, new Transform3D(Basis.Identity, point));
         Apply(index, data);
         _live.Add((index, data));

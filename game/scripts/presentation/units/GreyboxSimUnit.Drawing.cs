@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class GreyboxSimUnit
@@ -124,7 +125,7 @@ public partial class GreyboxSimUnit
         }
 
         var alpha = Mathf.Clamp(_state.HitFlashSeconds / 0.28f, 0.0f, 1.0f);
-        var origin = ToLocal(new Vector2(_state.LastIncomingAttackOrigin.Value.X, _state.LastIncomingAttackOrigin.Value.Y));
+        var origin = ToLocal(GroundLift.ToCanvas(_state.LastIncomingAttackOrigin.Value));
         var direction = origin.Length() > 0.001f ? origin.Normalized() : new Vector2(-1, 0);
         var tracerStart = direction * 46.0f;
         var tracerEnd = direction * 10.0f;
@@ -153,7 +154,7 @@ public partial class GreyboxSimUnit
         }
 
         var alpha = Mathf.Clamp(_state.AttackFlashSeconds / 0.22f, 0.0f, 1.0f);
-        var target = ToLocal(new Vector2(_state.LastAttackTargetPosition.Value.X, _state.LastAttackTargetPosition.Value.Y));
+        var target = ToLocal(GroundLift.ToCanvas(_state.LastAttackTargetPosition.Value));
         var direction = target.Length() > 0.001f ? target.Normalized() : new Vector2(1, 0);
         var muzzle = direction * 30.0f;
         if (ModelActive)
@@ -415,7 +416,7 @@ public partial class GreyboxSimUnit
         for (var index = _state.CurrentWaypointIndex; index < _state.PathWaypoints.Count && drawn < 8; index++, drawn++)
         {
             var waypoint = _state.PathWaypoints[index];
-            var localWaypoint = ToLocal(new Vector2(waypoint.X, waypoint.Y));
+            var localWaypoint = ToLocal(GroundLift.ToCanvas(waypoint));
             canvas.DrawLine(previous, localWaypoint, color, 1.5f);
             canvas.DrawCircle(localWaypoint, 3.0f, color);
             previous = localWaypoint;
@@ -423,7 +424,7 @@ public partial class GreyboxSimUnit
 
         if (drawn == 0 && _state.MoveTarget is not null)
         {
-            canvas.DrawLine(previous, ToLocal(new Vector2(_state.MoveTarget.Value.X, _state.MoveTarget.Value.Y)), color, 1.5f);
+            canvas.DrawLine(previous, ToLocal(GroundLift.ToCanvas(_state.MoveTarget.Value)), color, 1.5f);
         }
     }
 

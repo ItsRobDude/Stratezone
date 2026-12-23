@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class Main
@@ -182,9 +183,10 @@ public partial class Main
                 return;
             }
         }
+        var ground = GroundLift.ToMap(worldPosition);
         QueueUnitOrders(selected.Select((unit, index) => (SimulationCommand)new MoveUnitCommand(
-            unit.EntityId, ToSim(worldPosition + GetGroupOffset(index, selected.Length)))).ToArray(),
-            "ui.action.moving_units", SimulationMessage.Args(("x", $"{worldPosition.X:0}"), ("y", $"{worldPosition.Y:0}")),
+            unit.EntityId, ToSim(ground + GetGroupOffset(index, selected.Length)))).ToArray(),
+            "ui.action.moving_units", SimulationMessage.Args(("x", $"{ground.X:0}"), ("y", $"{ground.Y:0}")),
             "ui.action.no_unit_selected");
     }
 
@@ -313,7 +315,7 @@ public partial class Main
             return null;
         }
 
-        var simPosition = ToSim(worldPosition);
+        var simPosition = ToSim(GroundLift.ToMap(worldPosition));
         return _simulation.Bridges
             .Where(bridge => bridge.Contains(simPosition, 12.0f))
             .OrderBy(bridge => bridge.DistanceTo(simPosition))
@@ -327,7 +329,7 @@ public partial class Main
             return view.ContainsInteractionPoint(worldPosition);
         }
 
-        return building.Footprint.Contains(ToSim(worldPosition));
+        return building.Footprint.Contains(ToSim(GroundLift.ToMap(worldPosition)));
     }
 
     private float BuildingHitDistance(BuildingState building, Vector2 worldPosition)
@@ -337,7 +339,7 @@ public partial class Main
             return view.DistanceToInteractionBounds(worldPosition);
         }
 
-        return ToGodot(building.Position).DistanceTo(worldPosition);
+        return GroundLift.ToCanvas(building.Position).DistanceTo(worldPosition);
     }
 
     private static Vector2 ToGodot(SimVector2 vector)

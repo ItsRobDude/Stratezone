@@ -21,7 +21,8 @@ public sealed class ContentCatalog
         Dictionary<string, MapDefinition> maps,
         Dictionary<string, MissionDefinition> missions,
         Dictionary<string, EnemyDoctrineDefinition> enemyDoctrines,
-        CombatRulesDefinition combatRules)
+        CombatRulesDefinition combatRules,
+        ElevationRulesDefinition elevationRules)
     {
         _units = units;
         _buildings = buildings;
@@ -31,6 +32,7 @@ public sealed class ContentCatalog
         _missions = missions;
         _enemyDoctrines = enemyDoctrines;
         CombatRules = combatRules;
+        ElevationRules = elevationRules;
     }
 
     public IReadOnlyDictionary<string, UnitDefinition> Units => _units;
@@ -40,6 +42,7 @@ public sealed class ContentCatalog
     public IReadOnlyDictionary<string, MapDefinition> Maps => _maps;
     public IReadOnlyDictionary<string, MissionDefinition> Missions => _missions;
     public CombatRulesDefinition CombatRules { get; }
+    public ElevationRulesDefinition ElevationRules { get; }
 
     public UnitDefinition GetUnit(string id)
     {
@@ -109,7 +112,8 @@ public sealed class ContentCatalog
             entry => EnemyDoctrineDefinition.Read(entry.Value),
             StringComparer.Ordinal);
         var combatRules = CombatRulesDefinition.Load(reader, "data/combat/combat_rules.json");
-        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions, enemyDoctrines, combatRules);
+        var elevationRules = ElevationRulesDefinition.Load(reader, "data/maps/elevation_rules.json");
+        return new ContentCatalog(units, buildings, barracksUpgrades, resourceWells, maps, missions, enemyDoctrines, combatRules, elevationRules);
     }
 
     private static Dictionary<string, UnitDefinition> LoadUnits(IGameDataReader reader, string path)
@@ -286,7 +290,11 @@ public sealed class ContentCatalog
                 LoadMapRegions(record),
                 LoadMapObjects(record),
                 LoadStringArray(record, "tags"),
-                LoadPlayableBounds(record));
+                LoadPlayableBounds(record))
+            {
+                HeightShapes = HeightShapeDefinition.LoadAll(record),
+                Roads = MapRoadDefinition.LoadAll(record)
+            };
 
             maps.Add(map.Id, map);
         }
@@ -350,9 +358,22 @@ public sealed class ContentCatalog
                 region.TryGetProperty("blocks_building", out var blocksBuilding) && blocksBuilding.GetBoolean(),
                 region.TryGetProperty("allows_building", out var allowsBuilding) && allowsBuilding.GetBoolean(),
                 LoadStringArray(region, "tags"),
-                GetOptionalFloat(region, "cover")))
+                GetOptionalFloat(region, "cover"))
+            {
+                Outline = LoadOutline(region)
+            })
             .Where(region => region.Id.Length > 0)
             .ToArray();
+    }
+
+    // Points count from the region's center, so moving the center moves all of it.
+    private static MapPolygon? LoadOutline(JsonElement region)
+    {
+        if (!region.TryGetProperty("points", out var points)) return null;
+        var rings = new List<JsonElement> { points };
+        if (region.TryGetProperty("holes", out var holes)) rings.AddRange(holes.EnumerateArray());
+        return new MapPolygon(rings.Select(ring => ring.EnumerateArray().Select(LoadVector).ToArray()))
+            .MovedBy(LoadVector(region.GetProperty("center")));
     }
 
     private static void LoadMissionFile(
@@ -651,7 +672,7 @@ public sealed class ContentCatalog
         return new FootprintDefinition(parts);
     }
 
-    private static SimVector2 LoadVector(JsonElement record)
+    internal static SimVector2 LoadVector(JsonElement record)
     {
         return new SimVector2(
             record.GetProperty("x").GetSingle(),

@@ -59,7 +59,7 @@ func shot(take: String, at: Vector2, zoom := 1.0):
     look(at, zoom)
     var layer = world.get_node("MissionUnits")
     layer.Align(camera)
-    world.get_node("FirstLandingTerrain").Align(layer)
+    world.get_node("MissionTerrain").Align(layer)
     world.get_node("PlacementGhost").queue_redraw()
     for i in 6: await RenderingServer.frame_post_draw
     var path := ProjectSettings.globalize_path(OUT)

@@ -110,7 +110,7 @@ internal static class ShortcutSmoke
 
                 sim.Step();
                 var grid = sim.GetNavigationGrid();
-                var fresh = new NavigationGrid(bounds);
+                var fresh = new NavigationGrid(bounds, sim.Ground);
                 fresh.Refresh(sim.Buildings, sim.GetNavigationWalls(), map.TerrainRegions, sim.Bridges);
                 walls += sim.EnergyWalls.Count;
                 for (var cell = 0; cell < grid.CellCount; cell++)

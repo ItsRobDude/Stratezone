@@ -193,13 +193,9 @@ public sealed partial class RtsSimulation
             return;
         }
 
-        var directionFromTarget = (attacker.Position - target.Center).Normalized();
-        if (directionFromTarget.Length() <= 0.0001f)
-        {
-            directionFromTarget = new SimVector2(-1.0f, 0.0f);
-        }
-
-        var approachPoint = target.Center + (directionFromTarget * StandOff(attacker));
+        // From the nearest part of it. Its middle can be on the far side of an enemy wall.
+        var nearest = target.Definition.ClosestPoint(attacker.Position);
+        var approachPoint = nearest + ((attacker.Position - nearest).Normalized() * StandOff(attacker));
         WalkIntoRange(attacker, target, approachPoint, target.DistanceTo, target.Definition.BoundingRadius, deltaSeconds);
     }
 
@@ -209,6 +205,14 @@ public sealed partial class RtsSimulation
         UnitState attacker, object target, SimVector2 approachPoint, Func<SimVector2, float> distanceTo, float targetRadius, float deltaSeconds)
     {
         var plan = attacker.FiringSpot is { } known && known.Target == target && known.MapRevision == MapRevisionFor(attacker) ? attacker.FiringSpot : null;
+        var grid = PlansWithWhatItHasSeen(attacker) ? GetEnemyKnownGrid() : GetNavigationGrid();
+        // A place across the water or behind a wall is no use. The nearest free ground to it can be on the far shore.
+        if (attacker.TargetFormationOffset != default &&
+            !grid.HasLineOfSight(approachPoint, approachPoint + attacker.TargetFormationOffset, UnitRadius(attacker), attacker.FactionId))
+        {
+            attacker.TargetFormationOffset = default;
+        }
+
         MoveUnitToward(attacker, plan?.Spot ?? approachPoint + attacker.TargetFormationOffset, deltaSeconds);
         var range = ToWorldRadius(attacker.Definition.AttackRange);
         if (attacker.MoveTarget is not null || distanceTo(attacker.Position) <= range) return;
@@ -220,7 +224,6 @@ public sealed partial class RtsSimulation
 
         if (plan is not null) return; // He is there, or there is no such spot.
         DebugPathRequestCount++;
-        var grid = PlansWithWhatItHasSeen(attacker) ? GetEnemyKnownGrid() : GetNavigationGrid();
         var spot = PathfindingSystem.FindFiringSpot(grid, attacker.Position, distanceTo, targetRadius, range, UnitRadius(attacker), attacker.FactionId);
         attacker.FiringSpot = (target, MapRevisionFor(attacker), spot);
         if (spot is { } point) SetUnitPathTo(attacker, point);

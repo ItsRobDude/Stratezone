@@ -189,7 +189,10 @@ public sealed partial class MapEditorSession
                     region.BlocksBuilding,
                     region.AllowsBuilding,
                     region.Tags.ToArray(),
-                    region.Cover));
+                    region.Cover)
+                {
+                    Outline = region.Outline?.MovedBy(region.Center * -1.0f)
+                });
             }
 
             foreach (var mapObject in map.MapObjects)
@@ -369,7 +372,10 @@ public sealed partial class MapEditorSession
                     region.BlocksBuilding,
                     region.AllowsBuilding,
                     region.Tags.ToArray(),
-                    region.Cover))
+                    region.Cover)
+                {
+                    Outline = region.Outline?.MovedBy(region.Center)
+                })
                 .ToArray(),
             MapObjects = _objects
                 .Select(mapObject => new MapObjectDefinition(
@@ -517,6 +523,11 @@ public sealed partial class MapEditorSession
         else if (region.Shape == "circle")
         {
             builder.AppendLine($"  \"radius\": {FormatNumber(region.Radius)},");
+        }
+        else if (region.Outline is { } outline)
+        {
+            builder.AppendLine($"  \"points\": {FormatRing(outline.Rings[0])},");
+            builder.AppendLine($"  \"holes\": [{string.Join(", ", outline.Rings.Skip(1).Select(FormatRing))}],");
         }
 
         builder.AppendLine($"  \"blocks_movement\": {FormatBool(region.BlocksMovement)},");
@@ -724,6 +735,9 @@ public sealed partial class MapEditorSession
     {
         return value ? "true" : "false";
     }
+
+    private static string FormatRing(IReadOnlyList<SimVector2> ring) =>
+        $"[{string.Join(", ", ring.Select(point => $"{{ \"x\": {FormatNumber(point.X)}, \"y\": {FormatNumber(point.Y)} }}"))}]";
 
     private static string FormatShapeSize(string shape, SimVector2 size, float radius)
     {

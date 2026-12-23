@@ -20,6 +20,10 @@ internal sealed partial class NavigationGrid
     public const float MaxClearance = 64.0f;
 
     private readonly PlayableBounds _bounds;
+    private readonly HeightField? _ground;
+    // Slopes and blocking regions as if no bridge stood. They only change with the map.
+    private bool[]? _tooSteep;
+    private bool[]? _coveredByRegion;
     private readonly float[] _terrainClearance;
     private readonly float[] _buildingClearance;
     private readonly float[] _clearance;
@@ -48,9 +52,10 @@ internal sealed partial class NavigationGrid
     private int[] _searchStamp = [];
     private int _searchGeneration;
 
-    public NavigationGrid(PlayableBounds bounds)
+    public NavigationGrid(PlayableBounds bounds, HeightField? ground = null)
     {
         _bounds = bounds;
+        _ground = ground;
         Columns = Math.Max(1, (int)MathF.Ceiling(bounds.Width / CellSize));
         Rows = Math.Max(1, (int)MathF.Ceiling(bounds.Height / CellSize));
         _terrainClearance = new float[CellCount];
@@ -351,6 +356,7 @@ internal sealed partial class NavigationGrid
 
         if (changed)
         {
+            if (!ReferenceEquals(_regionKey, regions)) _coveredByRegion = null;
             _regionKey = regions;
             _bridgeKey.Clear();
             _bridgeKey.AddRange(bridges.Select(bridge => bridge.IsIntact));
@@ -418,24 +424,15 @@ internal sealed partial class NavigationGrid
 
     private void RebuildTerrain(IReadOnlyList<MapRegionDefinition> regions, IReadOnlyList<BridgeState> bridges)
     {
-        // Rasterize every cell intersecting blocking terrain, including sub-cell barriers.
-        // An intact bridge must cover the whole cell before it removes that blocker.
+        _tooSteep ??= FindSteepCells();
+        _coveredByRegion ??= FindRegionCells(regions);
         var blocked = new bool[CellCount];
         var anyBlocked = false;
-        foreach (var region in regions.Where(region => region.BlocksMovement))
+        for (var cell = 0; cell < CellCount; cell++)
         {
-            var halfExtent = region.Shape == "circle"
-                ? new SimVector2(region.Radius, region.Radius)
-                : region.Size * 0.5f;
-            ForEachCellIn(region.Center - halfExtent, region.Center + halfExtent, cell =>
-            {
-                var center = CellCenter(cell);
-                if (RegionOverlapsCell(region, center) && !bridges.Any(bridge => bridge.IsIntact && BridgeCoversCell(bridge, center)))
-                {
-                    blocked[cell] = true;
-                    anyBlocked = true;
-                }
-            });
+            // An intact bridge must cover the whole cell before it removes that blocker.
+            blocked[cell] = _tooSteep[cell] || (_coveredByRegion[cell] && !IsBridged(cell, bridges));
+            anyBlocked |= blocked[cell];
         }
 
         if (!anyBlocked)
@@ -449,6 +446,76 @@ internal sealed partial class NavigationGrid
         {
             var distance = (float)(Math.Sqrt(squared[cell]) * CellSize) - (CellSize * 0.5f);
             _terrainClearance[cell] = blocked[cell] ? 0.0f : Math.Clamp(distance, 0.0f, MaxClearance);
+        }
+    }
+
+    private bool IsBridged(int cell, IReadOnlyList<BridgeState> bridges)
+    {
+        foreach (var bridge in bridges)
+        {
+            if (bridge.IsIntact && BridgeCoversCell(bridge, CellCenter(cell))) return true;
+        }
+
+        return false;
+    }
+
+    private bool[] FindSteepCells()
+    {
+        var steep = new bool[CellCount];
+        if (_ground is null) return steep;
+        for (var cell = 0; cell < CellCount; cell++) steep[cell] = _ground.IsTooSteepToWalk(CellCenter(cell));
+        return steep;
+    }
+
+    // Every cell that touches blocking terrain, including barriers smaller than a cell.
+    private bool[] FindRegionCells(IReadOnlyList<MapRegionDefinition> regions)
+    {
+        var covered = new bool[CellCount];
+        foreach (var region in regions.Where(region => region.BlocksMovement))
+        {
+            if (region.Outline is { } outline)
+            {
+                CoverPolygon(outline, covered);
+                continue;
+            }
+
+            var halfExtent = region.Shape == "circle"
+                ? new SimVector2(region.Radius, region.Radius)
+                : region.Size * 0.5f;
+            ForEachCellIn(region.Center - halfExtent, region.Center + halfExtent, cell =>
+            {
+                covered[cell] |= RegionOverlapsCell(region, CellCenter(cell));
+            });
+        }
+
+        return covered;
+    }
+
+    // Fills each row between the shores, then adds the cells a shore only cuts through.
+    private void CoverPolygon(MapPolygon outline, bool[] covered)
+    {
+        var crossings = new List<float>();
+        var area = AreaBetween(outline.Min, outline.Max);
+        for (var y = area.MinY; y <= area.MaxY; y++)
+        {
+            outline.CrossingsAt(CellCenter(y * Columns).Y, crossings);
+            for (var index = 0; index + 1 < crossings.Count; index += 2)
+            {
+                var first = Math.Max(0, (int)MathF.Ceiling(((crossings[index] - _bounds.MinX) / CellSize) - 0.5f));
+                var last = Math.Min(Columns - 1, (int)MathF.Floor(((crossings[index + 1] - _bounds.MinX) / CellSize) - 0.5f));
+                for (var x = first; x <= last; x++) covered[(y * Columns) + x] = true;
+            }
+        }
+
+        foreach (var (start, end) in outline.Edges)
+        {
+            var min = new SimVector2(MathF.Min(start.X, end.X), MathF.Min(start.Y, end.Y));
+            var max = new SimVector2(MathF.Max(start.X, end.X), MathF.Max(start.Y, end.Y));
+            ForEachCellIn(min, max, cell =>
+            {
+                covered[cell] = covered[cell] ||
+                    ConvexShape.Rect(CellCenter(cell), new SimVector2(CellSize, CellSize)).DistanceToSegment(start, end) <= 0.0f;
+            });
         }
     }
 

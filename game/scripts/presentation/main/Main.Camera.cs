@@ -30,7 +30,7 @@ public partial class Main
         var playerStart = FindMissionMarkerPosition("player_landing_zone") ??
             FindMissionMarkerPosition("player_base") ??
             new Vector2(140, 20);
-        _camera.Position = playerStart;
+        _camera.Position = GroundLift.ToCanvas(playerStart);
         _camera.Zoom = MapZoom(1.0f);
         ApplyPresentationZoom();
     }
@@ -42,7 +42,7 @@ public partial class Main
             return;
         }
 
-        _camera.Position = position;
+        _camera.Position = GroundLift.ToCanvas(position);
         ApplyPresentationZoom();
     }
 
@@ -152,6 +152,6 @@ public partial class Main
 
     private static bool IsCircleInsideWorldBounds(SimVector2 position, float radius, Rect2 bounds)
     {
-        return bounds.Grow(radius).HasPoint(new Vector2(position.X, position.Y));
+        return bounds.Grow(radius).HasPoint(GroundLift.ToCanvas(position));
     }
 }

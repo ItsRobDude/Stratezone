@@ -1,0 +1,15 @@
+{
+  "map_id": "map_wells_at_the_ridge_greybox",
+  "picture": "reference.jpg",
+  "origin_pixel": [858, 440],
+  "units_per_pixel": [1.3, 1.8],
+  "water": {
+    "region_id": "island_lake",
+    "seed_pixel": [700, 640],
+    "bridge_pixels": [[408, 398, 592, 462], [1106, 398, 1292, 462]],
+    "smallest_island_pixels": 20000,
+    "narrowest_inlet_pixels": 26,
+    "smoothing": 9,
+    "detail_pixels": 3.5
+  }
+}

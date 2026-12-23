@@ -97,6 +97,7 @@ internal static class NavigationRegressionSmoke
         var map = context.WellsAtTheRidgeMap with
         {
             PlayableBounds = new(-400, 400, -400, 400),
+            HeightShapes = [],
             TerrainRegions =
             [
                 Region("west", new(-110, 0), new(60, 500)),
@@ -124,7 +125,15 @@ internal static class NavigationRegressionSmoke
 
     private static void ValidateBridgeRepairChoosesReachableBank(SmokeTestContext context)
     {
-        var simulation = new RtsSimulation(context.Catalog, 4000, [], map: context.WellsAtTheRidgeMap);
+        // One channel with a bridge over it. Both ends of the channel are open, so the far bank can be reached on foot.
+        var map = context.WellsAtTheRidgeMap with
+        {
+            PlayableBounds = PlayableBounds.Default,
+            TerrainRegions = [Region("channel", new(-360, 0), new(240, 700))],
+            HeightShapes = [],
+            MapObjects = [new("bridge_over_channel", "bridge", "rect", new(-360, 0), new(270, 120), 0, 600, true, true, [])]
+        };
+        var simulation = new RtsSimulation(context.Catalog, 4000, [], map: map);
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-940, 0));
         foreach (var y in new[] { -84.0f, 0.0f, 84.0f })
             Assert(simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, new(-535, y)).Success, "the bank blockers use legal six-pixel packing");
@@ -149,7 +158,7 @@ internal static class NavigationRegressionSmoke
     private static void ValidateUnreachableBridgeRepairStops(SmokeTestContext context)
     {
         var definition = new MapObjectDefinition("bridge_sealed", "bridge", "rect", new(0, 0), new(100, 20), 0, 100, true, true, []);
-        var map = context.WellsAtTheRidgeMap with { TerrainRegions = [], MapObjects = [definition], PlayableBounds = PlayableBounds.Default };
+        var map = context.WellsAtTheRidgeMap with { TerrainRegions = [], HeightShapes = [], MapObjects = [definition], PlayableBounds = PlayableBounds.Default };
         var simulation = new RtsSimulation(context.Catalog, 4000, [], map: map);
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(-600, -400));
         for (var along = -150; along <= 150; along += 50)

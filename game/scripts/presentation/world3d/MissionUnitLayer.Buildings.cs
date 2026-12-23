@@ -78,7 +78,7 @@ public partial class MissionUnitLayer
             if (!_silhouettes.ContainsKey(id))
                 _silhouettes.Add(id, new BuildingSilhouette(model.Root, model.Meshes));
         }
-        model.Root.Position = Ground(view.Position);
+        model.Root.Position = Ground(new Vector2(state.Position.X, state.Position.Y));
         model.Root.Visible = true;
         view.SetModel(_silhouettes[id], false);
     }

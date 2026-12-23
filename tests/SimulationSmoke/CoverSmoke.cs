@@ -37,7 +37,7 @@ internal static class CoverSmoke
 
     private static RtsSimulation Field(SmokeTestContext context, float? kneelDelay, params MapRegionDefinition[] regions)
     {
-        var map = context.WellsAtTheRidgeMap with { PlayableBounds = new(-900, 900, -600, 600), TerrainRegions = regions, MapObjects = [] };
+        var map = context.WellsAtTheRidgeMap with { PlayableBounds = new(-900, 900, -600, 600), TerrainRegions = regions, HeightShapes = [], MapObjects = [] };
         // The enemy has no plans of its own here.
         var profile = EnemyAiProfileDefinition.Default with { FirstAttackDelaySeconds = 9999, FirstPatrolDelaySeconds = 9999 };
         if (kneelDelay is { } delay)
@@ -358,7 +358,7 @@ internal static class CoverSmoke
 
     private static void ValidateEditorKeepsCover(SmokeTestContext context)
     {
-        var source = context.WellsAtTheRidgeMap with { TerrainRegions = [Rock], MapObjects = [] };
+        var source = context.WellsAtTheRidgeMap with { TerrainRegions = [Rock], HeightShapes = [], MapObjects = [] };
         var session = new MapEditorSession();
         session.Load(context.WellsAtTheRidgeMission, source);
         AssertNear(session.ApplyToMap(source).TerrainRegions.Single().Cover, 0.4f, "the editor keeps cover");

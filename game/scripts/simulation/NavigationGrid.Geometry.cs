@@ -155,7 +155,17 @@ internal sealed partial class NavigationGrid
             covered = true;
         }
 
-        return covered;
+        // Somebody who ended up on a cliff may climb off it.
+        return covered || (IsNearCliff(CellCenter(cell), padding) && IsNearCliff(start, padding));
+    }
+
+    private bool IsNearCliff(SimVector2 point, float distance)
+    {
+        if (_ground is null) return false;
+        var near = false;
+        var reach = new SimVector2(distance, distance);
+        ForEachCellIn(point - reach, point + reach, cell => near |= _tooSteep![cell] && CellCenter(cell).DistanceTo(point) <= distance);
+        return near;
     }
 
     private static bool RegionOverlapsCell(MapRegionDefinition region, SimVector2 center)

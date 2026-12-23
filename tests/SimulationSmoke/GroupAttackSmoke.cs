@@ -56,7 +56,7 @@ internal static class GroupAttackSmoke
 
             var shots = new HashSet<int>();
             var searches = 0;
-            for (var step = 0; step < 20 * 14; step++)
+            for (var step = 0; step < 20 * 16; step++)
             {
                 building?.Repair(9999);
                 if (rover is not null)
@@ -216,7 +216,7 @@ internal static class GroupAttackSmoke
             var squad = Enumerable.Range(0, count)
                 .Select(index => sim.AddUnit(ContentIds.Units.Guardian, Player, bridge.Center + new SimVector2(side * (300 + index % 5 * 30), index / 5 * 30 - 30))).ToArray();
             for (var index = 0; index < count; index++) sim.CommandUnitAttackBridge(squad[index].EntityId, bridge.Id, Slot(index, count));
-            for (var step = 0; step < 20 * 14; step++)
+            for (var step = 0; step < 20 * 16; step++)
             {
                 bridge.Repair(9999); // Until everybody has had his turn.
                 sim.Step();

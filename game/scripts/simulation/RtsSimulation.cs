@@ -64,6 +64,7 @@ public sealed partial class RtsSimulation
         _catalog = catalog;
         _map = map;
         _playableBounds = map?.PlayableBounds ?? PlayableBounds.Default;
+        Ground = HeightField.Create(map, catalog.ElevationRules);
         _playerFog = new FogOfWarState(_playableBounds.MinX, _playableBounds.MaxX, _playableBounds.MinY, _playableBounds.MaxY, FogCellSize);
         _enemyFog = new FogOfWarState(_playableBounds.MinX, _playableBounds.MaxX, _playableBounds.MinY, _playableBounds.MaxY, FogCellSize);
         Materials = startingMaterials;
@@ -102,6 +103,9 @@ public sealed partial class RtsSimulation
     public IReadOnlyList<SimulationEvent> Events => _events;
     public FogOfWarState PlayerFog => _playerFog;
     public MapDefinition? Map => _map;
+
+    // Null on a map that is flat everywhere.
+    public HeightField? Ground { get; }
     public PlayableBounds PlayableBounds => _playableBounds;
     public MissionState MissionState { get; private set; } = new(MissionStatus.Active, "Objective: establish the outpost.");
     public float ElapsedSeconds => _elapsedSeconds;
@@ -222,6 +226,15 @@ public sealed partial class RtsSimulation
                 "Blocked by terrain.",
                 null,
                 "sim.placement.blocked_by_terrain");
+        }
+
+        if (Ground?.IsLevelUnder(footprint) == false)
+        {
+            return new PlacementValidation(
+                false,
+                "The ground is too steep.",
+                null,
+                "sim.placement.too_steep");
         }
 
         if (_map?.AllowsBuildingAt(footprint) == false)

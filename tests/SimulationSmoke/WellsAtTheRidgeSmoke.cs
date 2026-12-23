@@ -29,8 +29,8 @@ internal static class WellsAtTheRidgeSmoke
         var afterHubPowerPlant = simulation.TryPlaceBuilding(ContentIds.Buildings.PowerPlant, runtime.Markers["player_landing_zone"] + new SimVector2(-260, -120));
         Assert(afterHubPowerPlant.Success, $"Level 2 allows normal building after the Colony Hub is deployed ({afterHubPowerPlant.MessageKey}: {afterHubPowerPlant.Message})");
 
-        var westWater = runtime.Map.TerrainRegions.Single(region => region.Id == "west_channel_water");
-        var blockedTerrainPlacement = simulation.ValidatePlacement(ContentIds.Buildings.PowerPlant, westWater.Center);
+        var lake = runtime.Map.TerrainRegions.Single(region => region.Id == "island_lake");
+        var blockedTerrainPlacement = simulation.ValidatePlacement(ContentIds.Buildings.PowerPlant, new SimVector2(-440, 200));
         Assert(!blockedTerrainPlacement.IsLegal, "Level 2 water channel rejects building placement");
         Assert(blockedTerrainPlacement.MessageKey == "sim.placement.blocked_by_terrain", "blocked terrain placement returns a stable message key");
         var firstPylonPlacement = simulation.ValidatePlacement(ContentIds.Buildings.Pylon, new SimVector2(-1340, 60));

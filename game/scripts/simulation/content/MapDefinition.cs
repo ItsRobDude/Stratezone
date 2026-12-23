@@ -30,6 +30,10 @@ public sealed record MapDefinition(
     IReadOnlyList<string> Tags,
     PlayableBounds PlayableBounds)
 {
+    // Raised ground, and where it is worn by traffic.
+    public IReadOnlyList<HeightShapeDefinition> HeightShapes { get; init; } = [];
+    public IReadOnlyList<MapRoadDefinition> Roads { get; init; } = [];
+
     public bool HasBuildableClearings => TerrainRegions.Any(region => region.AllowsBuilding);
     public bool UsesRestrictedBuildRegions => RequiresBuildableRegions && HasBuildableClearings;
 
@@ -129,16 +133,21 @@ public sealed record MapRegionDefinition(
     IReadOnlyList<string> Tags,
     float Cover = 0.0f)
 {
+    // Only for the shape "polygon", in map coordinates.
+    public MapPolygon? Outline { get; init; }
+
     public bool Contains(SimVector2 position, float padding = 0.0f)
     {
         return Shape switch
         {
             "rect" => IsInsideRect(position, padding),
             "circle" => Center.DistanceTo(position) <= Radius + padding,
+            "polygon" => Outline?.Contains(position, padding) == true,
             _ => false
         };
     }
 
+    // Null for a polygon, which can have any outline.
     public ConvexShape? ToShape()
     {
         return Shape switch
@@ -151,7 +160,7 @@ public sealed record MapRegionDefinition(
 
     public bool Overlaps(BuildingFootprint footprint)
     {
-        return ToShape() is { } shape && footprint.DistanceTo(shape) <= 0.0f;
+        return Outline?.Overlaps(footprint) ?? (ToShape() is { } shape && footprint.DistanceTo(shape) <= 0.0f);
     }
 
     private bool IsInsideRect(SimVector2 position, float padding)

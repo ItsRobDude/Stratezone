@@ -13,6 +13,8 @@ public partial class MissionUnitLayer : Sprite2D
     private readonly Dictionary<int, MissionUnitModel> _models = [];
     private readonly List<FallenSoldier> _fallen = [];
     private BloodStains _blood = null!;
+    private MeshInstance3D _shadows = null!;
+    private HeightField? _ground;
     // Ids are never used twice, so a dead tank stays in here and its last shell still explains the hit on its target.
     private readonly Dictionary<int, float> _shellFlashes = [];
     private readonly List<(Vector3 Gun, Vector3 Center, int? TargetId, float Radius)> _landing = [];
@@ -51,7 +53,7 @@ public partial class MissionUnitLayer : Sprite2D
         var fill = new DirectionalLight3D { LightColor = new("bedbff"), LightEnergy = 0.84f };
         _viewport.AddChild(fill);
         fill.LookAt(new Vector3(-0.66f, -0.44f, 0.4f));
-        _viewport.AddChild(new MeshInstance3D
+        _viewport.AddChild(_shadows = new MeshInstance3D
         {
             Name = "Shadows", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Mesh = new PlaneMesh { Size = new(800, 800) },
@@ -62,6 +64,14 @@ public partial class MissionUnitLayer : Sprite2D
         });
         _viewport.AddChild(_blood = new BloodStains());
         _viewport.AddChild(_bursts = new ShellBursts());
+    }
+
+    /// <summary>Shadows fall on the ground of this mission.</summary>
+    public void UseGround(HeightField? ground)
+    {
+        if (ReferenceEquals(ground, _ground)) return;
+        _ground = ground;
+        _shadows.Mesh = ground is null ? new PlaneMesh { Size = new(800, 800) } : LandMesh.Plain(ground);
     }
 
     // Project the entire game board once, so ground distances, unit positions and
@@ -75,8 +85,11 @@ public partial class MissionUnitLayer : Sprite2D
     /// </summary>
     public static float ScreenFactor(Vector2 screen) => Mathf.Max(0.5f, Mathf.Min(screen.X / 1280, screen.Y / 720));
 
-    public static Vector3 Ground(Vector2 point) =>
-        new(point.X / PixelsPerMeter, 0, point.Y / PixelsPerMeter);
+    /// <summary>A place on the map, at the height of its ground.</summary>
+    public static Vector3 Ground(Vector2 point) => Flat(point) + Vector3.Up * GroundLift.HeightAt(point);
+
+    /// <summary>For directions, and for the camera, which hangs over the canvas and not over the ground.</summary>
+    public static Vector3 Flat(Vector2 point) => new(point.X / PixelsPerMeter, 0, point.Y / PixelsPerMeter);
 
     /// <summary>Zoomed out so far that a soldier is about 20 pixels tall.</summary>
     internal bool IsFarZoom { get; private set; }
@@ -90,7 +103,7 @@ public partial class MissionUnitLayer : Sprite2D
         GlobalPosition = camera.GlobalPosition;
         Scale = Vector2.One / camera.Zoom;
         _camera.Size = size.Y * Scale.X / PixelsPerMeter;
-        _camera.Position = Ground(GlobalPosition) + new Vector3(0, 100, 100);
+        _camera.Position = Flat(GlobalPosition) + new Vector3(0, 100, 100);
     }
 
     public bool Supports(string unitId) => SceneFor(unitId) != null;

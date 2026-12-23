@@ -77,7 +77,7 @@ internal static class BuildingDestroyedRevealSmoke
         // passing across the wreck temporarily occupies every legal spot.
         var map = context.WellsAtTheRidgeMap with
         {
-            PlayableBounds = new(-110, 110, -105, 105), TerrainRegions = [], MapObjects = []
+            PlayableBounds = new(-110, 110, -105, 105), TerrainRegions = [], HeightShapes = [], MapObjects = []
         };
         var sim = new RtsSimulation(context.Catalog, 0, [], map: map);
         var hub = sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new(0, 0), ContentIds.Factions.PrivateMilitary);

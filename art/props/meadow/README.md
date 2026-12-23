@@ -6,9 +6,9 @@ Adapted from Rob's Crimson Moon flora and landscape studies (`arran_flora_v001`,
 
 ## Editing the battlefield
 
-- In the First Landing map, give a circular blocked region the tag `forest` or `rocks`. Set both movement and construction blocking. The grove and outcrop layouts follow the circle on reload. The layout uses metres converted from the simulated position at 24 px/m.
+- In any map with 3D ground, give a circular blocked region the tag `forest` or `rocks`. Set both movement and construction blocking. The grove and outcrop layouts follow the circle on reload. The layout uses metres converted from the simulated position at 24 px/m.
 - Keep tall trees and boulders inside the core. The shoulder uses low shrubs and loose rubble. Grass, wheel tracks and the open mineral apron allow passage. The pit mesh stays in the terrain when an Extractor is installed or lost.
 - Use F5 then P for the clearance overlay. Shift-click two points to compare infantry, Rover, Medium Tank and Heavy Tank routes. Shift-P swaps factions.
 - In the current layout, test the northern cut from (-75, -260) to (224, -260) and the southern spur from (-90, 192) to (321, 192). Allow a wider lane for the tanks around the southern spur. Keep room south of both Hub ramps.
 
-[MeadowScatter](../../../game/scripts/presentation/world3d/MeadowScatter.cs) batches instances by mesh. [MissionMeadow](../../../game/scripts/presentation/world3d/MissionMeadow.cs) caches the rendered ground below the fog and models. The terrain viewport updates on camera movement, resizing, changes to visible foundations and depletion. This is a desktop implementation. Check frame time while panning on Steam Deck before tuning density.
+[MeadowScatter](../../../game/scripts/presentation/world3d/MeadowScatter.cs) batches instances by mesh. [MissionTerrain](../../../game/scripts/presentation/world3d/MissionTerrain.cs) caches the rendered ground below the fog and models. The terrain viewport updates on camera movement, resizing, changes to visible foundations and depletion. This is a desktop implementation. Check frame time while panning on Steam Deck before tuning density.

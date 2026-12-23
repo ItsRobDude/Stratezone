@@ -276,6 +276,25 @@ Git hooks in `.githooks/` (enable with `git config core.hooksPath .githooks`):
 
 The Claude-compatible Stop hook in `.claude/settings.json` runs content/drift checks, the C# build, simulation/tooling tests and the headless interaction check for changed watched paths. Grok also loads it when the repository is trusted. Its 300-second client budget covers the entire sequence; the interaction launcher has its own 120-second default. Treat a client timeout as incomplete validation and run the full validator directly before closeout. Pre-push does not run the interaction check. Graphical art captures are run explicitly through `check_art.py`, not automatically by the full validator or Stop hook.
 
+### Maps From A Picture
+
+Rob brings a picture or a real place. We turn it into map data.
+
+1. Put the picture in `art/maps/<map>/` with a `layout.json` that says which map it belongs to, how pixels become map units, and which water to trace. [Level 2's](../art/maps/wells_at_the_ridge/layout.json) is the example. For a picture seen from straight above, make the vertical number of `units_per_pixel` about 1.4 times the horizontal one. The game's camera looks down at 45° and squashes everything north to south, so without this the map comes out flatter than the picture.
+2. `python tools/map_from_picture.py art/maps/<map>/layout.json` finds the shoreline by color and draws the whole map over the picture, with a grid, in `artifacts/maps/`. With `--write` it also puts the shoreline into `maps.json`. It never touches anything else there.
+3. Add cliffs, ramps and roads to `maps.json` by reading positions off that grid. See [Land shapes](content-data-spec.md#land-shapes).
+4. Take map photos and compare them with the picture.
+
+### Map Photos
+
+```powershell
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/map_photo.gd -UserArgsJson '["mission_wells_at_the_ridge"]'
+```
+
+It photographs any mission as the game draws it, without fog: the whole map, the start, every well, bridge and hill. Pictures go to `artifacts/map-photos/<mission>/`. Add `"zoom=0.55"` for another zoom or `"ford=-560,-120"` for a spot of your own. Two runs give the same pictures, so take a set before and after a change to the ground and compare them.
+
+`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_high_ground.gd` checks hills the way a player uses them: clicking on them, walking up, selecting on top and building there. It needs the runtime GLBs, so the full validator does not run it.
+
 ### Crowd Test
 
 Run this after big changes to units, animation, effects, UI or the simulation loop, and compare with the run before the change:

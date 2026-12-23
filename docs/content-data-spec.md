@@ -592,6 +592,7 @@ Allowed `start_pattern` values:
 Mission presentation fields:
 
 - `presentation.briefing_title_key`, `briefing_body_key`, `start_objective_key`, `success_key`, and `failure_key` are localized text hooks for the core mission flow.
+- The briefing body is read over the radio once when its mission starts. The recording is `game/assets/audio/voice/en/<briefing_body_key>.wav`: a clean mono voice, because `MissionRadio.cs` adds the radio sound. Without a file only the words appear. Record it again whenever the text changes; [Voice Lines](voice-lines.md) says how.
 - `presentation.retry_hint_key` is an optional localized hint shown on mission failure.
 - `presentation.tactical_note_key` is an optional localized HUD/debug note for player-known tactical framing.
 - `presentation.map_callouts` is an optional list of sparse callouts with `marker` and `text_key`; each marker must match an authored mission marker and each text key must exist in localization.

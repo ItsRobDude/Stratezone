@@ -1349,6 +1349,8 @@ Direction:
 
 - Use short pre-mission briefings, not long cutscenes.
 - Recommended structure: mission title, one situation paragraph, 3-5 objective bullets, starting assets/restrictions.
+- A briefing is a radio call. The mission starts, somebody's voice comes in over the radio and reads it, and the words stand large near the top of the screen until the voice is done, then fade. The game does not stop for it. It never goes into the alert list in the corner, which is for things that happen during the mission.
+- Write it to be heard: what somebody would say out loud, in ten seconds or less.
 - Say what to achieve and leave out how. Never explain a trick the map lets the player find. First Landing has no tactical note for that reason.
 - Keep story practical: landed off-course, supplies low, field module online, damaged outpost, extraction, siege, snow route.
 - Avoid lore encyclopedia entries, long named-cast exchanges, or mystery-tech hooks.

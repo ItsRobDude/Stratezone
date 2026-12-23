@@ -144,6 +144,7 @@ public partial class Main
         }
 
         _briefingOverlay?.ApplyUiScale(_uiScale, viewportSize);
+        _missionRadio?.ApplyUiScale(_uiScale, viewportSize);
         ApplyMissionResultScale();
         ApplyMapEditorPanelScale();
         ApplyUiScaleIndicatorLayout(viewportSize);

@@ -20,6 +20,20 @@ public partial class Main
         return true;
     }
 
+    private string? _briefedMissionId;
+
+    // Once per mission, so a quick restart does not repeat it. The studies only borrow a mission for its map.
+    private void BriefOverRadio()
+    {
+        if (_missionRadio is null || _activeMission is null || _briefedMissionId == _activeMissionId || GetType() != typeof(Main)) return;
+        _briefedMissionId = _activeMissionId;
+        var key = _activeMission.Presentation.BriefingBodyKey;
+        // A recording is named after the text it reads.
+        var recording = $"res://assets/audio/voice/en/{key}.wav";
+        var words = string.IsNullOrWhiteSpace(key) ? string.Empty : L(key);
+        _missionRadio.Transmit(words, ResourceLoader.Exists(recording) ? GD.Load<AudioStream>(recording) : null);
+    }
+
     private string GetActiveObjectiveText()
     {
         if (_simulation is null)

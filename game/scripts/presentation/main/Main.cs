@@ -53,6 +53,7 @@ public partial class Main : Node2D
     private Label? _hudObjective;
     private HudAlertsTicker? _hudAlertsTicker;
     private MissionBriefingOverlay? _briefingOverlay;
+    private MissionRadio? _missionRadio;
     private CommandPanelView? _commandPanel;
     private Panel? _missionResultPanel;
     private Label? _missionResultLabel;
@@ -105,6 +106,7 @@ public partial class Main : Node2D
         SetupCamera();
         SetupUnitLayer();
         SetupHud();
+        BriefOverRadio();
         SetupMissionResultOverlay();
         SetupMapRegionView();
         SetupMissionCalloutView();
@@ -367,6 +369,8 @@ public partial class Main : Node2D
             Name = "MissionBriefingOverlay"
         };
         _gameHudRoot.AddChild(_briefingOverlay);
+        _missionRadio = new MissionRadio { Name = "MissionRadio" };
+        _gameHudRoot.AddChild(_missionRadio);
         SetupUiScaleIndicator();
         ApplyUiScale();
     }
@@ -421,6 +425,7 @@ public partial class Main : Node2D
         SyncWorldViews();
         RefreshWorldPresentation(0);
         UpdateHud();
+        BriefOverRadio();
     }
 
     private bool IsSelectedBuilding(string buildingId)

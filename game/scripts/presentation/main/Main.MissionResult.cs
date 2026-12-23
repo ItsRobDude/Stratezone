@@ -39,6 +39,7 @@ public partial class Main
 
         _missionResultPanel.Visible = true;
         _missionRadio?.Silence();
+        _dispatcher?.Silence();
         var titleKey = _simulation.MissionState.Status == MissionStatus.Won
             ? "ui.mission_result.won_title"
             : "ui.mission_result.lost_title";

@@ -39,10 +39,7 @@ Ideas marked (Rob) are his. The rest, indented notes included, are suggestions t
 
 ## Voices
 
-- **A female dispatcher for most of the radio,** with the Commander saying only the important things when he is on the map. (Rob, unsure whether it overcomplicates things)
-  - Every line belongs to one of them, so nothing is recorded twice. She calls out the warnings ("Base under attack.", "Construction complete."), which are the same in every mission. The briefing is his when he is there, and hers when he isn't.
-  - Warnings repeat a lot. She needs two or three versions of the common ones and a pause between calls, or she gets annoying.
-  - She could be one of your real people, with a name.
+- **The dispatcher could be one of your real people,** with a name.
 
 ## Factions
 

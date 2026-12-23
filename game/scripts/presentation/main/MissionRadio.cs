@@ -6,7 +6,7 @@ using Godot;
 /// </summary>
 public partial class MissionRadio : PanelContainer
 {
-    private const string BusName = "Radio";
+    internal const string BusName = "Radio";
     private const float QuietStart = 0.8f;
     private const float ClickSeconds = 0.28f;
     private const float AfterVoice = 1.6f;
@@ -20,7 +20,10 @@ public partial class MissionRadio : PanelContainer
     private readonly AudioStreamPlayer _voice = new() { Bus = BusName };
     private readonly AudioStreamPlayer _noise = new() { Bus = BusName };
     // Nobody hears a game without a screen, and Godot reports an error when it quits in the middle of a sound.
-    private static bool Audible => DisplayServer.GetName() != "headless";
+    internal static bool Audible => DisplayServer.GetName() != "headless";
+    /// <summary>The voice is about to come on, or still talking.</summary>
+    public bool IsTalking => IsProcessing() && _time < ClickSeconds + _voiceSeconds + 0.6f;
+
     private float _time;
     private float _voiceSeconds;
     private float _fadeAt;
@@ -91,7 +94,7 @@ public partial class MissionRadio : PanelContainer
         {
             Visible = true;
             // The line stays open under the voice and clicks shut behind it.
-            _noise.Stream = Static(_voiceSeconds);
+            _noise.Stream = Static(ClickSeconds, _voiceSeconds);
             if (Audible) _noise.Play();
             _step = 1;
         }
@@ -106,7 +109,7 @@ public partial class MissionRadio : PanelContainer
     }
 
     // A small speaker: no lows, no highs, a little overdriven.
-    private static void TuneIn()
+    internal static void TuneIn()
     {
         if (AudioServer.GetBusIndex(BusName) >= 0) return;
         AudioServer.AddBus();
@@ -121,19 +124,19 @@ public partial class MissionRadio : PanelContainer
     }
 
     // A burst as the line opens, a faint hiss while somebody talks, and a shorter burst as it closes.
-    private static AudioStreamWav Static(float voiceSeconds)
+    internal static AudioStreamWav Static(float click, float voiceSeconds)
     {
         const int rate = 22050;
         const float tail = 0.18f;
-        var shut = ClickSeconds + voiceSeconds + 0.12f;
-        var total = voiceSeconds > 0 ? shut + tail : ClickSeconds;
+        var shut = click + voiceSeconds + 0.12f;
+        var total = voiceSeconds > 0 ? shut + tail : click;
         var random = new Random(7);
         var data = new byte[(int)(total * rate) * 2];
         for (var i = 0; i < data.Length / 2; i++)
         {
             var at = i / (float)rate;
             var level = voiceSeconds > 0 ? 0.018f : 0.0f;
-            if (at < ClickSeconds) level += 0.3f * MathF.Pow(1 - at / ClickSeconds, 2);
+            if (at < click) level += 0.3f * MathF.Pow(1 - at / click, 2);
             else if (voiceSeconds > 0 && at > shut) level = 0.24f * MathF.Pow(1 - (at - shut) / tail, 2);
             var sample = (short)((random.NextSingle() * 2 - 1) * level * short.MaxValue);
             data[i * 2] = (byte)(sample & 0xff);

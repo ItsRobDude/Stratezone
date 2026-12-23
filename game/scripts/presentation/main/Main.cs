@@ -54,6 +54,7 @@ public partial class Main : Node2D
     private HudAlertsTicker? _hudAlertsTicker;
     private MissionBriefingOverlay? _briefingOverlay;
     private MissionRadio? _missionRadio;
+    private Dispatcher? _dispatcher;
     private CommandPanelView? _commandPanel;
     private Panel? _missionResultPanel;
     private Label? _missionResultLabel;
@@ -373,6 +374,9 @@ public partial class Main : Node2D
         _gameHudRoot.AddChild(_briefingOverlay);
         _missionRadio = new MissionRadio { Name = "MissionRadio" };
         _gameHudRoot.AddChild(_missionRadio);
+        // The studies stage their own fights and need nobody calling them out.
+        if (GetType() == typeof(Main))
+            AddChild(_dispatcher = new Dispatcher { Name = "Dispatcher", LineIsTaken = () => _missionRadio.IsTalking });
         SetupUiScaleIndicator();
         ApplyUiScale();
     }

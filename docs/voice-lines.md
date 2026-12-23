@@ -7,9 +7,12 @@ says is in the [content roadmap](content-roadmap.md); file names are in the [con
 
 | Voice | Name in Rob's ElevenLabs account | Used for |
 |---|---|---|
-| The Commander: late 50s, American, very deep, tired but steady | `Stratezone - Commander` | Mission briefings |
+| The Commander: late 50s, American, very deep, tired but steady | `Stratezone - Commander` | Briefings of missions he is in |
+| The dispatcher: mid 30s, American, low, smooth and composed | `Stratezone - Dispatcher` | Warnings, and briefings of missions without him |
 
 Use the saved voice for every line that person speaks. Never design a second one for the same person.
+
+Every line belongs to one of them, so nothing is recorded twice.
 
 ## Recordings
 
@@ -19,6 +22,7 @@ Steam asks for AI-made audio to be declared, so every recording is listed here.
 |---|---|---|
 | `mission.mission_first_landing.briefing_body.wav` | Commander | ElevenLabs Voice Design v4, 2026-12-22 |
 | `mission.mission_wells_at_the_ridge.briefing_body.wav` | Commander | ElevenLabs v4, 2026-12-22 |
+| `voice.dispatch.*.wav`, all 28 | Dispatcher | ElevenLabs v4, 2026-12-22 |
 
 ## The rule that matters
 
@@ -49,6 +53,19 @@ How a voice sounds goes in the voice. How a line is said goes in brackets.
 6. Save it under its text key, run `tools/godot.ps1 -Import`, then run `tools/verify_radio.gd` and add it to the table
    above.
 
+## The dispatcher's warnings
+
+- Her lines are the `voice.dispatch.<warning>.<number>` texts in `en.json`. The numbers are versions of the same warning,
+  and she takes turns with them. Another version only needs a text and a recording with the next number.
+- She leaves out names and numbers ("Unit under attack."), because the alert list shows them.
+- Record each one on its own, with `[calm, composed]` for good news and `[steady, focused]` for trouble, and cut the
+  silence from both ends.
+- Have every recording read back by `POST /v1/speech-to-text` (`scribe_v1`). A short line can lose its first sound:
+  "Commander under attack." came out as "Mander" until the text began with `... ` after the brackets.
+- Which warning comes first and how long she keeps quiet afterwards is at the top of `Dispatcher.cs`.
+- `tools/verify_dispatcher.gd` checks all of it. With `--capture` it saves every warning as she says it in the game.
+  Add `-GodotArgs @('--audio-driver','Dummy')` to keep that off the speakers.
+
 ## A new voice
 
 `POST https://api.elevenlabs.io/v1/text-to-voice/design?output_format=pcm_24000` returns three versions and saves none.
@@ -69,6 +86,11 @@ How a voice sounds goes in the voice. How a line is said goes in brackets.
   Commander needed 7.5, because at 5 the "low" voices came out at an ordinary pitch.
 - Measure the pitch instead of trusting a label. The Commander sits around 122 Hz; the first tries sat between 138 and
   160.
+- The dispatcher's description, also at 7.5: "Native English, neutral American. Female, mid 30s. Studio quality. Persona:
+  brilliant, unflappable operations officer. Emotion: composed, quietly confident, a hint of warmth. Very low-pitched
+  contralto voice, smooth and velvety, staying low from the first word to the last. Speaks at an even, precise pace with
+  an effortless allure, always professional, never raising her voice or her pitch."
+- Describe qualities. Never name an actor or a character from another game.
 - Listen to the versions through the game's radio, not only clean. Rob picks.
 - Keep the chosen one with `POST /v1/text-to-voice` and `voice_name`, `voice_description` and `generated_voice_id`. Name
   it `Stratezone - <who>`. It takes one of the account's voice slots.

@@ -14,6 +14,7 @@ public partial class Main
     private readonly Dictionary<int, float> _lastPlayerBuildingHealth = [];
     private readonly Dictionary<int, bool> _lastPlayerBuildingPower = [];
     private float _nextUnderAttackAlertSeconds;
+    private float _nextCommanderAlertSeconds;
     private float _nextPowerAlertSeconds;
 
     // Times and unit numbers start over with every mission, so nothing remembered from the last one means anything.
@@ -26,6 +27,8 @@ public partial class Main
         _lastPlayerBuildingHealth.Clear();
         _lastPlayerBuildingPower.Clear();
         _nextUnderAttackAlertSeconds = 0;
+        _nextCommanderAlertSeconds = 0;
+        _dispatcher?.Silence();
         _nextPowerAlertSeconds = 0;
     }
 
@@ -91,8 +94,23 @@ public partial class Main
         }
     }
 
+    // Losing him can end the mission, so a fight somewhere else must not hide that he is being shot.
+    private void PollCommanderDamageAlert()
+    {
+        if (_simulation is null || _simulation.ElapsedSeconds < _nextCommanderAlertSeconds) return;
+        foreach (var unit in _simulation.Units)
+            if (unit.FactionId == ContentIds.Factions.PlayerExpedition && unit.Definition.Id == ContentIds.Units.Commander &&
+                _lastPlayerUnitHealth.TryGetValue(unit.EntityId, out var previousHealth) && unit.Health < previousHealth - 0.1f)
+            {
+                PushAlert("ui.alert.unit_under_attack", SimulationMessage.Args(("unitId", unit.Definition.Id), ("unit", unit.Definition.DisplayName)));
+                _nextCommanderAlertSeconds = _simulation.ElapsedSeconds + UnderAttackAlertCooldownSeconds;
+                return;
+            }
+    }
+
     private void PollOwnAssetDamageAlerts()
     {
+        PollCommanderDamageAlert();
         if (_simulation is null || _simulation.ElapsedSeconds < _nextUnderAttackAlertSeconds)
         {
             SeedOwnHealthSnapshots();
@@ -118,7 +136,8 @@ public partial class Main
 
         if (_simulation.ElapsedSeconds >= _nextUnderAttackAlertSeconds)
         {
-            foreach (var unit in _simulation.Units.Where(unit => unit.FactionId == ContentIds.Factions.PlayerExpedition))
+            foreach (var unit in _simulation.Units.Where(unit =>
+                unit.FactionId == ContentIds.Factions.PlayerExpedition && unit.Definition.Id != ContentIds.Units.Commander))
             {
                 if (_lastPlayerUnitHealth.TryGetValue(unit.EntityId, out var previousHealth) &&
                     unit.Health < previousHealth - 0.1f)
@@ -205,6 +224,7 @@ public partial class Main
 
     private void PushAlert(string key, IReadOnlyDictionary<string, string>? args = null)
     {
+        if (_simulation?.MissionState.Status == MissionStatus.Active && SpokenAlert(key, args) is { } line) _dispatcher?.Report(line);
         var text = L(key, ResolveMessageArgs(args));
         if (_hudAlerts.Count > 0 && _hudAlerts[^1].Text == text)
         {
@@ -217,6 +237,25 @@ public partial class Main
             _hudAlerts.RemoveAt(0);
         }
     }
+
+    // She leaves out names and numbers. Those are on the screen.
+    private static string? SpokenAlert(string key, IReadOnlyDictionary<string, string>? args) => key switch
+    {
+        "ui.alert.enemy_units_spotted" => "enemy_spotted",
+        "ui.alert.enemy_structures_spotted" => "enemy_building_spotted",
+        "ui.alert.base_under_attack" => "base_under_attack",
+        "ui.alert.extractor_under_attack" => "extractor_under_attack",
+        "ui.alert.building_under_attack" => "building_under_attack",
+        "ui.alert.unit_under_attack" => args?.GetValueOrDefault("unitId") == ContentIds.Units.Commander ? "commander_under_attack" : "unit_under_attack",
+        "ui.alert.power_offline" => "power_offline",
+        "sim.event.construction_complete" => "construction_complete",
+        "sim.event.training_complete" => "training_complete",
+        "sim.event.barracks_upgrade_complete" => "upgrade_complete",
+        "sim.event.repair_complete" => "repair_complete",
+        "sim.event.bridge_collapsed" => "bridge_collapsed",
+        "sim.event.bridge_repair_complete" => "bridge_repaired",
+        _ => null
+    };
 
     private IReadOnlyList<HudAlertSnapshot> GetVisibleAlertSnapshots()
     {

@@ -1383,6 +1383,8 @@ Direction:
 
 - Use classic RTS command warnings: "Enemy spotted.", "Unit under attack.", "Extractor under attack.", "Power offline.", "Construction complete.", "Training complete.", "Grunt lost.", "Commander under attack."
 - Warnings report known events only.
+- A dispatcher says them over the radio while the alert list shows the details. She says one thing at a time, the most important first: the Commander, then the base. She waits for the briefing to end, leaves a pause between calls, does not repeat a warning right away, and stays quiet once the mission is over.
+- The Commander speaks only when he is in the mission and it matters. His voice opening a mission tells the player that he is there.
 - Do not warn that the enemy is preparing a hidden raid, targeting a hidden Pylon, rebuilding under fog, or adapting strategy.
 - If radar or sensor equipment later earns extra information, the warning should say the sensor detected it, not pretend command knows hidden intent by default.
 

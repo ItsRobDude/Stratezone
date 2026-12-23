@@ -10,15 +10,22 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 - The Commander’s free elbow flipped twice per step cycle. The corrected elbow direction and 3 cm of extra belt clearance brought the largest forearm turn from 119.8° to 13.0° per frame at 60 Hz. His pistol clips are unchanged. There is still slight forearm contact with the armor at idle and for the first two transition frames. Check motion through the transitions, even when individual poses pass.
 - All infantry have death animations. Bodies fade after a while and the blood stays. Tank shells burst where they land.
 - The Level 1 enemy sends growing attacks, defends its buildings, posts wall guards and starts mining only when a player could have. Its behavior is data in `game/data/ai/enemy_doctrines.json`, see [system contracts](docs/system-contracts.md). Level 2 still uses the older behavior.
+- When its base is raided, the Level 1 enemy trains a Cadet every 15 seconds until it can win. The numbers are doctrine data.
+- Troops join in when a tank or Cadets come out of a destroyed building. After a fight the player's men stay where they are. Enemies who were lured out wait 15 seconds (`lured_wait_seconds`), then go home, on both levels.
+- The Commander reads the briefings and a dispatcher calls out the warnings, see [voice lines](docs/voice-lines.md). Every screen shows the same ground, and the interface grows with it but never past what fits the window.
 - Idle troops fight back and nearby friends help. Red building spots say why. Pylon links, Power Plant radius and the First Landing layout were reworked. Unit jobs and matchups are in [unit-roster](docs/unit-roster.md).
 - Soldiers kneel when they stand still and can be put behind cover, on both sides and on every map. Missed shots are dice with a memory. The rules are in [system contracts](docs/system-contracts.md#combat-system), the numbers in `game/data/combat/combat_rules.json`. Every existing `rocks` region gives 40% cover. Try it in the [cover study](game/scenes/studies/CoverStudy.tscn).
 - The [crowd test](docs/engineering-standards.md#crowd-test) measures up to 330 fighting units. On an old six-core laptop every frame of the 330-unit fight stays above 60 fps since the speed fixes. `ShortcutSmoke.cs` checks each shortcut in the simulation against the slow way of doing it.
 
 ## Next session
 
-1. **Rob plays First Landing by hand.** Nobody has yet since the last round of fixes. Park the Guardian at the enemy wall, and hover and click red building spots near the middle well. See whether kneeling and cover feel right, and whether Guardians now feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)).
-2. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
-3. **Next step for cover:** buildings blocking shots. Not started.
+1. **Kneeling becomes an order for the player.** Rob decided this, nothing is built yet. The player's men stay standing until told to kneel. The enemy keeps kneeling and using cover by itself, and how well it does that may grow with the levels (he is not sure about that part). Needs a button and a hotkey in the command card, and a doctrine setting for the enemy. Today everyone kneels after 2 seconds, and [AGENTS.md](AGENTS.md) and the [system contracts](docs/system-contracts.md#combat-system) still say so: change them in the same pass. Prone is not decided. A Hold Position button was suggested along with it.
+2. **How maps get made.** Rob wants different sceneries and a repeatable way to lay out maps, and has not picked one. See the [idea pile](docs/idea-pile.md#missions-and-maps). Today only First Landing has 3D ground, its ground colors are written for that one map, and height is not built yet (Track D in the [3D plan](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills)).
+3. **Listen for Rob's impressions.** He has played First Landing twice and won both times. Open: is it hard enough, do his men end up too scattered, is picking off defenders by luring them too easy, are the voices loud enough, and do Guardians feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)).
+4. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
+5. **Next step for cover:** buildings blocking shots. Not started.
+
+A "Handle is not initialized" error showed up in an in-game check once. Nobody found the cause and it has not come back.
 
 Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run, freely rotating the camera and terrain height presentation remain open.
 
@@ -28,7 +35,7 @@ Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and the pinned 4.7.0 C# 
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-steward/scripts/validate_stratezone.ps1
-foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover') {
+foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover','mission_hud','dispatcher') {
     pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script "res://../tools/verify_$check.gd"
 }
 ```
@@ -39,3 +46,7 @@ The [infantry README](art/units/infantry_rts/README.md) covers baking and rerunn
 
 - 2026-12-21, on the corrected Commander run — “That looks a lot better, buddy.”
 - 2026-12-21, on this push — “But let's also keep in mind the bandwidth usage limits and stuff like that and how restrictive GitHub can be on large files, etc. And try to make it as painless on our account as we can.”
+- 2026-12-22, after playing First Landing again — “I played it and I mean it feels pretty good to me, I just think i'm too aware of what will happen to lose or struggle.”
+- 2026-12-22, on men after a fight — “dont make them all walk back after every fight, they should just end up where they end up”. On lured enemies — “they should be vulnerable where the player is but not totally stupid”
+- 2026-12-22, on kneeling — “the enemy should get the auto-kneel or auto-cover treatment of course but how well it uses it i think should probably depend on players level or progress idk. the player should need to manually do those things.”
+- 2026-12-22, on maps — “at least have a formula or repeatable way of laying out the maps.” “I'm also okay if we do hand sculpt all the maps, but I was wanting some different biomes or sceneries”

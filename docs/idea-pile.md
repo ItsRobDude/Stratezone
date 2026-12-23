@@ -50,6 +50,8 @@ Ideas marked (Rob) are his. The rest, indented notes included, are suggestions t
 
 ## Missions and maps
 
+- **Different sceneries:** snow, desert, more forest, different oceans and lakes. (Rob)
+- **A repeatable way to lay out maps.** (Rob, unsure) Either blocks that snap together, reusable pieces such as slopes, or every map shaped by hand.
 - **Mission 2, Wells at the Ridge:** the island well is the rare one, and it pays for the Guardian upgrade.
 - **Mission 4, Broken Outpost:** the base belonged to another band and was wrecked by something that wasn't human.
 - **Mission 5, Frozen Breakout:** the first look at what did it.

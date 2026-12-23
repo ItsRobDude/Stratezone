@@ -19,6 +19,7 @@ public partial class MapEditorOverlay
     private IReadOnlyList<EditorRoute> _routes = [];
     private Transform2D _legendTransform;
     public float LegendLeft { get; set; } = 90;
+    public float LegendScale { get; set; } = 1;
 
     private void ResetPathingPreview()
     {
@@ -140,8 +141,8 @@ public partial class MapEditorOverlay
 
     private void DrawPathingLegend()
     {
-        DrawSetTransformMatrix(_legendTransform.AffineInverse());
-        var origin = new Vector2(LegendLeft, 15);
+        DrawSetTransformMatrix(_legendTransform.AffineInverse().ScaledLocal(Vector2.One * LegendScale));
+        var origin = new Vector2(LegendLeft / LegendScale, 15);
         DrawRect(new Rect2(origin, new Vector2(318, _routes.Count > 0 && !IsDragging ? 286 : 199)),
             new Color("101921f6"));
         var text = new Color("e1ecee");

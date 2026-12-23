@@ -585,8 +585,8 @@ public partial class MapEditorOverlay
 
     private void DrawLegend()
     {
-        DrawSetTransformMatrix(_legendTransform.AffineInverse());
-        var origin = new Vector2(LegendLeft + 8, 31);
+        DrawSetTransformMatrix(_legendTransform.AffineInverse().ScaledLocal(Vector2.One * LegendScale));
+        var origin = new Vector2(LegendLeft / LegendScale + 8, 31);
         var lines = new[]
         {
             $"F5 editor | tool: {_toolMode} | snap: {(_snapEnabled ? "10" : "off")}",

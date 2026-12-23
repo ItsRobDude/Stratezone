@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 using Stratezone.Simulation.Content;
 using Units = Stratezone.Simulation.ContentIds.Units;
@@ -45,7 +46,7 @@ public partial class CoverStudy : Main
             for (var y = -300; y <= 300; y += 100) Simulation!.PlayerFog.Reveal(new SimVector2(Row.X + x, Row.Y + y), 200);
         var camera = GetNode<Camera2D>("GreyboxCamera");
         camera.Position = Row;
-        camera.Zoom = Vector2.One * 1.6f;
+        camera.Zoom = Vector2.One * 1.6f * MissionUnitLayer.ScreenFactor(GetViewportRect().Size);
     }
 
     // Called by tools/verify_cover.gd as well.

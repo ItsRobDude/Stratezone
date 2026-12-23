@@ -28,7 +28,7 @@ public partial class HudResourceBar : Panel
         OffsetBottom = OffsetTop + (64.0f * uiScale);
 
         var slotSize = new Vector2(82.0f, 44.0f) * uiScale;
-        var y = 10.0f * uiScale;
+        const float y = 10.0f;
         _materials.Position = new Vector2(10.0f, y) * uiScale;
         _power.Position = new Vector2(98.0f, y) * uiScale;
         _population.Position = new Vector2(186.0f, y) * uiScale;

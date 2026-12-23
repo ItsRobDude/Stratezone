@@ -35,16 +35,25 @@ public partial class Main
         {
             Name = "MapEditorInspectorPanel",
             Visible = false,
-            MouseFilter = Control.MouseFilterEnum.Stop
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            MouseForcePassScrollEvents = false // Scrolling the list must not zoom the map behind it.
         };
         _uiLayoutRoot.AddChild(_mapEditorInspectorPanel);
 
+        _mapEditorInspectorScroll = new ScrollContainer
+        {
+            Name = "MapEditorInspectorScroll",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        _mapEditorInspectorPanel.AddChild(_mapEditorInspectorScroll);
         _mapEditorInspectorList = new VBoxContainer
         {
             Name = "MapEditorInspectorList",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Stop
         };
-        _mapEditorInspectorPanel.AddChild(_mapEditorInspectorList);
+        _mapEditorInspectorScroll.AddChild(_mapEditorInspectorList);
 
         BuildMapEditorPalette();
     }
@@ -121,7 +130,12 @@ public partial class Main
             _mapEditorPalettePanel.AnchorBottom = 1.0f;
             _mapEditorPalettePanel.OffsetLeft = margin;
             _mapEditorPalettePanel.OffsetRight = margin + (64.0f * _uiScale);
-            if (_mapEditorOverlay != null) _mapEditorOverlay.LegendLeft = _mapEditorPalettePanel.OffsetRight + 10;
+            if (_mapEditorOverlay != null)
+            {
+                _mapEditorOverlay.LegendLeft = _mapEditorPalettePanel.OffsetRight + 10;
+                _mapEditorOverlay.LegendScale = _uiScale;
+                _mapEditorOverlay.QueueRedraw();
+            }
             _mapEditorPalettePanel.OffsetTop = 96.0f * _uiScale;
             _mapEditorPalettePanel.OffsetBottom = -64.0f * _uiScale;
             if (_mapEditorPaletteList is not null)
@@ -145,10 +159,10 @@ public partial class Main
             _mapEditorInspectorPanel.OffsetRight = -16.0f * _uiScale;
             _mapEditorInspectorPanel.OffsetTop = 96.0f * _uiScale;
             _mapEditorInspectorPanel.OffsetBottom = -16.0f * _uiScale;
-            if (_mapEditorInspectorList is not null)
+            if (_mapEditorInspectorScroll is not null)
             {
-                _mapEditorInspectorList.Position = new Vector2(10.0f, 10.0f) * _uiScale;
-                _mapEditorInspectorList.Size = new Vector2(260.0f, Mathf.Max(120.0f, viewportSize.Y - (132.0f * _uiScale)));
+                _mapEditorInspectorScroll.Position = new Vector2(10.0f, 10.0f) * _uiScale;
+                _mapEditorInspectorScroll.Size = new Vector2(264.0f * _uiScale, Mathf.Max(120.0f, viewportSize.Y - (132.0f * _uiScale)));
             }
         }
     }

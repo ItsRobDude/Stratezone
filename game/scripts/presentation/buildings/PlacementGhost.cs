@@ -73,16 +73,17 @@ public partial class PlacementGhost : Node2D
     {
         if (ReasonFont is null) return;
         var zoom = GetViewport().GetCamera2D()?.Zoom.X ?? 1.0f;
-        var fontSize = Mathf.RoundToInt(UiPalette.FontSizeLabel / zoom);
+        var one = MissionUnitLayer.ScreenFactor(GetViewportRect().Size) / zoom;
+        var fontSize = Mathf.RoundToInt(UiPalette.FontSizeLabel * one);
         var size = ReasonFont.GetStringSize(text, HorizontalAlignment.Left, -1, fontSize);
-        var pad = 6.0f / zoom;
-        var offset = RtsSimulation.ToWorldRadius(_definition!.Footprint.BoundingRadius) + 12.0f / zoom;
+        var pad = 6.0f * one;
+        var offset = RtsSimulation.ToWorldRadius(_definition!.Footprint.BoundingRadius) + 12.0f * one;
         var right = GetGlobalTransformWithCanvas().Origin.X + (offset + size.X + 2 * pad) * zoom;
         var box = new Rect2(right > GetViewportRect().Size.X ? -offset - size.X - 2 * pad : offset, -size.Y / 2 - pad,
             size.X + 2 * pad, size.Y + 2 * pad);
         DrawSetTransform(Vector2.Zero, 0, MissionUnitLayer.BillboardScale);
         DrawRect(box, UiPalette.PanelBg with { A = 0.85f });
-        DrawRect(box, color, false, 1.5f / zoom);
+        DrawRect(box, color, false, 1.5f * one);
         DrawString(ReasonFont, box.Position + new Vector2(pad, pad + ReasonFont.GetAscent(fontSize)), text,
             HorizontalAlignment.Left, -1, fontSize, UiPalette.TextPrimary);
         DrawSetTransform(Vector2.Zero);

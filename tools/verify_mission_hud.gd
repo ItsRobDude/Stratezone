@@ -34,6 +34,20 @@ func check_top(where: String):
     for box in BOXES:
         check(not place.intersects(hud(box).get_global_rect()), "%s: the objective covers %s" % [where, box])
 
+func check_boxes(where: String):
+    for box in BOXES:
+        var frame := hud(box).get_global_rect()
+        for label in hud(box).find_children("*", "Label", true, false):
+            check(frame.encloses(label.get_global_rect()), "%s: '%s' sticks out of %s" % [where, label.text, box])
+
+# A bigger screen has to show the same ground with bigger troops and bigger writing.
+func check_size(size: Vector2i, interface: float):
+    var camera: Camera2D = main.get_node("GreyboxCamera")
+    var fits := minf(size.x / 1280.0, size.y / 720.0)
+    check(is_equal_approx(camera.zoom.x, fits), "At %s a step is %.2f pixels instead of %.2f" % [size, camera.zoom.x, fits])
+    var writing: int = hud("HudObjective").get_theme_font_size("font_size")
+    check(absf(writing - 16 * interface) <= 1, "At %s the writing is %d pixels with the interface at %.1f" % [size, writing, interface])
+
 func check_commander(mission: String):
     # Both missions so far end when he dies, and the player has to know that beforehand.
     var box := hud("HudCommander")
@@ -52,6 +66,25 @@ func run():
         root.size = size
         await wait(0.3)
         check_top("First Landing at %s" % size)
+        check_boxes("First Landing at %s" % size)
+        check_size(size, main.get("_uiScale"))
+    root.size = Vector2i(3840, 2160)
+    await wait(0.3)
+    press(KEY_F11)
+    await wait(0.3)
+    check(main.get("_uiScale") == 3.0, "No television size")
+    check_top("On a television")
+    check_boxes("On a television")
+    check_size(root.size, 3.0)
+    # Zooming keeps its limits, and a new window size keeps the zoom.
+    for i in 12: main.call("AdjustZoom", 0.1)
+    check(is_equal_approx(main.get_node("GreyboxCamera").zoom.x, 1.8 * 3), "The closest zoom is wrong on a television")
+    root.size = Vector2i(1280, 720)
+    await wait(0.3)
+    check(is_equal_approx(main.get_node("GreyboxCamera").zoom.x, 1.8), "A new window size changes the zoom")
+    press(KEY_F8)
+    root.size = Vector2i(1920, 1080)
+    await wait(0.3)
     check_commander("First Landing")
     press(KEY_F6)
     await wait(1.5)

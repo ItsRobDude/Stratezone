@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
 public partial class Main
@@ -15,8 +16,16 @@ public partial class Main
     private float _autoUiScale = DefaultUiScale;
     private bool _uiScaleTvPresetActive;
     private Vector2 _lastViewportSize;
+    private Theme? _plainTheme;
     private Label? _uiScaleIndicator;
     private float _uiScaleIndicatorSecondsRemaining;
+
+    // The project's 1280x720 window is a postage stamp on a 4K television. Scripts and the editor size their own.
+    private void FillScreen()
+    {
+        if (GetTree().CurrentScene != this || Engine.IsEmbeddedInEditor() || DisplayServer.GetName() == "headless") return;
+        if (GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
+    }
 
     private void InitializeUiScaleDefault()
     {
@@ -33,23 +42,26 @@ public partial class Main
             return Mathf.Clamp(parsed, MinUiScale, MaxUiScale);
         }
 
-        var screenSize = DisplayServer.ScreenGetSize(DisplayServer.WindowGetCurrentScreen());
-        if (screenSize.X >= 3840)
-        {
-            return 2.0f;
-        }
+        var screen = DisplayServer.WindowGetCurrentScreen();
+        var wide = DisplayServer.ScreenGetSize(screen).X;
+        var byResolution = wide >= 3840 ? 2.0f : wide >= 2560 ? 1.5f : wide >= 1920 ? 1.1f : 1.0f;
+        // Windows scaling says how far away somebody sits: 100% at a desk, 250% for a television across the room.
+        var byDistance = 1.2f * DisplayServer.ScreenGetDpi(screen) / 96.0f;
+        // Never bigger than it is on a 1280x720 screen, where everything just fits.
+        return Mathf.Clamp(Mathf.Max(byResolution, byDistance), MinUiScale, Mathf.Max(1.0f, MissionUnitLayer.ScreenFactor(GetSafeHudSize())));
+    }
 
-        if (screenSize.X >= 2560)
-        {
-            return 1.5f;
-        }
-
-        if (screenSize.X >= 1920)
-        {
-            return 1.1f;
-        }
-
-        return 1.0f;
+    // Boxes are laid out in scaled sizes, so the writing in them has to grow by the same amount.
+    private void ScaleTheme()
+    {
+        if (_uiLayoutRoot is null) return;
+        _plainTheme ??= _uiLayoutRoot.Theme;
+        var theme = (Theme)_plainTheme.Duplicate();
+        foreach (var type in _plainTheme.GetFontSizeTypeList())
+            foreach (var name in _plainTheme.GetFontSizeList(type))
+                theme.SetFontSize(name, type, Mathf.RoundToInt(_plainTheme.GetFontSize(name, type) * _uiScale));
+        theme.DefaultFontSize = Mathf.RoundToInt(UiPalette.FontSizeBody * _uiScale);
+        _uiLayoutRoot.Theme = theme;
     }
 
     private void SetupUiScaleIndicator()
@@ -116,6 +128,14 @@ public partial class Main
 
     private void ApplyUiScale()
     {
+        ScaleTheme();
+        LayOutHud();
+        // A label only gives up the room for its old, bigger writing a moment later.
+        Callable.From(LayOutHud).CallDeferred();
+    }
+
+    private void LayOutHud()
+    {
         if (_uiLayoutRoot is null)
         {
             return;
@@ -169,6 +189,10 @@ public partial class Main
             return;
         }
 
+        FollowScreenSize(viewportSize);
+        var chosenByHand = !Mathf.IsEqualApprox(_uiScale, _autoUiScale);
+        _autoUiScale = ResolveDefaultUiScale();
+        if (!chosenByHand) _uiScale = _autoUiScale;
         ApplyUiScale();
     }
 

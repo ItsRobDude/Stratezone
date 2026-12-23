@@ -100,6 +100,7 @@ public partial class Main : Node2D
             StringComparison.Ordinal);
         _lastActionMessage = L("ui.action.initial_hint");
         _worldRoot = GetNode<Node2D>("WorldRoot");
+        FillScreen();
         InitializeUiScaleDefault();
 
         SetupSimulation(ResolveInitialMissionId());

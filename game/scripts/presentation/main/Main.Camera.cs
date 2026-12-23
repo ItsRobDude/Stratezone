@@ -4,12 +4,15 @@ using Stratezone.Simulation;
 
 public partial class Main
 {
+    private float _screenFactor = 1.0f;
+
     private void SetupCamera()
     {
+        _screenFactor = MissionUnitLayer.ScreenFactor(GetSafeHudSize());
         _camera = new Camera2D
         {
             Name = "GreyboxCamera",
-            Zoom = new Vector2(1.0f, 1.0f),
+            Zoom = MapZoom(1.0f),
             Enabled = true
         };
         AddChild(_camera);
@@ -28,7 +31,7 @@ public partial class Main
             FindMissionMarkerPosition("player_base") ??
             new Vector2(140, 20);
         _camera.Position = playerStart;
-        _camera.Zoom = new Vector2(1.0f, 1.0f);
+        _camera.Zoom = MapZoom(1.0f);
         ApplyPresentationZoom();
     }
 
@@ -82,7 +85,7 @@ public partial class Main
             return;
         }
 
-        _camera.Position += direction.Normalized() * (520.0f * (float)delta) / _camera.Zoom;
+        _camera.Position += direction.Normalized() * (520.0f * _screenFactor * (float)delta) / _camera.Zoom;
     }
 
     private void AdjustZoom(float delta)
@@ -92,12 +95,20 @@ public partial class Main
             return;
         }
 
-        var zoomValue = Mathf.Clamp(_camera.Zoom.X + delta, 0.55f, 1.8f);
+        var zoomValue = Mathf.Clamp(CurrentCameraZoom() + delta, 0.55f, 1.8f);
         _camera.Zoom = MapZoom(zoomValue);
         ApplyPresentationZoom();
     }
 
-    private Vector2 MapZoom(float zoom) => (_mapEditorEnabled ? Vector2.One : MissionUnitLayer.MapScale) * zoom;
+    // Zoom 1 shows the same ground on every screen. Only the camera itself knows how many pixels that takes.
+    private Vector2 MapZoom(float zoom) => (_mapEditorEnabled ? Vector2.One : MissionUnitLayer.MapScale) * zoom * _screenFactor;
+
+    private void FollowScreenSize(Vector2 screen)
+    {
+        var zoom = CurrentCameraZoom();
+        _screenFactor = MissionUnitLayer.ScreenFactor(screen);
+        if (_camera != null) _camera.Zoom = MapZoom(zoom);
+    }
 
     private void ApplyPresentationZoom()
     {
@@ -121,7 +132,7 @@ public partial class Main
 
     private float CurrentCameraZoom()
     {
-        return _camera?.Zoom.X ?? 1.0f;
+        return (_camera?.Zoom.X ?? _screenFactor) / _screenFactor;
     }
 
     private Rect2 GetExpandedCameraWorldBounds(float padding)

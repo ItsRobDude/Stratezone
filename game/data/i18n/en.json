@@ -238,7 +238,7 @@
     "ui.detail.barracks_upgrade": "{upgrade} | Cost {cost} | Time {time}s | Requires {requiredGrunts} Grunts on base | {hint}",
     "ui.mission_result.won_title": "MISSION WON",
     "ui.mission_result.lost_title": "MISSION LOST",
-    "ui.mission_result.retry_hint": "Retry: {hint}",
+    "ui.mission_result.retry_hint": "{hint}",
     "ui.mission_result.controls_hint": "F4 restart | F12 quit",
     "ui.alert.none": "None",
     "ui.alert.enemy_units_spotted": "Enemy spotted: {count} unit(s).",

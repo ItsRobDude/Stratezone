@@ -69,6 +69,12 @@ public partial class MissionUnitLayer : Sprite2D
     public static readonly Vector2 MapScale = new(1, Mathf.Sin(Tilt));
     public static readonly Vector2 BillboardScale = Vector2.One / MapScale;
 
+    /// <summary>
+    /// How much bigger everything is drawn than on a 1280x720 screen. A bigger screen shows the same piece of ground,
+    /// not more of it, or troops would shrink to specks on a 4K television.
+    /// </summary>
+    public static float ScreenFactor(Vector2 screen) => Mathf.Max(0.5f, Mathf.Min(screen.X / 1280, screen.Y / 720));
+
     public static Vector3 Ground(Vector2 point) =>
         new(point.X / PixelsPerMeter, 0, point.Y / PixelsPerMeter);
 

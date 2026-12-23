@@ -13,6 +13,7 @@ public partial class Main
     private Panel? _mapEditorPalettePanel;
     private VBoxContainer? _mapEditorPaletteList;
     private Panel? _mapEditorInspectorPanel;
+    private ScrollContainer? _mapEditorInspectorScroll;
     private VBoxContainer? _mapEditorInspectorList;
     private PopupMenu? _mapEditorContextMenu;
     private readonly Dictionary<MapEditorToolMode, MapEditorIconButton> _mapEditorToolButtons = [];

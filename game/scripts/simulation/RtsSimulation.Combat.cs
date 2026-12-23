@@ -102,6 +102,7 @@ public sealed partial class RtsSimulation
             return;
         }
 
+        StayOnKnee(unit);
         var targetUnit = unit.TargetUnitEntityId is null ? null : FindLiveUnit(unit.TargetUnitEntityId.Value);
         if (targetUnit is not null && targetUnit.FactionId != unit.FactionId)
         {

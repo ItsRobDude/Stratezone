@@ -182,6 +182,11 @@ public partial class Main : Node2D
                 return;
             }
 
+            if (HandleStanceHotkey(keyEvent.Keycode))
+            {
+                return;
+            }
+
             if (upgradeHotkeysFirst && HandleUpgradeHotkey(keyEvent.Keycode))
             {
                 return;

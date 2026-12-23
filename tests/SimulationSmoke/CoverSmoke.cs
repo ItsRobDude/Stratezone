@@ -14,7 +14,9 @@ internal static class CoverSmoke
     {
         ValidateCoverHasASide(context);
         ValidateGroundThatCoversAllAround(context);
-        ValidateKneeling(context);
+        ValidatePlayerKneelsOnOrder(context);
+        ValidateEnemyKneelsByItself(context);
+        ValidateKneelingManStays(context);
         ValidateChancesAddUp(context);
         ValidateDiceKeepTheirPromise(context);
         ValidateWhatIgnoresCover(context);
@@ -31,11 +33,15 @@ internal static class CoverSmoke
 
     private static SimVector2 At(float x, float y) => new(Meters(x), Meters(y));
 
-    private static RtsSimulation Field(SmokeTestContext context, params MapRegionDefinition[] regions)
+    private static RtsSimulation Field(SmokeTestContext context, params MapRegionDefinition[] regions) => Field(context, null, regions);
+
+    private static RtsSimulation Field(SmokeTestContext context, float? kneelDelay, params MapRegionDefinition[] regions)
     {
         var map = context.WellsAtTheRidgeMap with { PlayableBounds = new(-900, 900, -600, 600), TerrainRegions = regions, MapObjects = [] };
         // The enemy has no plans of its own here.
         var profile = EnemyAiProfileDefinition.Default with { FirstAttackDelaySeconds = 9999, FirstPatrolDelaySeconds = 9999 };
+        if (kneelDelay is { } delay)
+            profile = profile with { Doctrine = context.Catalog.GetEnemyDoctrine(EnemyDoctrineDefinition.BasicId) with { KneelDelaySeconds = delay } };
         var sim = new RtsSimulation(context.Catalog, 0, [], 0, enemyAiProfile: profile, map: map);
         // Both Hubs, far from the action, so the mission goes on.
         sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-750, 450));
@@ -77,35 +83,107 @@ internal static class CoverSmoke
         }
     }
 
-    private static void ValidateKneeling(SmokeTestContext context)
+    private static readonly string[] Kneelers = [ContentIds.Units.Rifleman, ContentIds.Units.Cadet, ContentIds.Units.Commander];
+    private static readonly string[] NeverKneel = [ContentIds.Units.Guardian, ContentIds.Units.Grunt, ContentIds.Units.Rover, ContentIds.Units.MediumTank];
+
+    // Orders go through the same queue as the player's.
+    private static bool Order(RtsSimulation sim, SimulationCommand order)
+    {
+        sim.EnqueueCommand(order);
+        sim.Step();
+        return sim.DrainCommandReceipts().Single().Outcome.Success;
+    }
+
+    private static void ValidatePlayerKneelsOnOrder(SmokeTestContext context)
     {
         var sim = Field(context);
-        var kneels = new[] { ContentIds.Units.Rifleman, ContentIds.Units.Cadet, ContentIds.Units.Commander };
-        var stands = new[] { ContentIds.Units.Guardian, ContentIds.Units.Grunt, ContentIds.Units.Rover, ContentIds.Units.MediumTank };
-        var soldiers = kneels.Select((id, index) => sim.AddUnit(id, Player, At(-10, index * 3))).ToArray();
-        var others = stands.Select((id, index) => sim.AddUnit(id, Player, At(-18, index * 5 - 8))).ToArray();
-        var guard = sim.AddUnit(ContentIds.Units.Commander, Enemy, At(24, -14));
-        var delay = context.Catalog.CombatRules.KneelDelaySeconds;
-        TickFor(sim, delay - 0.2f);
-        Assert(soldiers.All(unit => !unit.IsKneeling), "nobody kneels right away");
-        TickFor(sim, 0.4f);
-        Assert(soldiers.All(unit => unit.IsKneeling), "soldiers kneel once they have stood still for a while");
-        Assert(others.All(unit => !unit.IsKneeling), "the Guardian, the Grunt and vehicles stay up");
-        Assert(guard.IsKneeling, "the enemy kneels too");
+        var soldiers = Kneelers.Select((id, index) => sim.AddUnit(id, Player, At(-10, index * 3))).ToArray();
+        var others = NeverKneel.Select((id, index) => sim.AddUnit(id, Player, At(-18, index * 5 - 8))).ToArray();
+        TickFor(sim, 10);
+        Assert(soldiers.All(unit => !unit.IsKneeling), "the player's men stay up until he tells them");
+        Assert(soldiers.All(unit => Order(sim, new KneelUnitCommand(unit.EntityId, true)) && unit.IsKneeling), "told to, they go down at once");
+        Assert(others.All(unit => !Order(sim, new KneelUnitCommand(unit.EntityId, true)) && !unit.IsKneeling), "the Guardian, the Grunt and vehicles cannot");
+        Assert(Order(sim, new KneelUnitCommand(soldiers[1].EntityId, false)) && !soldiers[1].IsKneeling, "and he can get them up again");
 
-        sim.CommandUnitMove(soldiers[0].EntityId, At(-6, 0));
-        var before = soldiers[0].Position;
-        TickFor(sim, 0.1f);
-        Assert(!soldiers[0].IsKneeling && soldiers[0].Position != before, "he gets up and goes at once");
-        for (var step = 0; step < 400 && soldiers[0].MoveTarget is not null; step++)
+        var walker = soldiers[0];
+        var before = walker.Position;
+        Order(sim, new MoveUnitCommand(walker.EntityId, At(-6, 0)));
+        Assert(!walker.IsKneeling && walker.Position != before, "sent somewhere, he gets up and goes at once");
+        TickFor(sim, 6);
+        Assert(walker.MoveTarget is null && !walker.IsKneeling, "and stays up where he arrives");
+
+        Order(sim, new MoveUnitCommand(walker.EntityId, At(-12, 0)));
+        Assert(Order(sim, new KneelUnitCommand(walker.EntityId, true)), "he can be told on the way");
+        for (var step = 0; step < 400 && walker.MoveTarget is not null; step++)
         {
+            Assert(!walker.IsKneeling, "nobody walks on his knees");
             sim.Step();
-            Assert(!soldiers[0].IsKneeling, "nobody walks on his knees");
         }
-        TickFor(sim, delay - 0.2f);
-        Assert(!soldiers[0].IsKneeling, "the wait starts again where he stops");
-        TickFor(sim, 0.4f);
-        Assert(soldiers[0].IsKneeling, "and then he kneels again");
+        TickFor(sim, 0.1f);
+        Assert(walker.IsKneeling && walker.Position.DistanceTo(At(-12, 0)) < Meters(0.5f), "then he finishes the walk and goes down there");
+    }
+
+    private static void ValidateEnemyKneelsByItself(SmokeTestContext context)
+    {
+        foreach (var delay in new[] { context.Catalog.GetEnemyDoctrine(EnemyDoctrineDefinition.BasicId).KneelDelaySeconds, 5.0f })
+        {
+            var sim = Field(context, delay);
+            var soldiers = Kneelers.Select((id, index) => sim.AddUnit(id, Enemy, At(24, index * 3 - 14))).ToArray();
+            var others = NeverKneel.Select((id, index) => sim.AddUnit(id, Enemy, At(30, index * 5 - 14))).ToArray();
+            TickFor(sim, delay - 0.2f);
+            Assert(soldiers.All(unit => !unit.IsKneeling), "no enemy kneels right away");
+            TickFor(sim, 0.4f);
+            Assert(soldiers.All(unit => unit.IsKneeling), $"enemies kneel once they have stood still for {delay} s");
+            Assert(others.All(unit => !unit.IsKneeling), "their Guardian, Grunt and vehicles stay up");
+            Assert(!Order(sim, new KneelUnitCommand(soldiers[0].EntityId, false)) && soldiers[0].IsKneeling, "the player has no say in it");
+        }
+    }
+
+    // He was put there for a reason, so nothing but an order gets him to leave.
+    private static void ValidateKneelingManStays(SmokeTestContext context)
+    {
+        var sim = Field(context);
+        var post = At(0, 0);
+        var (rifleman, friend, standing) = (sim.AddUnit(ContentIds.Units.Rifleman, Player, post),
+            sim.AddUnit(ContentIds.Units.Rifleman, Player, At(0, 2)), sim.AddUnit(ContentIds.Units.Rifleman, Player, At(0, 4)));
+        foreach (var unit in new[] { rifleman, friend }) Order(sim, new KneelUnitCommand(unit.EntityId, true));
+        // A Rover has no gun and stays where it is, so it only plays the shooter.
+        var sniper = sim.AddUnit(ContentIds.Units.Rover, Enemy, At(8, 0));
+        rifleman.RegisterIncomingAttack(sniper.EntityId, sniper.Position);
+        sim.Step();
+        Assert(standing.MoveTarget is not null, "setup: a standing friend goes to help");
+        sim.CommandUnitMove(standing.EntityId, At(-20, 4));
+        TickFor(sim, 3);
+        Assert(rifleman.Position == post && rifleman.IsKneeling, "shot from beyond his range, he stays down where he is");
+        Assert(friend.Position == At(0, 2) && friend.IsKneeling, "and his kneeling friend does not run to help");
+        Assert(sniper.Health == sniper.Definition.Health, "setup: nobody could reach him");
+
+        sniper.Position = At(5, 0);
+        TickFor(sim, 0.2f);
+        Assert(sniper.Health < sniper.Definition.Health && rifleman.IsKneeling, "whoever comes into range gets shot from the knee");
+
+        // An attack order for something in range is no reason to get up.
+        Order(sim, new AttackUnitCommand(rifleman.EntityId, sniper.EntityId));
+        TickFor(sim, 0.2f);
+        Assert(rifleman.IsKneeling && rifleman.TargetUnitEntityId == sniper.EntityId, "he can aim at something else without getting up");
+        sniper.RestoreHealth();
+        sniper.Position = At(7, 0);
+        TickFor(sim, 1);
+        Assert(rifleman.IsKneeling && rifleman.Position == post && rifleman.TargetUnitEntityId is null, "if it leaves his range he lets it go");
+        Assert(Order(sim, new AttackUnitCommand(rifleman.EntityId, sniper.EntityId)), "setup: he can be sent after it");
+        TickFor(sim, 0.2f);
+        Assert(!rifleman.IsKneeling && rifleman.Position != post, "told to attack something farther away, he gets up and goes");
+
+        // Kneeling also calls off a chase he started on his own.
+        sim.CommandUnitMove(standing.EntityId, standing.Position);
+        sim.Step();
+        standing.RegisterIncomingAttack(sniper.EntityId, sniper.Position);
+        TickFor(sim, 0.3f);
+        Assert(standing.Reaction == UnitReaction.Fight && standing.MoveTarget is not null, "setup: he goes after the shooter");
+        Order(sim, new KneelUnitCommand(standing.EntityId, true));
+        var stop = standing.Position;
+        TickFor(sim, 1);
+        Assert(standing.IsKneeling && standing.Position == stop, "told to kneel, he stops chasing");
     }
 
     private static void ValidateChancesAddUp(SmokeTestContext context)
@@ -115,7 +193,8 @@ internal static class CoverSmoke
         var behind = sim.AddUnit(ContentIds.Units.Rifleman, Player, At(-1.4f, 0));
         AssertNear(sim.MissChance(At(4, 8), open, out _), 0, "standing in the open every shot hits");
         AssertNear(sim.MissChance(At(4, 0), behind, out _), 0.4f, "standing behind rocks");
-        TickFor(sim, 2.2f);
+        foreach (var soldier in new[] { open, behind }) sim.CommandUnitKneel(soldier.EntityId, true);
+        TickFor(sim, 0.1f);
         AssertNear(sim.MissChance(At(4, 8), open, out _), 0.25f, "kneeling in the open");
         AssertNear(sim.MissChance(At(4, 0), behind, out _), 0.5f, "kneeling behind rocks, up to the limit");
     }
@@ -223,16 +302,17 @@ internal static class CoverSmoke
             sim.AddStartingBuilding(ContentIds.Buildings.Pylon, At(0, 0) + new SimVector2(cos, sin) * 160, Enemy);
         }
 
-        TickFor(sim, 3.0f);
-        Assert(rifleman.IsKneeling, "setup: he kneels");
         for (var order = 0; order < 2; order++)
         {
             sim.CommandUnitMove(rifleman.EntityId, At(20, 0));
             TickFor(sim, 12.0f);
         }
 
+        Assert(!rifleman.IsKneeling && sim.CommandUnitKneel(rifleman.EntityId, true), "setup: told to kneel again");
+        TickFor(sim, 0.1f);
+
         Assert(rifleman.IsPathBlocked && rifleman.MoveTarget is not null, "setup: there is no way out");
-        Assert(rifleman.IsKneeling, "a man who cannot get anywhere kneels like everyone else who stands still");
+        Assert(rifleman.IsKneeling, "a man who cannot get anywhere kneels where he is");
     }
 
     // The player's men stay where the fight left them, cover or not.

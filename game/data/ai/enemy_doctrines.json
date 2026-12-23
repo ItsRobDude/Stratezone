@@ -52,6 +52,7 @@
       "retake_delay_seconds": 28,
       "hold_seconds": 10,
       "lured_wait_seconds": 15,
+      "kneel_delay_seconds": 2,
       "confidence": 1.25
     },
     {
@@ -95,6 +96,7 @@
       "retake_delay_seconds": 0,
       "hold_seconds": 0,
       "lured_wait_seconds": 15,
+      "kneel_delay_seconds": 2,
       "confidence": 1.0
     }
   ]

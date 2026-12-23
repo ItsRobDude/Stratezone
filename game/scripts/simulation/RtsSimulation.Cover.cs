@@ -33,8 +33,46 @@ public sealed partial class RtsSimulation
 
             if (unit.StoodSeconds == 0.0f) unit.IsInCover = HasCoverAt(unit, unit.Position);
             unit.StoodSeconds += deltaSeconds;
-            unit.IsKneeling = unit.Definition.CanKneel && unit.StoodSeconds >= CombatRules.KneelDelaySeconds;
+            unit.IsKneeling = unit.Definition.CanKneel && (unit.FactionId == ContentIds.Factions.PlayerExpedition
+                ? unit.IsToldToKneel
+                : unit.StoodSeconds >= EnemyDoctrine.KneelDelaySeconds);
         }
+    }
+
+    // The player's men kneel on his word, the enemy's by themselves. Someone on his way goes down where he arrives.
+    // From then on he fights from there: he does not go after anybody, and nobody calls him away. His next order ends
+    // it, but told to attack something in range he fires from his knee.
+    public bool CommandUnitKneel(int unitEntityId, bool kneel)
+    {
+        if (FindLiveUnit(unitEntityId) is not { Definition.CanKneel: true } unit) return false;
+        unit.IsToldToKneel = kneel;
+        if (kneel && unit.Reaction != UnitReaction.None)
+        {
+            unit.ClearPath();
+            unit.ClearReaction();
+        }
+
+        return true;
+    }
+
+    // Whoever he was told to attack has left his range, and he stays.
+    private void StayOnKnee(UnitState unit)
+    {
+        if (!unit.IsToldToKneel || !unit.IsKneeling || !HasOrderedTarget(unit) || IsOrderedTargetInRange(unit)) return;
+        unit.ClearPath();
+        unit.ClearCommandTargets();
+        unit.IsToldToKneel = true;
+    }
+
+    private static bool HasOrderedTarget(UnitState unit) =>
+        unit.TargetUnitEntityId is not null || unit.TargetBuildingEntityId is not null || unit.TargetBridgeId is not null;
+
+    private bool IsOrderedTargetInRange(UnitState unit)
+    {
+        var range = ToWorldRadius(unit.Definition.AttackRange);
+        if (unit.TargetUnitEntityId is { } unitId) return FindLiveUnit(unitId) is { } target && target.Position.DistanceTo(unit.Position) <= range;
+        if (unit.TargetBuildingEntityId is { } buildingId) return FindLiveBuilding(buildingId) is { } building && building.Footprint.DistanceTo(unit.Position) <= range;
+        return unit.TargetBridgeId is { } bridgeId && FindBridge(bridgeId) is { IsIntact: true } bridge && bridge.DistanceTo(unit.Position) <= range;
     }
 
     private static bool CanUseCover(UnitState unit) => unit.Definition.Tags.Contains("infantry", StringComparer.Ordinal);

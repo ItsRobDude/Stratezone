@@ -27,7 +27,7 @@ Current locked vision choices:
 - First prototype buildings are Colony Hub, Barracks, Power Plant, Pylon, Extractor/Refinery, and Defense Tower.
 - First prototype units are Grunt, Cadet, Rifleman, Guardian, Rover, and Commander.
 - Cadets should be the fastest, cheapest, weakest, easiest-to-kill combat troop. Riflemen should train only slightly slower and be a small step up. Guardians should be slower, more expensive specialist anti-armor / anti-defense infantry.
-- Kneeling and cover are general rules for every map. Infantry with `can_kneel` go down by themselves after standing still for 2 seconds, there is no prone and no button, and cover only helps against shots that cross it. Troops never look for cover on their own. Explosions ignore both. Misses are dice with a memory, so they average out to the number in the data.
+- Kneeling and cover are general rules for every map. The player's infantry with `can_kneel` kneel only when ordered (`K` or the button) and hold their ground until the next order. The enemy's kneel by themselves after standing still, with the delay set in the enemy doctrine. There is no prone. Cover only helps against shots that cross it. Troops never look for cover on their own. Explosions ignore both. Misses are dice with a memory, so they average out to the number in the data.
 - Colony Hub is where new units spawn.
 - Barracks controls what can be trained by level, allowed troop count, and upgrade unlocks.
 - Guardian production should be unlocked by upgrading the Barracks itself. Vehicle Bay remains a powered physical Barracks add-on for Rover/heavy-armor capacity.

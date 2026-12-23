@@ -93,7 +93,7 @@ pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_rifle
 
 ## Kneeling
 
-The Rifleman, Cadet and Commander go down on the right knee after standing still for two seconds. The Guardian and Grunt have no kneeling clips.
+The Rifleman, Cadet and Commander go down on the right knee, the player's on order and the enemy's by themselves. The Guardian and Grunt have no kneeling clips.
 
 | Godot clip | Frames at 24 fps | Motion |
 | --- | ---: | --- |

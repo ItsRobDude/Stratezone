@@ -44,6 +44,7 @@ DOCTRINE_FIELDS = {
     "retake_delay_seconds": "number",
     "hold_seconds": "number",
     "lured_wait_seconds": "number",
+    "kneel_delay_seconds": "number",
     "confidence": "number",
 }
 ENEMY_FACTION = "faction_private_military"

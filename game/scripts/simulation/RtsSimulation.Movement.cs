@@ -26,10 +26,12 @@ public sealed partial class RtsSimulation
             return;
         }
 
+        var kneels = unit.IsToldToKneel;
         unit.ClearPath();
         unit.ClearCommandTargets();
         unit.TargetUnitEntityId = target.EntityId;
         unit.TargetFormationOffset = formationOffset;
+        unit.IsToldToKneel = kneels && IsOrderedTargetInRange(unit);
     }
 
     public void CommandUnitAttackBuilding(int unitEntityId, int targetBuildingEntityId, SimVector2 formationOffset = default)
@@ -41,10 +43,12 @@ public sealed partial class RtsSimulation
             return;
         }
 
+        var kneels = unit.IsToldToKneel;
         unit.ClearPath();
         unit.ClearCommandTargets();
         unit.TargetBuildingEntityId = target.EntityId;
         unit.TargetFormationOffset = formationOffset;
+        unit.IsToldToKneel = kneels && IsOrderedTargetInRange(unit);
     }
 
     public void CommandUnitAttackBridge(int unitEntityId, string targetBridgeId, SimVector2 formationOffset = default)
@@ -56,10 +60,12 @@ public sealed partial class RtsSimulation
             return;
         }
 
+        var kneels = unit.IsToldToKneel;
         unit.ClearPath();
         unit.ClearCommandTargets();
         unit.TargetBridgeId = target.Id;
         unit.TargetFormationOffset = formationOffset;
+        unit.IsToldToKneel = kneels && IsOrderedTargetInRange(unit);
     }
 
     public bool IsLineBlockedByEnergyWall(SimVector2 start, SimVector2 end)

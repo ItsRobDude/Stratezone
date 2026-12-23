@@ -124,8 +124,6 @@ func exercise(detail: bool):
     var was_lit := false
     var recoil := 0.0
     var rise_per_shot: Array[float] = []
-    var launch_height := 0.0
-    var sinking: Array[int] = []  # Shots fired on the way down to his knee.
     var shoulder := rig.find_bone("mixamorig_RightArm")
     var hip := rig.find_bone("mixamorig_Hips")
     var plate := rig.find_bone("mixamorig_Spine2")
@@ -175,8 +173,6 @@ func exercise(detail: bool):
             if not was_lit:
                 launches.append(f)
                 rise_per_shot.append(0.0)
-                launch_height = tip.y
-                if previous_clip == "DownAim_rifleman": sinking.append(rise_per_shot.size() - 1)
                 if launches.size() == 1:
                     tip_start = tip
                     shoulder_start = upper_arm.z
@@ -187,14 +183,14 @@ func exercise(detail: bool):
                     check(absf((gun * PAD).x - upper_arm.x) < 0.05, "Butt missed the right shoulder")
                     check(tip.distance_to(Vector3(-0.248, 1.646, 1.1812)) < 0.003, "Incorrect muzzle position")
                 else:
-                    check(previous_clip in ["Aim_rifleman", "DownAim_rifleman"], "Lost shouldered aim between shots")
+                    check(previous_clip == "Aim_rifleman", "Lost shouldered aim between shots")
                     check(tip.distance_to(last_tip) < 0.003, "Muzzle snapped out of the breathing pose")
                 var aim := (TOWER - soldier.position).normalized()
                 check(aim.dot(Vector2(actor.basis.z.x, actor.basis.z.z)) > 0.999, "Missed target bearing")
                 if effect_id == 0: effect_id = effect.get_instance_id()
                 check(effect_id == effect.get_instance_id(), "Recreated effect instead of reusing it")
-            recoil = maxf(recoil, tip.y - launch_height)
-            rise_per_shot[-1] = maxf(rise_per_shot[-1], tip.y - launch_height)
+            recoil = maxf(recoil, tip.y - tip_start.y)
+            rise_per_shot[-1] = maxf(rise_per_shot[-1], tip.y - tip_start.y)
         if launches.size() == 1:
             var elapsed := f - launches[0]
             if first_impulse < 0 and tip.y > tip_start.y + 0.02: first_impulse = elapsed
@@ -212,10 +208,8 @@ func exercise(detail: bool):
     check(max_slip < 0.003, "Stock moved off the shoulder during breathing or recoil")
     # Pivoting about the shoulder gives about 53 mm of peak rise at the muzzle.
     check(launches.size() == 4, "Expected four separate shots")
-    check(sinking.size() <= 1, "He keeps going down: %s" % [sinking])
-    for i in rise_per_shot.size():
-        var rise := rise_per_shot[i]
-        check(i in sinking or (rise > 0.047 and rise < 0.059), "Recoil left the retargeted motion range: %f" % rise)
+    for rise in rise_per_shot:
+        check(rise > 0.047 and rise < 0.059, "Recoil left the retargeted motion range: %f" % rise)
     print("Impulse frames ", [first_impulse, shoulder_delay, hip_delay], " aim frames ", hold_frames,
         " breathing travel (m) ", hold_travel)
     check(first_impulse > 0 and first_impulse < shoulder_delay and shoulder_delay < hip_delay,
@@ -232,7 +226,7 @@ func exercise(detail: bool):
     check(absf(rig.get_bone_global_pose(rig.find_bone("mixamorig_Hips")).origin.y - 1.1192) < .005,
         "Idle kept the lowered shooting stance")
     ticks(40)
-    check(player.assigned_animation == "KneelReady_rifleman", "Did not go down after two seconds")
+    check(player.assigned_animation == "Ready_rifleman", "Nobody told him to kneel")
 
 func watch_defenders(shooters: Dictionary):
     for id in [14, 15, 16]:

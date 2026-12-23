@@ -4,6 +4,7 @@ namespace Stratezone.Simulation;
 // player input enters through EnqueueCommand and executes at the start of Step.
 public abstract record SimulationCommand;
 public sealed record MoveUnitCommand(int UnitId, SimVector2 Destination) : SimulationCommand;
+public sealed record KneelUnitCommand(int UnitId, bool Kneel) : SimulationCommand;
 public sealed record AttackUnitCommand(int UnitId, int TargetId, SimVector2 Offset = default) : SimulationCommand;
 public sealed record AttackBuildingCommand(int UnitId, int TargetId, SimVector2 Offset = default) : SimulationCommand;
 public sealed record AttackBridgeCommand(int UnitId, string BridgeId, SimVector2 Offset = default) : SimulationCommand;

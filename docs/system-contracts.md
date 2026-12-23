@@ -300,7 +300,10 @@ Prototype behavior:
 
 Kneeling and cover, on both sides and on every map:
 
-- a Cadet, Rifleman or Commander who has stood still for 2 seconds goes down on one knee by himself and gets up when he moves. There is no button. The Guardian and the Grunt stay standing. There is no prone
+- Cadets, Riflemen and Commanders can kneel. The Guardian and the Grunt cannot. There is no prone
+- the player's men kneel only on order, with `K` or the Kneel button. The same order gets them up again. Someone who is on his way finishes the walk and goes down there
+- a man the player told to kneel holds his ground. He shoots whoever comes into range, but he does not chase, does not run to help and lets a target go that leaves his range. The next order to move gets him up, and he stays up where he arrives. An attack order for something in range keeps him down, and for anything farther away gets him up
+- the enemy's men kneel by themselves once they have stood still for `kneel_delay_seconds`, which each enemy doctrine sets (2 today). A mission can override it, so an enemy can get better at this from level to level
 - cover is any map region with a `cover` number. It helps infantry within 1.5 m of it, and only against shots that have to cross it, so walking around the side beats it. A region that soldiers can stand in, such as a crater, covers them from every side
 - troops do not look for cover. It works when they are put there. A small shield above a soldier shows that he stands at some
 - kneeling makes 25% of aimed shots miss and today's rocks 40%. Together they make 50% miss, which is the limit

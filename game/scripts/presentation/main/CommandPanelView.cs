@@ -178,6 +178,19 @@ public partial class CommandIconButton : Button
             return;
         }
 
+        if (iconId == CommandPanelAction.KneelIcon)
+        {
+            // A man on his right knee with his rifle up.
+            Vector2 At(float x, float y) => rect.Position + new Vector2(x, y) * _uiScale;
+            var limb = Mathf.Max(3.0f, 3.0f * _uiScale);
+            DrawCircle(At(12, 5), 4.0f * _uiScale, color);
+            DrawLine(At(12, 9), At(11, 17), color, limb);
+            DrawPolyline([At(11, 17), At(19, 17), At(19, 25)], color, limb);
+            DrawPolyline([At(11, 17), At(10, 24), At(2, 24)], color, limb);
+            DrawLine(At(11, 11), At(26, 11), color, Mathf.Max(2.0f, 2.0f * _uiScale));
+            return;
+        }
+
         var center = rect.Position + new Vector2(14, 12) * _uiScale;
         DrawCircle(center + new Vector2(0, -4) * _uiScale, 5.0f * _uiScale, color);
         DrawLine(center + new Vector2(0, 2) * _uiScale, center + new Vector2(0, 15) * _uiScale, color, Mathf.Max(3.0f, 3.0f * _uiScale));

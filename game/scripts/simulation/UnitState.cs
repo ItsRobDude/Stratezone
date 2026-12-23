@@ -61,6 +61,8 @@ public sealed class UnitState
 
     // RtsSimulation.Cover.cs owns these.
     public bool IsKneeling { get; internal set; }
+    /// <summary>The player ordered it. He may still be on his way to where he goes down.</summary>
+    public bool IsToldToKneel { get; internal set; }
     /// <summary>He stands still beside something that stops shots, on one side or another.</summary>
     public bool IsInCover { get; internal set; }
     /// <summary>What became of his latest shot. Null means it hit.</summary>
@@ -163,6 +165,7 @@ public sealed class UnitState
         ActiveRepair = null;
         TargetFormationOffset = default;
         FiringSpot = null;
+        IsToldToKneel = false;
         ClearReaction();
 
         if (!clearAttackPresentation)

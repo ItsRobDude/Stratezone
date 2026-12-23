@@ -49,12 +49,21 @@ internal static class RosterReport
             });
             Console.WriteLine($"| {row.DisplayName} | {string.Join(" | ", cells)} |");
         }
+
+        Console.WriteLine();
+        Console.WriteLine("The player's side of the infantry fights when he orders everybody to kneel, and when he never does. The enemy always kneels.");
+        Console.WriteLine();
+        Console.WriteLine("| Player against enemy | Kneeling | Standing |");
+        Console.WriteLine("| --- | ---: | ---: |");
+        foreach (var ours in units.Where(unit => unit.CanKneel))
+        foreach (var theirs in units.Where(unit => unit.Tags.Contains("infantry")))
+            Console.WriteLine($"| {ours.DisplayName} against {theirs.DisplayName} | {Fight(context, ours, theirs):+0%;-0%} | {Fight(context, ours, theirs, playerKneels: false):+0%;-0%} |");
     }
 
     private static int Count(UnitDefinition unit) => Math.Max(1, (int)MathF.Round(Budget / (float)unit.Cost));
 
     // Health share left: positive when the player's side wins, negative when the enemy's does.
-    internal static float Fight(SmokeTestContext context, UnitDefinition ours, UnitDefinition theirs, int ourCount = 0, int theirCount = 0)
+    internal static float Fight(SmokeTestContext context, UnitDefinition ours, UnitDefinition theirs, int ourCount = 0, int theirCount = 0, bool playerKneels = true)
     {
         var profile = context.FirstLandingMission.EnemyAiProfile! with
         {
@@ -68,6 +77,8 @@ internal static class RosterReport
             foreach (var unit in right) unit.IsEnemyAttackCommitted = true;
             foreach (var unit in left.Where(Alive))
             {
+                // The player gives the order as quickly as the enemy does it by itself. This compares units, not orders.
+                if (playerKneels && unit.StoodSeconds >= sim.EnemyDoctrine.KneelDelaySeconds) sim.CommandUnitKneel(unit.EntityId, true);
                 if (right.Any(target => Alive(target) && target.EntityId == unit.TargetUnitEntityId)) continue;
                 var nearest = right.Where(Alive).MinBy(target => target.Position.DistanceTo(unit.Position))!;
                 sim.CommandUnitAttackUnit(unit.EntityId, nearest.EntityId);

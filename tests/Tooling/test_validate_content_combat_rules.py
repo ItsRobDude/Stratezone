@@ -38,7 +38,7 @@ class CombatRulesValidationTests(unittest.TestCase):
         self.assert_rejected(lambda records: records.pop(RULES), "missing")
 
     def test_numbers_out_of_range(self):
-        for field, value in (("max_miss_chance", 1.0), ("miss_memory", -0.1), ("kneel_delay_seconds", "2"), ("cover_reach", None), ("kneel_miss_chance", True)):
+        for field, value in (("max_miss_chance", 1.0), ("miss_memory", -0.1), ("max_miss_chance", "2"), ("cover_reach", None), ("kneel_miss_chance", True)):
             with self.subTest(field=field):
                 self.assert_rejected(lambda records: records[RULES].update({field: value}), field)
 

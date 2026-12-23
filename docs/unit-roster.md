@@ -34,12 +34,23 @@ These run in the real simulation, so range, movement, splash and running people 
 | | Cadet x42 | Rifleman x21 | Guardian x15 | Medium Tank x7 | Heavy Tank x5 |
 | --- | --- | --- | --- | --- | --- |
 | Cadet | - | even | **wins** 47% | loses 53% | loses 91% |
-| Rifleman | even | - | **wins** 19% | loses 62% | loses 92% |
-| Guardian | loses 47% | loses 19% | - | **wins** 40% | **wins** 22% |
+| Rifleman | even | - | **wins** 16% | loses 62% | loses 92% |
+| Guardian | loses 47% | loses 16% | - | **wins** 40% | **wins** 22% |
 | Medium Tank | **wins** 53% | **wins** 62% | loses 40% | - | loses 48% |
 | Heavy Tank | **wins** 91% | **wins** 92% | loses 22% | **wins** 48% | - |
 
-These fights are in the open, with kneeling and without cover. Kneeling moved three of them. Without it Cadets beat Riflemen by 18%, Riflemen lean to a 10% loss against Guardians, and Cadets beat Guardians by 42%. Fights with tanks are the same either way, because their shells ignore it and they never kneel.
+These fights are in the open, with both sides kneeling and without cover. Kneeling moved three of them. If nobody kneels, Cadets beat Riflemen by 18%, Riflemen lean to a 10% loss against Guardians, and Cadets beat Guardians by 42%. Fights with tanks are the same either way, because their shells ignore it and they never kneel.
+
+The enemy kneels by itself and the player's men only on order, so forgetting it costs something. These are the player's fights, plus for a win and minus for a loss:
+
+| Player against enemy | Kneeling | Standing |
+| --- | ---: | ---: |
+| Cadet against Cadet | +16% | +6% |
+| Cadet against Rifleman | +13% | +10% |
+| Cadet against Guardian | +50% | +49% |
+| Rifleman against Cadet | +8% | -12% |
+| Rifleman against Rifleman | -10% | -15% |
+| Rifleman against Guardian | +24% | +5% |
 
 Rerun after any stat change:
 
@@ -63,4 +74,4 @@ Starting points to argue with.
 3. **Guardian against Heavy Tanks: set.** Rob's target is that a Heavy Tank beats one Guardian, and Guardians are still very effective against it. Its energy resistance is now -0.75. Only Guardians deal energy damage, so nothing else changed. One Guardian loses with the tank at 62% health, two nearly kill it, and three win with about 45% left. Three Guardians cost 420 and the tank costs 450. A simulation test holds the one and three Guardian results.
 4. **Rover under fire.** It has no gun, so it sits still when shot. It could drive away, or run the shooter over if they are infantry.
 5. **Tank blast size.** Everyone whose center is inside the radius takes full damage. Friendly troops are hit too. The Heavy Tank's radius is 2 m and the Medium Tank's is 1 m, but soldiers in formation stand 2.17 m apart, so either shell hits one soldier in a tidy squad. A Heavy Tank shell hits nine soldiers bunched 1.25 m apart. At 2.5 m it hits five in formation, but three Guardians then barely win and equal money loses again. Suggested: keep it for now. If tanks need more punch, try 3 m with damage fading toward the edge, then retune decision 3. Not tested. Tank shells now draw an explosion whose ring marks the edge of the damage. Rocket Tower and Artillery Battery shells do not have one yet.
-6. **Guardian against Riflemen.** The Guardian does not kneel, so kneeling Riflemen now beat him for the same money (19%) where it used to be close. That fits his job, and explosions or a few Riflemen of his own cover the gap. If he feels too weak in play, a `kneel_miss_chance` of 0.10 to 0.15 brings that fight back to even.
+6. **Guardian against Riflemen.** The Guardian does not kneel, so kneeling Riflemen now beat him for the same money (16%) where it used to be close. That fits his job, and explosions or a few Riflemen of his own cover the gap. If he feels too weak in play, a `kneel_miss_chance` of 0.10 to 0.15 brings that fight back to even.

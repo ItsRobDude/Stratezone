@@ -63,6 +63,8 @@ public sealed partial class RtsSimulation
             case MoveUnitCommand c when IsPlayerUnit(c.UnitId):
                 CommandUnitMove(c.UnitId, c.Destination);
                 return new(true);
+            case KneelUnitCommand c when IsPlayerUnit(c.UnitId):
+                return new(CommandUnitKneel(c.UnitId, c.Kneel));
             case AttackUnitCommand c when IsPlayerUnit(c.UnitId) && FindLiveUnit(c.UnitId)!.Definition.CanAttack:
                 var unitTarget = FindLiveUnit(c.TargetId);
                 if (unitTarget is null || unitTarget.FactionId == ContentIds.Factions.PlayerExpedition ||

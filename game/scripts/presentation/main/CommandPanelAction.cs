@@ -7,4 +7,7 @@ public sealed record CommandPanelAction(
     string IconId = "",
     string Cost = "",
     bool Active = false
-);
+)
+{
+    public const string KneelIcon = "command_kneel";
+}

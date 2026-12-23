@@ -355,7 +355,7 @@ When you select something, the bottom command bar shows its buttons: train Cadet
 | Defense Tower | Gun Tower upgrade | Rocket Tower upgrade | | | | |
 | Build card | Colony Hub | Power Plant | Pylon | Barracks | | Extractor |
 
-- **Units card:** the S/D slots hold context actions, such as Grunt Repair.
+- **Units card:** the S/D slots hold context actions, such as Grunt Repair and Kneel. Kneel is on `K` until this card exists.
 - **Barracks card:** Shift + key queues 5.
 - **Build card:** S = Defense Tower; D = Vehicle Bay (hidden until unlocked, slot reserved). `B` opens the build card from anything; with nothing selected it is the default card. Shift + place keeps placing.
 

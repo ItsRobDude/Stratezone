@@ -22,7 +22,7 @@ public sealed partial class RtsSimulation
     // Armed units go for whoever shot them. True while that is in progress.
     private bool TickReaction(UnitState unit, float deltaSeconds)
     {
-        if (unit.WasShot && IsIdle(unit)) StartFight(unit);
+        if (unit.WasShot && IsIdle(unit) && !unit.IsToldToKneel) StartFight(unit);
 
         switch (unit.Reaction)
         {
@@ -121,7 +121,7 @@ public sealed partial class RtsSimulation
     }
 
     private bool IsFreeToHelp(UnitState unit) =>
-        unit.Reaction == UnitReaction.None &&
+        unit.Reaction == UnitReaction.None && !unit.IsToldToKneel &&
         (unit.MoveTarget is null || unit.ReservingStop) &&
         (unit.TargetUnitEntityId is not { } unitId || FindLiveUnit(unitId) is null) &&
         (unit.TargetBuildingEntityId is not { } buildingId || FindLiveBuilding(buildingId) is null) &&

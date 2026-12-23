@@ -13,7 +13,6 @@ RULES_ID = "combat_rules_default"
 DAMAGE_TYPES = {"ballistic", "energy", "explosive"}
 # Field name to its lowest and highest allowed value. At a miss chance of 1 nobody could ever be hit.
 RULE_RANGES = {
-    "kneel_delay_seconds": (0.0, 60.0),
     "kneel_miss_chance": (0.0, 0.9),
     "cover_reach": (0.0, 10.0),
     "max_miss_chance": (0.0, 0.9),

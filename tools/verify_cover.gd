@@ -45,6 +45,55 @@ func shot(id: int, unit: String) -> MeshInstance3D:
         if node: return node
     return null
 
+func command(title: String) -> Button:
+    for button in main.find_child("CommandPanel", true, false).find_children("*", "Button", true, false):
+        if button.tooltip_text.begins_with(title) and not button.is_queued_for_deletion(): return button
+    return null
+
+func press_k():
+    var event := InputEventKey.new()
+    event.keycode = KEY_K
+    event.pressed = true
+    main.call("_UnhandledInput", event)
+
+func select(id: int, unit: String):
+    main.SelectSingleAt(world.get_node("SimUnit_%d_%s" % [id, unit]).position)
+    main.UpdateHud()
+
+## The key and the button, as the player uses them.
+func orders():
+    await start(OPEN)
+    var rifleman: int = main.Spawn("unit_rifleman", false, OPEN)
+    var guardian: int = main.Spawn("unit_guardian", false, OPEN + Vector2(150, 0))
+    var enemy: int = main.Spawn("unit_rifleman", true, OPEN + Vector2(-700, 0))
+    for i in 180: main.ProcessSimulation(DT)
+    check(not main.Kneels(rifleman), "He kneels without being told")
+    check(main.Kneels(enemy), "The enemy should kneel by himself")
+    select(rifleman, "unit_rifleman")
+    check(command("Kneel") != null and command("Stand up") == null, "No Kneel button for a Rifleman")
+    press_k()
+    for i in 30: main.ProcessSimulation(DT)
+    main.UpdateHud()
+    check(main.Kneels(rifleman) and clip(model(rifleman, "unit_rifleman")) == "KneelReady_rifleman", "K does not get him down")
+    check(command("Stand up") != null and command("Kneel") == null, "The button does not change")
+    if capture:
+        main.get_node("UiRoot").visible = true
+        main.RefreshWorldPresentation(0)
+        for i in 8: await RenderingServer.frame_post_draw
+        DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+        root.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + "kneel-button.png"))
+        main.get_node("UiRoot").visible = false
+    command("Stand up").pressed.emit()
+    for i in 30: main.ProcessSimulation(DT)
+    main.UpdateHud()
+    check(not main.Kneels(rifleman) and clip(model(rifleman, "unit_rifleman")) == "Ready_rifleman", "The button does not get him up")
+    select(guardian, "unit_guardian")
+    check(command("Kneel") == null, "A Guardian cannot kneel, so he needs no button")
+    press_k()
+    for i in 30: main.ProcessSimulation(DT)
+    check(not main.Kneels(guardian), "A Guardian kneels")
+    print("K and the button work")
+
 ## Who goes down, how, and that he gets up again the moment he has to go.
 func stances():
     for unit in ["unit_rifleman", "unit_cadet", "unit_commander", "unit_guardian", "unit_grunt"]:
@@ -55,6 +104,7 @@ func stances():
         var role: String = unit.trim_prefix("unit_")
         var tall := hips(node)
         var seen := {}
+        main.Kneel(id, true)
         for i in 190:
             main.ProcessSimulation(DT)
             seen[clip(node)] = true
@@ -76,6 +126,7 @@ func shots(behind_rock: bool):
     var at: Vector2 = main.Behind(1) if behind_rock else OPEN
     await start(at)
     var target: int = main.Spawn("unit_rifleman", false, at)
+    main.Kneel(target, true)
     for i in 150: main.ProcessSimulation(DT)
     check(main.Kneels(target) and main.InCover(target) == behind_rock, "He should kneel, and be in cover only at the rock")
     var shooter: int = main.Spawn("unit_rifleman", true, at + Vector2(130, 0))
@@ -114,6 +165,7 @@ func death():
     for unit in ["unit_rifleman", "unit_cadet", "unit_commander"]:
         await start(OPEN)
         var id: int = main.Spawn(unit, false, OPEN)
+        main.Kneel(id, true)
         for i in 170: main.ProcessSimulation(DT)
         var node := model(id, unit)
         var low := hips(node)
@@ -130,6 +182,7 @@ func death():
 func seen_late():
     await start(OPEN + Vector2(2200, 0))
     var id: int = main.Spawn("unit_rifleman", false, OPEN)
+    main.Kneel(id, true)
     for i in 170: main.ProcessSimulation(DT)
     camera.position = OPEN
     main.ProcessSimulation(DT)
@@ -169,6 +222,7 @@ func run():
     camera = main.get_node("GreyboxCamera")
     world = main.get_node("WorldRoot")
     viewport = world.get_node("MissionUnits/UnitViewport")
+    await orders()
     await stances()
     await shots(true)
     await shots(false)

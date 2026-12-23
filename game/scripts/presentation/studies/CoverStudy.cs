@@ -36,7 +36,7 @@ public partial class CoverStudy : Main
     private void Stage()
     {
         // The player's men are down behind the rocks before the others walk in.
-        for (var i = 0; i < 4; i++) Spawn(i == 3 ? Units.Guardian : Units.Rifleman, false, Behind(i));
+        for (var i = 0; i < 4; i++) Kneel(Spawn(i == 3 ? Units.Guardian : Units.Rifleman, false, Behind(i)), true);
         for (var i = 0; i < 6; i++)
         {
             var raider = Find(Spawn(i % 2 == 0 ? Units.Rifleman : Units.Cadet, true, Row + new Vector2(270, (i - 2.5f) * 34)));
@@ -60,6 +60,8 @@ public partial class CoverStudy : Main
     private void Attack(int unit, int target) => Simulation!.CommandUnitAttackUnit(unit, target);
 
     private void Move(int unit, Vector2 to) => Simulation!.CommandUnitMove(unit, new SimVector2(to.X, to.Y));
+
+    private void Kneel(int unit, bool down) => Simulation!.CommandUnitKneel(unit, down);
 
     private UnitState Find(int id) => Simulation!.Units.First(u => u.EntityId == id);
 

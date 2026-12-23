@@ -115,17 +115,7 @@ public partial class Main
                 }));
         }
 
-        if (selectedUnits.Length > 0)
-        {
-            _commandPanel.UpdateActions(actions.ToArray());
-            return;
-        }
-
-        if (selectedBuilding is not null)
-        {
-            _commandPanel.UpdateActions(actions.ToArray());
-            return;
-        }
+        if (KneelAction() is { } kneel) actions.Add(kneel);
 
         _commandPanel.UpdateActions(actions.ToArray());
     }

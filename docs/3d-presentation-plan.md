@@ -506,7 +506,7 @@ Decided 2026-09-30:
   - **This works with the existing fog rule, not against it.** Enemies are visible in real time only inside explored ground and can slip back into unexplored fog to hide. An unexplored plateau top stays black, and enemies up there stay hidden, until it's revealed.
   - The cost is small: each viewer checks only the cells within 1.25× its sight radius against the height grid, and only when it moves.
 - **D6. Level 2 debut.**
-  - Rework Wells at the Ridge with a ridge that matters, for example a lookout ridge over a bridge approach or a flank well on a rise.
+  - Rework Wells at the Ridge with a ridge that matters: the north cliffs, with a road up them (see [Mockup Review](#mockup-review-wells-at-the-ridge), item 6).
   - Use gentle climbable slopes and steep blocked faces.
   - Do it together with the mockup-review data fixes (base clearings, bridge width, flank wells).
   - Level 1 stays flat.
@@ -697,6 +697,8 @@ Godot generates mesh LODs on import. On the Deck an infantry model is roughly 20
 
 ## Mockup Review (Wells at the Ridge)
 
+Rob picked this picture as what Level 2 should look like (2026-12-23): [reference.jpg](../art/maps/wells_at_the_ridge/reference.jpg). It is AI-made concept art, for reference only. He also wants a road that goes up the cliffs.
+
 The mockup is effectively Level 2: two bases, a central island well, two bridges, and north/south flank lanes. The visual direction is right. Layout notes:
 
 1. **It is top-down, not 45°.** With rotation, cliffs and tall trees beside lanes will hide units, so keep tall features at map edges and deep in blocked regions, with low shrubs and rocks at lane borders.
@@ -705,7 +707,13 @@ The mockup is effectively Level 2: two bases, a central island well, two bridges
 4. **The bridges are too narrow.** At 5 m, a Medium Tank plugs the crossing. Recommend 7–8 m, or a ford on one channel.
 5. **There are only three wells.** One small flank well per lane would make the long routes worth contesting.
 
-Items 3–5 are `maps.json` data changes. Items 1–2 are `TerrainBuilder` rules.
+6. **A road climbs the cliffs** (Rob, 2026-12-23).
+   - Suggested route, not confirmed: it leaves the north road at each end, where the picture already shows a fork, and runs along the clifftop. See the [sketch](../art/maps/wells_at_the_ridge/cliff_road_sketch.jpg). Two ways up mean neither side can be sealed in on top, and either can be flanked.
+   - The map has to grow. Its north cliff is a 2.5 m strip on the map edge, so the clifftop needs about 16–20 m of new ground.
+   - The clifftop controls the north road, not the bridges. The bridges are about 40 m away, and a Rover sees 11 m, or 13.75 m with the full height bonus.
+   - Keep the cliff about 5 m high. Above 6 m the hard block stops the men below from shooting back.
+
+Items 3–6 are `maps.json` data changes, and item 6 also needs Track D. Items 1–2 are `TerrainBuilder` rules.
 
 ## Order Of Work
 

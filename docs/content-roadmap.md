@@ -1520,6 +1520,7 @@ Direction:
 - The player still builds and places the base; do not start with a finished base.
 - Prove scarce wells, cliffs/water/ridges, readable clearings, resource basins, Defense Tower wall placement, and enemy power/extractor routes.
 - The central island well should sit near the actual center lane, with authored bridge crossings and a buildable power corridor so the player can chain Pylons to it without guessing invisible placement pockets.
+- A road climbs the north cliffs, so the high ground over the north road can be taken. The look and layout follow the picture Rob chose, see the [mockup review](3d-presentation-plan.md#mockup-review-wells-at-the-ridge).
 - The enemy may contest the central island well, but should not start with it or claim it on the opening tick.
 - Guardian production is unlocked through a Barracks upgrade.
 - Enemy Guardian production follows the same runtime gate: train/staff Grunts, complete the Barracks upgrade, then train Guardians.

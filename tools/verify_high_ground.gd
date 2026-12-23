@@ -6,8 +6,8 @@ extends SceneTree
 const OUT := "res://../artifacts/high-ground/"
 const DT := 1.0 / 60.0
 const CLIFFTOP := Vector2(-300, -1130)
-const CLIFF := Vector2(100, -930)
-const HIGH_SITE := Vector2(-560, -1240)
+const CLIFF := Vector2(40, -990)
+const HIGH_SITE := Vector2(-5, -1285)
 const ROAD_START := Vector2(-930, -650)
 var main
 var world: Node2D
@@ -90,7 +90,7 @@ func walk_up():
 func buildings():
     check(main.PlacementAnswer("building_colony_hub", CLIFF) == "sim.placement.too_steep", "A cliff answers: " + main.PlacementAnswer("building_colony_hub", CLIFF))
     main.Reveal(HIGH_SITE, 400)
-    var grunt: int = main.Spawn("unit_grunt", false, HIGH_SITE + Vector2(260, 0))
+    var grunt: int = main.Spawn("unit_grunt", false, HIGH_SITE + Vector2(-60, 165))
     main.ProcessSimulation(0.1)
     main.Look(HIGH_SITE, 1.0)
     main.SelectSingleAt(view(grunt, "unit_grunt").position)

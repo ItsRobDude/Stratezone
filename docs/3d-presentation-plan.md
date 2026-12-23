@@ -461,7 +461,7 @@ Decided 2026-09-30:
 - crest cover deferred
 - debuts in Level 2
 
-**Status (2026-12-23):** Level 2 has its land: cliffs, the road up them, the lake, roads and a hill in the south. Built are D1, D3 and the shapes of D2 with their save round trip. Not built: height changing range and sight (D4, D5), depressions and water levels, contour lines, and drawing or editing hills in the F5 editor. Trees, bridge models and other dressing for Level 2 come after the land. The bridges are plain gray slabs until then. The format as built is in [Land shapes](content-data-spec.md#land-shapes).
+**Status (2026-12-23):** Level 2 has its land: cliffs, the road up them, the lake, roads and a hill in the south. Built are D1, D3 and the shapes of D2 with their save round trip. Not built: height changing range and sight (D4, D5), depressions and water levels, contour lines, and drawing or editing hills in the F5 editor. The pine forest is planted too. Bridge models and other dressing are still to come, so the bridges are plain gray slabs. The format as built is in [Land shapes](content-data-spec.md#land-shapes).
 
 **Height is gameplay truth, so it lives in map data and the sim, not in art.** "Terrain art never becomes gameplay truth" still holds: the 3D terrain and any Gaea dressing follow the sim's height field.
 
@@ -615,6 +615,7 @@ Decided 2026-09-30:
   - **A 20–30 m border skirt**, so rotation never shows the void.
 - **Roads are decoration,** derived from lane centerlines, bridges, and base markers. An explicit non-gameplay `decor` list is added to map data only if needed.
 - **First Landing.** The meadow uses a procedural ground shader and [adapted Crimson Moon props](../art/props/meadow/README.md). The 18 groves and 11 outcrops follow the blocking circles tagged `forest` and `rocks`. The northern pass, southern spur and outside tank lane have regression coverage in `LandingClearanceSmoke.cs`.
+- **Wells at the Ridge.** Dark pine forest around the edges, along the lake and on the cliffs, laid out after the reference picture. The map's biome [picks the plants](../art/props/meadow/README.md#what-grows-where).
 - This closes the "editor can't show the vibe" gap: regions drawn in the F5 editor become real terrain in 3D.
 - **Water look:** color comes from water depth (shallow turquoise to deep blue, as in the mockup), with foam where the water surface meets the bank. The shape of the bed is what sells it, which is where Gaea helps (next section).
 

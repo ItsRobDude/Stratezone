@@ -266,8 +266,8 @@ small red fruit accents and pale horizontal bark marks. These are basic world
 props, with solid foliage masses and matte vertex colors rather than the
 future shared texture atlas. Each export has one mesh, one shared material,
 ground-level origin and no rig, collision, or animation. Use a MultiMesh batch
-per mesh variation when scatter is implemented. No mission placement or forest
-blocking rules change. The 45-degree `TreePropsStudy.tscn` viewer includes the
+per mesh variation. The pines make up most of the Level 2 forest. No map uses the
+cherries yet. The 45-degree `TreePropsStudy.tscn` viewer includes the
 existing Rifleman as a scale reference; colors and canopy density remain
 subject to review on actual terrain and the Steam Deck.
 

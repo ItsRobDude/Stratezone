@@ -110,7 +110,8 @@ internal static class NavigationSmoke
         var runtime = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
         var grid = runtime.Simulation.GetNavigationGrid();
         var lake = runtime.Map!.TerrainRegions.Single(region => region.Id == "island_lake");
-        // Forty units from the water all along both shores, away from the bridges. Nothing else stands that close.
+        var others = runtime.Map.TerrainRegions.Where(region => region.BlocksMovement && region != lake).ToArray();
+        // Forty units from the water all along both shores, wherever nothing else is closer.
         var probes = 0;
         foreach (var (start, end) in lake.Outline!.Edges)
         {
@@ -119,13 +120,14 @@ internal static class NavigationSmoke
             var middle = (start + end) * 0.5f;
             var probe = lake.Contains(middle + aside) ? middle - aside : middle + aside;
             if (lake.Contains(probe) || runtime.Map.MapObjects.Any(bridge => bridge.DistanceTo(probe) < 120.0f)) continue;
+            if (others.Any(region => region.Contains(probe, 60.0f))) continue;
             var cell = grid.CellIndexAt(probe);
             var (clearance, expected) = (grid.ClearanceAt(cell), lake.Outline.DistanceToEdge(grid.CellCenter(cell)));
             Assert(MathF.Abs(clearance - expected) <= 8.0f * MathF.Sqrt(2.0f), $"terrain clearance tracks the water edge within a cell at {probe} ({clearance} px, expected about {expected})");
             probes++;
         }
 
-        Assert(probes > 60, $"most of the shore is checked ({probes} spots)");
+        Assert(probes > 45, $"a good part of the shore is checked ({probes} spots)");
 
         // The middle of the south west channel.
         var water = new SimVector2(-360, 300);

@@ -9,8 +9,10 @@ namespace Stratezone.Presentation.World3D;
 internal sealed class MeadowScatter(HeightField? ground)
 {
     private const float SmallRock = 1.4f;
-    private static readonly string[] Trees = ["conifer_broad", "scots_pine_tall", "silver_birch_clump", "sessile_oak_gnarled"];
-    private readonly Dictionary<string, List<Transform3D>> _batches = [];
+    private Flora _flora = Flora.Meadow;
+    // One batch for each model and tile of the map, so the camera only draws the tiles it sees.
+    private const float Tile = 24;
+    private readonly Dictionary<(string Id, Vector2I Tile), List<Transform3D>> _batches = [];
     private readonly Random _random = new(1642);
     private readonly List<Vector2> _trunks = [];
     private float Range(float min, float max) => Mathf.Lerp(min, max, _random.NextSingle());
@@ -25,13 +27,15 @@ internal sealed class MeadowScatter(HeightField? ground)
 
     private void Add(string id, Vector2 point, float scale, float sunk = 0)
     {
-        if (!_batches.TryGetValue(id, out var batch)) _batches[id] = batch = [];
+        var key = (id, new Vector2I(Mathf.FloorToInt(point.X / Tile), Mathf.FloorToInt(point.Y / Tile)));
+        if (!_batches.TryGetValue(key, out var batch)) _batches[key] = batch = [];
         var basis = new Basis(Vector3.Up, Range(0, Mathf.Tau)).Scaled(Vector3.One * scale);
         batch.Add(new Transform3D(basis, new Vector3(point.X, (ground?.HeightAt(OnMap(point)) ?? 0) - sunk, point.Y)));
     }
 
     public bool Build(SubViewport viewport, MapDefinition map, Vector2[] markers)
     {
+        _flora = Flora.For(map.Biome);
         foreach (var region in map.TerrainRegions)
         {
             if (!IsCore(region)) continue;
@@ -53,30 +57,35 @@ internal sealed class MeadowScatter(HeightField? ground)
                 Add("grass_clump", center + Offset(Range(0, 1.82f)), Range(0.29f, 0.8f));
         }
 
-        CliffFoot(map);
+        Cliffs(map);
         foreach (var lake in map.TerrainRegions) if (LandMesh.IsWater(lake)) Shore(map, lake.Outline!);
 
         var leaves = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/foliage.gdshader") };
         var rocks = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/rock.gdshader") };
-        foreach (var (id, transforms) in _batches)
+        foreach (var plants in _batches.GroupBy(batch => batch.Key.Id))
         {
-            var glb = $"res://assets/models/props/meadow/{id}.glb";
+            var id = plants.Key;
+            var glb = $"res://assets/models/props/{(id.Contains('/') ? id : $"meadow/{id}")}.glb";
             var scene = MissionUnitLayer.LoadModel(glb, glb)?.Instantiate<Node3D>();
             if (scene == null) return false;
             var model = scene as MeshInstance3D ?? (MeshInstance3D)scene.FindChildren("*", "MeshInstance3D", true, false)[0];
-            var batch = new MultiMesh
+            var small = id is "grass_clump" or "fern_clump" or "tussock_rush_clump";
+            var rock = id is "boulder_round" or "boulder_low" or "flat_outcrop" or "rubble_scatter";
+            Material material = small ? Matte() : rock ? rocks : leaves;
+            foreach (var ((_, tile), transforms) in plants)
             {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = model.Mesh, InstanceCount = transforms.Count
-            };
-            for (var i = 0; i < transforms.Count; i++) batch.SetInstanceTransform(i, transforms[i] * model.Transform);
-            var grass = id == "grass_clump";
-            viewport.AddChild(new MultiMeshInstance3D
-            {
-                Name = id, Multimesh = batch,
-                MaterialOverride = grass ? Matte() : Trees.Contains(id) || id == "shrub_clump" ? leaves : rocks,
-                CastShadow = grass ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On
-            });
+                var batch = new MultiMesh
+                {
+                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                    Mesh = model.Mesh, InstanceCount = transforms.Count
+                };
+                for (var i = 0; i < transforms.Count; i++) batch.SetInstanceTransform(i, transforms[i] * model.Transform);
+                viewport.AddChild(new MultiMeshInstance3D
+                {
+                    Name = $"{id.GetFile()}_{tile.X}_{tile.Y}", Multimesh = batch, MaterialOverride = material,
+                    CastShadow = small ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On
+                });
+            }
             scene.Free();
         }
         return true;
@@ -92,8 +101,8 @@ internal sealed class MeadowScatter(HeightField? ground)
                 SimulationGeometry.DistancePointToSegment(point, part.First, part.Second) < road.Width * 0.5f + ScaleFactor));
     }
 
-    // Fallen rocks along the foot of the cliffs. CliffRocks builds the cliffs themselves.
-    private void CliffFoot(MapDefinition map)
+    // Trees that cling to the cliffs and fallen rocks along the foot. CliffRocks builds the cliffs themselves.
+    private void Cliffs(MapDefinition map)
     {
         if (ground == null) return;
         var bounds = map.PlayableBounds;
@@ -101,6 +110,11 @@ internal sealed class MeadowScatter(HeightField? ground)
             for (var x = bounds.MinX / ScaleFactor; x < bounds.MaxX / ScaleFactor; x++)
             {
                 var at = new Vector2(x, y) + Offset(Range(0, 0.5f));
+                if (_flora.OnCliffs > 0 && ground.IsTooSteepToWalk(OnMap(at)) && _random.NextSingle() < _flora.OnCliffs)
+                {
+                    var tree = _flora.Trees[_random.Next(_flora.Trees.Length)];
+                    Add(tree.Model, at, Range(tree.Smallest, tree.Largest) * 0.8f, 0.3f);
+                }
                 // Steep a step uphill and level here.
                 if (ground.IsTooSteepToWalk(OnMap(at)) || !ground.IsTooSteepToWalk(OnMap(at + Vector2.Up * 0.8f)) ||
                     ground.HeightAt(OnMap(at + Vector2.Up)) < ground.HeightAt(OnMap(at)) || _random.NextSingle() < 0.45f) continue;
@@ -124,6 +138,10 @@ internal sealed class MeadowScatter(HeightField? ground)
                 var scale = Range(0.25f, 0.75f);
                 Add(_random.NextSingle() < 0.5f ? "boulder_round" : "boulder_low", at, scale, 0.25f + scale * 0.2f);
                 if (_random.NextSingle() < 0.4f) Add("rubble_scatter", at + Offset(0.8f), Range(0.3f, 0.6f), 0.15f);
+                // Rushes stand in groups with open bank between them.
+                if (_random.NextSingle() < 0.45f) continue;
+                for (var i = _random.Next(2, 7); i > 0; i--)
+                    Add("tussock_rush_clump", at + Offset(Range(0.3f, 1.3f)), Range(0.9f, 1.7f), 0.1f);
             }
         }
     }
@@ -135,18 +153,20 @@ internal sealed class MeadowScatter(HeightField? ground)
 
     private void Grove(Vector2 center, float radius)
     {
-        var main = _random.Next(Trees.Length);
+        var main = _random.Next(_flora.Trees.Length);
         for (var i = 0; i < radius * radius * 2; i++)
         {
-            var point = i == 0 ? center : center + Offset(Mathf.Sqrt(_random.NextSingle()) * (radius - 1.2f));
-            if (_trunks.Any(p => p.DistanceTo(point) < 2.5f)) continue;
+            var point = i == 0 ? center : center + Offset(Mathf.Sqrt(_random.NextSingle()) * (radius - _flora.Margin));
+            if (_trunks.Any(p => p.DistanceTo(point) < _flora.Spacing)) continue;
             _trunks.Add(point);
-            var species = _random.NextSingle() < 0.55f ? main : _random.Next(Trees.Length);
-            Add(Trees[species], point, Range(0.77f, 1.1f));
+            var species = _flora.Trees[_random.NextSingle() < 0.55f ? main : _random.Next(_flora.Trees.Length)];
+            Add(species.Model, point, Range(species.Smallest, species.Largest));
         }
         // Shrubs fill the shoulder. Trunks stay back from passing vehicles.
-        for (var i = 0; i < radius * 5; i++)
+        for (var i = 0; i < radius * _flora.Shrubs; i++)
             Add("shrub_clump", center + Offset(radius * Range(0.48f, 0.96f)), Range(0.65f, 1.4f));
+        for (var i = 0; i < radius * _flora.Ferns; i++)
+            Add("fern_clump", center + Offset(radius * Range(0.3f, 1.08f)), Range(0.7f, 1.3f));
     }
 
     // Cover for one or two soldiers. It fills the blocked circle and is about as tall as a man on his knee.

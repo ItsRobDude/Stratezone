@@ -127,6 +127,30 @@ internal static class TerrainSmoke
             }
         }
 
+        // Woods may close a shortcut, but never a road, and nobody gets stuck between the trees.
+        var heavy = RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(ContentIds.Units.Tank).CollisionRadius);
+        foreach (var road in context.WellsAtTheRidgeMap.Roads)
+        {
+            foreach (var (from, to) in road.Points.Zip(road.Points.Skip(1)))
+            {
+                for (var t = 0.0f; t <= 1.0f; t += 0.05f)
+                {
+                    var point = from + (to - from) * t;
+                    if (sim.Buildings.Any(building => building.Position.DistanceTo(point) < 150)) continue;
+                    Assert(grid.IsPassableAt(point, heavy, Player), $"a heavy tank fits on {road.Id} at {point}");
+                }
+            }
+        }
+
+        foreach (var radius in new[] { RtsSimulation.ToWorldRadius(context.Catalog.GetUnit(ContentIds.Units.Rifleman).CollisionRadius), tank, heavy })
+        {
+            var open = Enumerable.Range(0, grid.CellCount).Where(cell => grid.IsPassable(cell, radius, NavigationGrid.IgnoreWalls)).ToArray();
+            var areas = open.GroupBy(cell => grid.ComponentOf(cell, radius, NavigationGrid.IgnoreWalls)).OrderByDescending(area => area.Count()).ToArray();
+            // A nook of 60 cells is under seven square meters. Nothing fits in there.
+            var cutOff = areas.Skip(1).Where(area => area.Count() > 60).Select(area => $"{area.Count()} cells at {grid.CellCenter(area.First())}").ToArray();
+            Assert(cutOff.Length == 0, $"all open ground is connected for radius {radius}: {string.Join(", ", cutOff)}");
+        }
+
         foreach (var well in sim.ResourceWells)
             Assert(ground.SlopeAt(well.Position) < 0.02f, $"the well at {well.Position} lies on level ground");
         foreach (var bridge in sim.Bridges)

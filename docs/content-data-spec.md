@@ -464,6 +464,12 @@ Planned first-pass map logic fields:
 - `chokepoint_markers`: authored spots intended for Defense Tower wall play, attack lanes, or route proof
 - `visual_lanes`: roads, dirt paths, or open corridors that guide the player visually before any movement-speed bonus exists
 
+### Biome
+
+`biome` picks the plants, see [what grows where](../art/props/meadow/README.md#what-grows-where). `lake_pine_forest` is dark pine forest. Any other value, such as `meadow_light_forest`, gets the mixed trees of First Landing. It does not change the ground colors or any rule.
+
+Trees grow wherever a round region that blocks movement and building has the tag `forest`. Let neighboring woods overlap or leave at least 100 units between them, so tanks don't get stuck. For Level 2, `TerrainSmoke.cs` checks that a heavy tank fits on every road and that no open ground is cut off.
+
 ### Land shapes
 
 Everything here is in map units: 24 to a meter, +Y is south. `python tools/validate_content.py` checks all of it.

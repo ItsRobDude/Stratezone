@@ -51,7 +51,7 @@ func verify_projection(camera: Camera2D, hub: Node2D):
     check(terrain.z_index < world.get_node("FogOfWarView").z_index, "Terrain leaked over the fog")
     var seam := ground.get_node("Bore_well_first_landing_start") as Node3D
     var marker := world.get_node("well_first_landing_start") as Node2D
-    check(ground.get_node("scots_pine_tall").multimesh.instance_count > 0, "Missing meadow models")
+    check(ground.find_child("scots_pine_tall*", false, false) != null, "Missing meadow models")
     check(model.scale.is_equal_approx(Vector3.ONE), "Rescaled Hub")
     check(layer.z_index > world.get_node("FogOfWarView").z_index, "Fog can clip explored roofs")
     for zoom in [0.55, 1.0, 1.8]:

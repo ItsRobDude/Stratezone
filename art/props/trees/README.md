@@ -42,7 +42,8 @@ For manual mesh editing, keep those display offsets out of the exported asset.
 Each distinct mesh can be used in its own MultiMesh batch. All four reference
 the same material, with vertex-color albedo enabled and sRGB conversion off.
 Godot generates LOD and shadow meshes during import. No skeleton, animation,
-collision, gameplay blocker, map placement or forest scatter is added here.
+collision or gameplay blocker is added here. The pines grow in Level 2, placed by
+[MeadowScatter](../../../game/scripts/presentation/world3d/MeadowScatter.cs). No map uses the cherries yet.
 
 ## Review and reproduction
 

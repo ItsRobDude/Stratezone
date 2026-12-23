@@ -1369,7 +1369,7 @@ Direction:
 - Objectives should be current, direct, and actionable.
 - Good patterns: "Protect the Commander.", "Build an Extractor on the central well.", "Destroy hostile structures.", "Escort a Grunt to the defense console.", "Power the relay, then hack the turret controls."
 - Keep flavor in the briefing; keep objectives as gameplay instructions.
-- If a unit, structure, transport, Grunt, or equipment object can fail the mission, the objective text must say so before it can fail the mission.
+- If a unit, structure, transport, Grunt, or equipment object can fail the mission, the objective text must say so before it can fail the mission. For the Commander, his health box says "Must survive", and only in missions with `objective_protect_commander`.
 
 Fit:
 
@@ -1396,9 +1396,10 @@ Purpose: orient the player without replacing scouting and terrain reading.
 
 Direction:
 
-- Use sparse labels for important authored places: Central Well, North Ridge, Ruined Relay, Old Bridge, Enemy Power Line, Extraction Zone, Defense Console.
+- Use sparse labels for important authored places: Central Well, North Ridge, Ruined Relay, Old Bridge, Extraction Zone, Defense Console.
 - Labels should clarify objectives, terrain, or route choices.
 - Avoid filling the map with labels that solve scouting for the player.
+- Never label anything of the enemy's, and never tell the player what the enemy is about to do. Finding that out is the player's job.
 
 Fit:
 
@@ -1425,7 +1426,7 @@ Purpose: teach the player why the mission ended and what the next attempt should
 Direction:
 
 - Failure messages should name the cause: "Mission failed: Commander killed.", "Mission failed: Colony Hub destroyed.", "Mission failed: Transport lost.", "Mission failed: Required Grunt lost before the equipment was secured."
-- Optional retry hints can be short and tactical: "Keep the Commander behind your tower line.", "Protect Pylons feeding your defenses.", "Escort the Grunt before starting the hack."
+- Optional retry hints are one short line. Say the rule or nudge toward the next step: "If the Commander dies, the mission is over.", "Secure your own well before you go for the island." Don't lay out the plan, and don't tell the player how to use their Commander. Risking him is their choice.
 - Do not hide failure causes behind vague dramatic text.
 
 Fit:
@@ -1467,7 +1468,7 @@ Fit:
 Working first-demo presentation pattern:
 
 1. Level 1: basic briefing, objective tracker, command warnings, clear failure/success messages.
-2. Level 2: resource-race briefing, callouts for central wells/ridges/chokes/enemy power lines, Barracks Guardian upgrade copy if used.
+2. Level 2: resource-race briefing, callouts for central wells/ridges/chokes, Barracks Guardian upgrade copy if used.
 3. Level 3: Vehicle Bay/Rover briefing and objective copy that presents it as a field module, not a research tree.
 4. Level 4: step objectives for power first, Grunt escort, hack/control, and equipment survival.
 5. Level 5: strong extraction/siege callouts, short final-phase warning copy, and precise failure/success messaging.

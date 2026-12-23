@@ -57,7 +57,7 @@ internal static class ContentSmoke
         Assert(mission.StartPattern == "deployed_base", "Level 1 declares the deployed-base start pattern");
         Assert(mission.Presentation.BriefingTitleKey == "mission.mission_first_landing.briefing_title", "Level 1 has localized briefing title data");
         Assert(mission.Presentation.RetryHintKey == "mission.mission_first_landing.retry_hint", "Level 1 owns localized retry hint data");
-        Assert(mission.Presentation.MapCallouts.Count == 2, "Level 1 owns sparse marker-backed map callouts");
+        Assert(mission.Presentation.MapCallouts.Single().MarkerId == "central_well", "Level 1 labels only the middle well");
 
         Assert(catalog.Missions.Count >= 2, "catalog loads more than one playable mission file");
         Assert(ridgeMission.MapId == "map_wells_at_the_ridge_greybox", "Level 2 mission data points at the ridge greybox map");

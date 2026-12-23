@@ -16,6 +16,19 @@ public partial class Main
     private float _nextUnderAttackAlertSeconds;
     private float _nextPowerAlertSeconds;
 
+    // Times and unit numbers start over with every mission, so nothing remembered from the last one means anything.
+    private void ResetAlerts()
+    {
+        _hudAlerts.Clear();
+        _spottedEnemyUnitIds.Clear();
+        _spottedEnemyBuildingIds.Clear();
+        _lastPlayerUnitHealth.Clear();
+        _lastPlayerBuildingHealth.Clear();
+        _lastPlayerBuildingPower.Clear();
+        _nextUnderAttackAlertSeconds = 0;
+        _nextPowerAlertSeconds = 0;
+    }
+
     private void PollPlayerKnowledgeAlerts()
     {
         if (_simulation is null)

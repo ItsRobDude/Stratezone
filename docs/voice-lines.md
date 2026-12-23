@@ -18,6 +18,7 @@ Steam asks for AI-made audio to be declared, so every recording is listed here.
 | File in `game/assets/audio/voice/en/` | Voice | Made with |
 |---|---|---|
 | `mission.mission_first_landing.briefing_body.wav` | Commander | ElevenLabs Voice Design v4, 2026-12-22 |
+| `mission.mission_wells_at_the_ridge.briefing_body.wav` | Commander | ElevenLabs v4, 2026-12-22 |
 
 ## The rule that matters
 

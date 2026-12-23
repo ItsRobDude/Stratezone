@@ -27,10 +27,6 @@
           {
             "marker": "central_island_well",
             "text_key": "mission.mission_wells_at_the_ridge.callout.contested_well"
-          },
-          {
-            "marker": "enemy_wall_power_pylon",
-            "text_key": "mission.mission_wells_at_the_ridge.callout.enemy_wall_power"
           }
         ]
       },

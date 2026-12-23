@@ -22,10 +22,6 @@
           {
             "marker": "central_well",
             "text_key": "mission.mission_first_landing.callout.central_well"
-          },
-          {
-            "marker": "enemy_pylon_weak_point",
-            "text_key": "mission.mission_first_landing.callout.enemy_power_line"
           }
         ]
       },

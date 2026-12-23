@@ -87,10 +87,12 @@ public partial class Main
             unit.Definition.Id == ContentIds.Units.Commander);
         if (commander is null)
         {
-            _hudCommander.UpdateCommander(0, 1, missing: true, L("ui.tooltip.commander.missing"));
+            _hudCommander.UpdateCommander(0, 1, missing: true, L("ui.tooltip.commander.missing"), string.Empty);
             return;
         }
 
+        // The rule belongs to the mission. Where losing him is allowed, nothing may claim otherwise.
+        var mustSurvive = _activeMission?.ObjectiveIds.Contains(ContentIds.Objectives.ProtectCommander) == true;
         _hudCommander.UpdateCommander(
             Mathf.RoundToInt(commander.Health),
             Mathf.RoundToInt(commander.Definition.Health),
@@ -99,6 +101,8 @@ public partial class Main
                 "ui.tooltip.commander.health",
                 SimulationMessage.Args(
                     ("health", $"{Mathf.RoundToInt(commander.Health):0}"),
-                    ("maxHealth", $"{Mathf.RoundToInt(commander.Definition.Health):0}"))));
+                    ("maxHealth", $"{Mathf.RoundToInt(commander.Definition.Health):0}"))) +
+                (mustSurvive ? "\n" + L("ui.tooltip.commander.must_survive") : string.Empty),
+            mustSurvive ? L("ui.hud.commander_must_survive") : string.Empty);
     }
 }

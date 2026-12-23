@@ -243,6 +243,12 @@ def check_shared_mission_rules(mission: dict[str, Any], content: Content, requir
             f"{mission_id}: trigger {trigger.get('id')} needs grace, cooldown, or coalescing so early builds don't stack raids.",
         )
 
+    for callout in mission.get("presentation", {}).get("map_callouts", []):
+        require(
+            not callout.get("marker", "").startswith("enemy_"),
+            f"{mission_id} labels the enemy's '{callout.get('marker')}' on the map. The player finds that by scouting.",
+        )
+
 
 def check_first_landing(mission: dict[str, Any], content: Content, require: Require) -> None:
     """Level 1 locks from AGENTS.md and docs/first-landing-mission-spec.md."""

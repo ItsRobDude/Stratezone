@@ -123,6 +123,8 @@ REQUIRED_I18N_KEYS = {
     "ui.hud.callout_line",
     "ui.hud.commander_line",
     "ui.hud.commander_missing_line",
+    "ui.hud.commander_must_survive",
+    "ui.tooltip.commander.must_survive",
     "ui.hud.commander_alive_status",
     "ui.hud.commander_destroyed_status",
     "ui.hud.alert_line",

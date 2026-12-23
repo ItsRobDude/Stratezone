@@ -50,6 +50,7 @@ func run():
     var text := words()
     var file := FileAccess.get_file_as_string("res://data/i18n/en.json")
     check(text.length() > 20 and file.contains(text), "Not the briefing: " + text)
+    check(radio.get_child(1).stream != null, "The first briefing has no recording")
     check(radio.mouse_filter == Control.MOUSE_FILTER_IGNORE and radio.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE,
         "It swallows clicks")
     await wait(1.5)
@@ -77,6 +78,7 @@ func run():
     press(KEY_F6)
     check(await wait_until(func(): return radio.visible, 20), "The next mission has no briefing")
     check(words() != text, "The next mission repeats the first briefing")
+    check(radio.get_child(1).stream != null, "The next mission has no recording")
     main.free()
     var study = load("res://scenes/studies/CoverStudy.tscn").instantiate()
     root.add_child(study)

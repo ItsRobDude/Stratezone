@@ -33,7 +33,7 @@ This note records the current Level 2 stabilization evidence. It is a route-proo
 ## Readability Added
 
 - Level 2 now declares retry, tactical-note, and sparse map-callout localization keys.
-- Callouts are limited to player-useful map anchors: start well, central island well, and enemy wall power.
+- Callouts are limited to player-useful map anchors: start well and central island well.
 - These presentation fields intentionally do not announce hidden enemy plans.
 
 ## Manual Check Status

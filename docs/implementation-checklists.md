@@ -295,7 +295,7 @@ Acceptance checks:
 - each demo mission has a concise briefing title/body and one tactical note only when useful
 - objective tracker text is direct, verb-led, and names mission-critical fail objects before they can fail the mission
 - warnings report known events only and do not reveal hidden enemy planning, rebuilding, or targeting
-- map callouts are sparse and support wells, ridges, chokes, power lines, equipment, extraction, or siege areas
+- map callouts are sparse and support wells, ridges, chokes, equipment, extraction, or siege areas, and none marks anything of the enemy's
 - failure messages name the cause and, where useful, include a short tactical retry hint
 - success messages state one truthful consequence leading into the next authored mission
 - all new briefing, objective, warning, callout, failure, success, retry, and tactical-note copy uses localization keys

@@ -296,6 +296,7 @@ public partial class Main : Node2D
         }
 
         ResetSimulationLoop();
+        ResetAlerts();
         _simulation = runtime.Simulation;
         SetupTerrain();
         _mapRegionView?.UpdateFromMap(runtime.Map);
@@ -656,7 +657,12 @@ public partial class Main : Node2D
         UpdateCommanderIndicator();
         if (_hudObjective is not null)
         {
-            _hudObjective.Text = GetActiveObjectiveText();
+            var objective = GetActiveObjectiveText();
+            if (_hudObjective.Text != objective)
+            {
+                _hudObjective.Text = objective;
+                PlaceObjective(GetSafeHudSize());
+            }
         }
 
         _hudAlertsTicker?.UpdateAlerts(GetVisibleAlertSnapshots(), L("ui.tooltip.alerts"));

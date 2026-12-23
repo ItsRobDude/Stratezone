@@ -126,17 +126,7 @@ public partial class Main
         _hudResourceBar?.ApplyUiScale(_uiScale);
         _hudCommander?.ApplyUiScale(_uiScale);
         _hudAlertsTicker?.ApplyUiScale(_uiScale);
-        if (_hudObjective is not null)
-        {
-            _hudObjective.AnchorLeft = 0.5f;
-            _hudObjective.AnchorTop = 0.0f;
-            _hudObjective.AnchorRight = 0.5f;
-            _hudObjective.AnchorBottom = 0.0f;
-            _hudObjective.OffsetLeft = -360.0f * _uiScale;
-            _hudObjective.OffsetRight = 360.0f * _uiScale;
-            _hudObjective.OffsetTop = 24.0f * _uiScale;
-            _hudObjective.OffsetBottom = 54.0f * _uiScale;
-        }
+        PlaceObjective(viewportSize);
 
         if (_commandPanel is not null)
         {
@@ -148,6 +138,27 @@ public partial class Main
         ApplyMissionResultScale();
         ApplyMapEditorPanelScale();
         ApplyUiScaleIndicatorLayout(viewportSize);
+    }
+
+    // In the middle of the screen, or beside the Commander's box where the middle would run into it.
+    private void PlaceObjective(Vector2 viewportSize)
+    {
+        if (_hudObjective is null || _hudCommander is null)
+        {
+            return;
+        }
+
+        var left = _hudCommander.OffsetRight + (16.0f * _uiScale);
+        var right = viewportSize.X - (16.0f * _uiScale);
+        var width = _hudObjective.GetThemeFont("font").GetStringSize(
+            _hudObjective.Text, fontSize: _hudObjective.GetThemeFontSize("font_size")).X;
+        var centered = (viewportSize.X - width) * 0.5f >= left;
+        _hudObjective.HorizontalAlignment = centered ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        _hudObjective.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _hudObjective.OffsetLeft = left;
+        _hudObjective.OffsetRight = centered ? viewportSize.X - left : right;
+        _hudObjective.OffsetTop = 24.0f * _uiScale;
+        _hudObjective.OffsetBottom = 54.0f * _uiScale;
     }
 
     private void ApplyUiScaleIfViewportChanged()

@@ -364,7 +364,7 @@ Presentation/readability work:
 - concise field-command briefing for each mission
 - objective tracker text that uses verbs and names critical fail objects before they can fail the mission
 - classic RTS warnings for known events only
-- sparse map callouts for wells, ridges, chokes, power lines, equipment, and extraction/siege areas
+- sparse map callouts for wells, ridges, chokes, equipment, and extraction/siege areas
 - truthful success/failure text with short tactical retry hints where useful
 - localization keys for briefing, objective, warning, map callout, failure, success, retry, and tactical-note strings
 - quick restart/quit flow checked across the demo

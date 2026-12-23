@@ -19,6 +19,8 @@ public partial class MissionRadio : PanelContainer
     private readonly Label _words = new();
     private readonly AudioStreamPlayer _voice = new() { Bus = BusName };
     private readonly AudioStreamPlayer _noise = new() { Bus = BusName };
+    // Nobody hears a game without a screen, and Godot reports an error when it quits in the middle of a sound.
+    private static bool Audible => DisplayServer.GetName() != "headless";
     private float _time;
     private float _voiceSeconds;
     private float _fadeAt;
@@ -90,12 +92,12 @@ public partial class MissionRadio : PanelContainer
             Visible = true;
             // The line stays open under the voice and clicks shut behind it.
             _noise.Stream = Static(_voiceSeconds);
-            _noise.Play();
+            if (Audible) _noise.Play();
             _step = 1;
         }
         if (_step == 1 && _time >= ClickSeconds)
         {
-            if (_voice.Stream != null) _voice.Play();
+            if (Audible && _voice.Stream != null) _voice.Play();
             _step = 2;
         }
         var strength = Mathf.Min(_time / FadeIn, 1 - (_time - _fadeAt) / FadeOut);

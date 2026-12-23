@@ -14,7 +14,7 @@ Current scaffold:
 
 The first scaffold is intentionally tiny. Gameplay rules should grow from `scripts/simulation/` and content data, not from scene-only logic.
 
-Use any stable Godot .NET 4.7.x release. `Stratezone.csproj` pins the C# SDK to `Godot.NET.Sdk/4.7.0` independently of the editor patch. Launch Godot through `tools/godot.ps1` from the repository root. Godot 4.8 and later require a [compatibility review](../docs/engineering-standards.md#godot-compatibility).
+Use any stable Godot .NET 4.7.x release. It has to be at least as new as the `Godot.NET.Sdk` version in `Stratezone.csproj`. Launch Godot through `tools/godot.ps1` from the repository root. Godot 4.8 and later require a [compatibility review](../docs/engineering-standards.md#godot-compatibility).
 
 Current greybox demo controls:
 

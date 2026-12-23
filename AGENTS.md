@@ -219,12 +219,12 @@ Individual checks:
 - `dotnet build game/Stratezone.csproj`
 - `dotnet run --project tests/SimulationSmoke/SimulationSmoke.csproj`
 - `python -m unittest discover -s tests/Tooling`: repository tooling regressions.
-- `pwsh -NoProfile -File tools/godot.ps1 -Smoke`: headless engine smoke. `-Which` prints the resolved build, `-Import` runs an editor import pass, and any other arguments launch the game.
+- `pwsh -NoProfile -File tools/godot.ps1 -Smoke`: headless engine smoke. `-Which` prints the resolved build, `-Import` runs an editor import pass, and any other arguments launch the game. An import with a newer 4.7 patch raises the SDK version in `game/Stratezone.csproj` and leaves a `.old` copy. Keep the new version, run the checks and delete the copy.
 - `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_fixed_step_presentation.gd`: real scene/input assertions without rendering. `-TimeoutSeconds` bounds a checked script run; optional rendered capture uses `-Check -Script res://../tools/verify_fixed_step_presentation.gd -UserArgsJson '["--capture"]'`.
 - `pwsh -NoProfile -File tools/crowd_test.ps1`: frame times with up to 330 units fighting, compared with the last run on the same hardware. Run it after big changes. Only a real Steam Deck run counts for the Deck targets. See `docs/engineering-standards.md` "Crowd Test".
 - `python tools/art/check_art.py --asset rifleman` or `--all`: fresh checks and Godot captures of existing study exports with ignored asset receipts. Asset IDs are `colony_hub`, `rifleman`, `rifleman_industrial`, `rover`, `trees`, `field_buildings`. `--check-receipt <path>` checks saved evidence freshness; no builders, exports or LFS downloads run automatically.
 
-Always launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x engine is supported, including 4.7.0. The C# build pins `Godot.NET.Sdk/4.7.0` separately. Godot 4.8 and later require a [compatibility review](docs/engineering-standards.md#godot-compatibility) before adoption. Keep the engine and C# log checks because Godot can exit 0 without loading C#.
+Always launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x works if it is at least as new as the SDK version in `game/Stratezone.csproj` (4.7.2 today). No 4.7 patch is pinned: raise that version freely when the checks pass. Godot 4.8 and later require a [compatibility review](docs/engineering-standards.md#godot-compatibility) before adoption. Keep the engine and C# log checks because Godot can exit 0 without loading C#.
 
 Use Blender 5.3.1 for Stratezone. Check `& ./tools/blender.ps1 -Which` and run background scripts with `& ./tools/blender.ps1 -Script <path> [-Blend <source>]`. Check `get_addon_status` before live MCP authoring. Preserve edited sources and use disposable copies for rebuild tests.
 

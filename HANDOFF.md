@@ -31,7 +31,7 @@ Keep the simulation authoritative for death, targeting, visibility and path clea
 
 ## Verification and assets
 
-Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and the pinned 4.7.0 C# SDK. Run from the repository root with the runtime GLBs present and imported.
+Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and its C# SDK. Run from the repository root with the runtime GLBs present and imported.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-steward/scripts/validate_stratezone.ps1

@@ -114,7 +114,7 @@ Current validation command:
 
 - `python tools/validate_content.py`
 
-Use .NET SDK 8 and any stable Godot .NET 4.7.x release. Launch Godot through `tools/godot.ps1`. The C# project keeps its 4.7.0 SDK baseline across patch releases. Godot 4.8 and later require a [compatibility review](engineering-standards.md#godot-compatibility).
+Use .NET SDK 8 and any stable Godot .NET 4.7.x release. Launch Godot through `tools/godot.ps1`. It has to be at least as new as the SDK version in `game/Stratezone.csproj`. Godot 4.8 and later require a [compatibility review](engineering-standards.md#godot-compatibility).
 
 Open/compile validation should use:
 

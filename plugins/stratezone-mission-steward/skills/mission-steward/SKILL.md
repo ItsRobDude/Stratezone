@@ -42,7 +42,7 @@ Check locked design rules for every mission against data and docs:
 python .\plugins\stratezone-mission-steward\scripts\check_content_drift.py
 ```
 
-Launch Godot only through the repo launcher. It accepts any stable Godot .NET 4.7.x release and checks engine and C# errors even when Godot exits 0. The project pins the C# SDK separately. Godot 4.8 and later require a compatibility review under “Godot compatibility” in `docs/engineering-standards.md`.
+Launch Godot only through the repo launcher. It accepts any stable Godot .NET 4.7.x release and checks engine and C# errors even when Godot exits 0. Use one at least as new as the SDK version in `game/Stratezone.csproj`. Godot 4.8 and later require a compatibility review under “Godot compatibility” in `docs/engineering-standards.md`.
 
 ```powershell
 pwsh -NoProfile -File tools/godot.ps1 -Which    # show engine build and C# SDK pin

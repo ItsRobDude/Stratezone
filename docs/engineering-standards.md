@@ -253,11 +253,11 @@ Current validation commands it runs:
 
 ### Godot compatibility
 
-Launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x release is supported, including 4.7.0. The C# build keeps `Godot.NET.Sdk/4.7.0` in `game/Stratezone.csproj` as its compile-time baseline. Installing a newer 4.7 patch requires no project edits.
+Launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x release works if it is at least as new as the `Godot.NET.Sdk` version in `game/Stratezone.csproj`, 4.7.2 today. That line has to name a version, but no 4.7 patch is pinned (Rob, 2026-12-23). Newer patches run the project as it is. Godot's import pass raises the line to its own version, which is fine once the full validation stack passes. An older patch may not load the C# build, because `GodotSharp.dll` carries the patch number.
 
-Run `pwsh -NoProfile -File tools/godot.ps1 -Which` to see the engine version, executable and SDK pin. Set `GODOT_EXE` to select a specific executable. An incompatible override fails without falling back to another installation. The launcher rejects older series, prereleases and builds without .NET support. It also checks the engine log because Godot can exit 0 even when C# scripts fail to load.
+Run `pwsh -NoProfile -File tools/godot.ps1 -Which` to see the engine version, executable and SDK version. Set `GODOT_EXE` to select a specific executable. An incompatible override fails without falling back to another installation. The launcher rejects older series, prereleases and builds without .NET support. It also checks the engine log because Godot can exit 0 even when C# scripts fail to load.
 
-**Godot 4.8 and later require a compatibility review before adoption.** In a disposable checkout, review engine and C# API changes, test the candidate SDK and engine together, run the full validation stack and verify asset imports and art receipts. Record the tested versions, results and any required migrations. Update the reviewed series in `tools/godot.ps1`, the SDK baseline, launcher tests and documentation together once the review passes. Changing the SDK pin alone cannot enable a new engine series.
+**Godot 4.8 and later require a compatibility review before adoption.** In a disposable checkout, review engine and C# API changes, test the candidate SDK and engine together, run the full validation stack and verify asset imports and art receipts. Record the tested versions, results and any required migrations. Update the reviewed series in `tools/godot.ps1`, the SDK baseline, launcher tests and documentation together once the review passes. Changing the SDK version alone cannot enable a new engine series.
 
 ### Scene and input checks
 

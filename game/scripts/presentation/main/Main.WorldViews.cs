@@ -39,7 +39,7 @@ public partial class Main
 
     private void SetupUnitLayer()
     {
-        _unitLayer = new MissionUnitLayer { Name = "MissionUnits" };
+        _unitLayer = new MissionUnitLayer { Name = "MissionUnits", IsOverGap = at => _simulation?.IsOverGap(ToSim(at)) == true };
         _worldRoot!.AddChild(_unitLayer);
     }
 
@@ -183,7 +183,7 @@ public partial class Main
 
         _terrain?.UpdateGround(_simulation);
         foreach (var bridge in _terrain?.FallenBridges ?? [])
-            if (_simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center)) _unitLayer?.ShowBridgeFall(bridge);
+            _unitLayer?.BridgeFell(bridge, _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center));
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
         var liveBuildingIds = new HashSet<int>();

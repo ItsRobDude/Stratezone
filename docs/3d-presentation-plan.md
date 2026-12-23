@@ -321,7 +321,8 @@ When you select something, the bottom command bar shows its buttons: train Cadet
 | Left click / drag | Select / box select |
 | Shift + click or drag | Add to or remove from selection |
 | Ctrl + click, or double-click | Select all of that type on screen |
-| Right click | Smart command: move, attack, repair, or bridge (existing behavior) |
+| Right click | Smart command: move, attack or repair (existing behavior) |
+| Ctrl + right click | Shoot at a bridge (existing behavior) |
 | Shift + right click | Queue the command (new) |
 | Middle drag | Rotate camera |
 | Wheel | Zoom |

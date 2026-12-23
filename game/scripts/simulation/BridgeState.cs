@@ -12,6 +12,8 @@ public sealed class BridgeState
         {
             CurrentHealth = 0.0f;
         }
+
+        IsIntact = CurrentHealth > 0.0f;
     }
 
     public MapObjectDefinition Definition { get; }
@@ -19,7 +21,8 @@ public sealed class BridgeState
     public SimVector2 Center => Definition.Center;
     public float CurrentHealth { get; private set; }
     public float MaxHealth => Definition.MaxHealth;
-    public bool IsIntact => CurrentHealth > 0.0f;
+    /// <summary>Whether it can be crossed. A collapsed bridge opens again only when it is fully repaired.</summary>
+    public bool IsIntact { get; private set; }
     public bool IsDamaged => CurrentHealth < MaxHealth;
     public float HealthRatio => MaxHealth <= 0.0f ? 0.0f : CurrentHealth / MaxHealth;
 
@@ -42,6 +45,7 @@ public sealed class BridgeState
 
         var previous = CurrentHealth;
         CurrentHealth = MathF.Max(0.0f, CurrentHealth - amount);
+        IsIntact &= CurrentHealth > 0.0f;
         return previous - CurrentHealth;
     }
 
@@ -54,6 +58,7 @@ public sealed class BridgeState
 
         var previous = CurrentHealth;
         CurrentHealth = MathF.Min(MaxHealth, CurrentHealth + amount);
+        IsIntact |= CurrentHealth >= MaxHealth;
         return CurrentHealth - previous;
     }
 }

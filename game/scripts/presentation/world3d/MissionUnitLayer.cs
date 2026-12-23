@@ -12,6 +12,8 @@ public partial class MissionUnitLayer : Sprite2D
     private const float FarZoomThreshold = 0.75f;
     private readonly Dictionary<int, MissionUnitModel> _models = [];
     private readonly List<FallenSoldier> _fallen = [];
+    /// <summary>Whether a place on the map is the hole of a collapsed bridge. Nothing can lie there.</summary>
+    public Func<Vector2, bool> IsOverGap { private get; set; } = _ => false;
     private BloodStains _blood = null!;
     private MeshInstance3D _shadows = null!;
     private HeightField? _ground;
@@ -135,14 +137,24 @@ public partial class MissionUnitLayer : Sprite2D
             // A building's damage is centred inside it and stays there, so show a smaller hit on the near wall.
             var wall = targetId is { } id ? BuildingImpact(id, gun, chest) : chest;
             if (wall != chest) _bursts.Burst(wall, radius * 0.6f, ground: false);
-            else _bursts.Burst(center, radius, ground: true);
+            else _bursts.Burst(center, radius, ground: !OverGap(center));
         }
         _landing.Clear();
     }
 
-    /// <summary>Charges go off all along the bridge. The ground pass swaps the model.</summary>
-    public void ShowBridgeFall(BridgeState bridge)
+    private bool OverGap(Vector3 point) => IsOverGap(new Vector2(point.X, point.Z) * PixelsPerMeter);
+
+    /// <summary>It goes down in a row of explosions, with everything that lay on it. The ground pass swaps the model.</summary>
+    public void BridgeFell(BridgeState bridge, bool seen)
     {
+        foreach (var body in _fallen.Where(body => OverGap(body.Position)).ToArray())
+        {
+            body.Release();
+            _fallen.Remove(body);
+        }
+        _blood.Remove(OverGap);
+        _bursts.RemoveScorches(OverGap);
+        if (!seen) return;
         var half = bridge.Definition.Shape == "circle" ? Vector2.One * bridge.Definition.Radius : new Vector2(bridge.Definition.Size.X, bridge.Definition.Size.Y) / 2;
         var middle = Ground(new Vector2(bridge.Center.X, bridge.Center.Y));
         foreach (var spot in new Vector2[] { new(-0.5f, 0.3f), new(-0.2f, -0.5f), new(0, 0.2f), new(0.25f, -0.2f), new(0.5f, 0.5f) })
@@ -197,6 +209,13 @@ public partial class MissionUnitLayer : Sprite2D
         // He may have fired in the same step that killed him.
         WatchShells(unit);
         _models.Remove(unit.EntityId, out var model);
+        if (unit.IsDestroyed && IsOverGap(new Vector2(unit.Position.X, unit.Position.Y)))
+        {
+            // He went down with a bridge.
+            if (known) _bursts.Burst(Ground(new Vector2(unit.Position.X, unit.Position.Y)), 1.2f, ground: false);
+            model?.Release();
+            return;
+        }
         if (unit.IsDestroyed && model?.Fall(unit, _blood) is { } body)
         {
             _fallen.Add(body);

@@ -199,6 +199,8 @@ public sealed class UnitState
         Health = MathF.Max(0.0f, Health - finalDamage);
     }
 
+    internal void Destroy() => Health = 0.0f;
+
     internal void RestoreHealth() => Health = Definition.Health;
 
     internal void RegisterIncomingAttack(int attackerId, SimVector2 origin, bool missed = false)

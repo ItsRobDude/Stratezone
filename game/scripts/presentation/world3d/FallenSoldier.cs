@@ -26,6 +26,8 @@ internal sealed class FallenSoldier
     private bool _bled;
     private float _age;
 
+    public Vector3 Position => _root.Position;
+
     /// <summary>Returns null for a role without death clips.</summary>
     public static FallenSoldier? Create(Node3D root, UnitState unit, BloodStains blood)
     {

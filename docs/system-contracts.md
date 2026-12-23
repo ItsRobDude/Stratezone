@@ -455,8 +455,9 @@ Prototype behavior:
 - water or ravine terrain remains blocked, and an intact bridge creates the passable crossing through that blocked terrain
 - when a bridge reaches zero health, it becomes broken, emits a `bridge_collapsed` simulation event, and no longer subtracts passability from the blocked terrain beneath it
 - attackers of a bridge walk up to the part of it nearest to them, not to its middle
-- bridge damage is explicit; idle unit auto-fire should not target bridges as if they were normal hostile units or buildings
-- a Grunt can repair or rebuild a bridge by physically reaching its geometry and working over time
+- bridge damage is explicit: only Ctrl + right-click orders it, and a plain right-click walks onto the bridge. Idle unit auto-fire should not target bridges as if they were normal hostile units or buildings
+- a falling bridge kills every unit that stands on the part over blocked terrain, on both sides. Its ends on the bank stay solid ground.
+- a Grunt can repair or rebuild a bridge by physically reaching its geometry and working over time. A collapsed bridge opens again only at full health. Work done so far is kept when the Grunt leaves.
 - bridge repair chooses a reachable work point within 1.5 content units of that geometry. It may use the other bank when the nearest bank is sealed; if no work point is reachable, it drops the order rather than retrying every tick.
 - bridge repair spends materials based on missing health percentage, matching the existing building repair cost shape
 - until bridges have authored build costs or per-bridge repair overrides, full bridge repair costs 60% of bridge max health in materials
@@ -474,6 +475,8 @@ Acceptance checks:
 - intact bridge pathing can cross blocked water terrain
 - broken bridge pathing cannot cross the same blocked water terrain
 - Grunt repair can restore a broken bridge and pathing updates without restarting the mission
+- a collapsed bridge at 90% health is still closed
+- a falling bridge kills player and enemy units on it and nobody on the bank
 - bridge collapse produces a stable simulation event key for localization
 - Mission 2 remains completable after a bridge collapse if the player has a live Grunt and resources
 

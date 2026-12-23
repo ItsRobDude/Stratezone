@@ -251,7 +251,8 @@ public partial class Main : Node2D
                 return;
             }
 
-            CommandSelectedUnits(GetGlobalMousePosition());
+            var target = PointerPosition();
+            if (!mouseButton.CtrlPressed || !ShootBridgeAt(target)) CommandSelectedUnits(target);
         }
         else if (mouseButton.ButtonIndex == MouseButton.WheelUp && mouseButton.Pressed)
         {

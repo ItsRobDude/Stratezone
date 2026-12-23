@@ -49,6 +49,14 @@ internal sealed partial class BloodStains : MultiMeshInstance3D
         Multimesh.VisibleInstanceCount = Mathf.Max(Multimesh.VisibleInstanceCount, index + 1);
     }
 
+    /// <summary>Takes away the stains in some places.</summary>
+    public void Remove(Func<Vector3, bool> where)
+    {
+        for (var i = 0; i < Multimesh.VisibleInstanceCount; i++)
+            if (where(Multimesh.GetInstanceTransform(i).Origin))
+                Multimesh.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.Zero), Vector3.Down * 5));
+    }
+
     public void Advance(float delta)
     {
         for (var i = _wet.Count - 1; i >= 0; i--)

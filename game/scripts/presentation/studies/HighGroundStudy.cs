@@ -22,6 +22,25 @@ public partial class HighGroundStudy : Main
         return new Vector2(at.X, at.Y);
     }
 
+    private void Kill(int id)
+    {
+        Simulation!.Units.First(unit => unit.EntityId == id).Destroy();
+        Call("SyncWorldViews"); // As after a simulation step. A frame in between would hide him first.
+    }
+
+    private bool IsAlive(int id) => Simulation!.Units.Any(unit => unit.EntityId == id && !unit.IsDestroyed);
+
+    private Vector2? _pointer;
+
+    protected override Vector2 PointerPosition() => _pointer ?? base.PointerPosition();
+
+    private void ClickAt(InputEvent click, Vector2 canvas)
+    {
+        _pointer = canvas;
+        _UnhandledInput(click);
+        _pointer = null;
+    }
+
     private void Reveal(Vector2 at, float radius) => Simulation!.PlayerFog.Reveal(Sim(at), radius);
 
     private void Look(Vector2 at, float zoom)

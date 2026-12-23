@@ -39,6 +39,12 @@ public sealed partial class RtsSimulation
         return string.IsNullOrWhiteSpace(bridgeId) || FindBridge(bridgeId)?.IsIntact == true;
     }
 
+    /// <summary>True where a collapsed bridge leaves nothing to stand on. Its ends on the bank are still ground.</summary>
+    public bool IsOverGap(SimVector2 position)
+    {
+        return _bridges.Any(bridge => !bridge.IsIntact && bridge.Contains(position)) && _map!.BlocksMovementAt(position, 0.0f);
+    }
+
     public bool DebugDamageBridge(string bridgeId, float amount)
     {
         var bridge = FindBridge(bridgeId);
@@ -60,6 +66,8 @@ public sealed partial class RtsSimulation
             return;
         }
 
+        // Whoever stands on the part over the water goes down with it, on both sides.
+        foreach (var unit in _units.Where(unit => bridge.Contains(unit.Position) && IsOverGap(unit.Position))) unit.Destroy();
         _events.Add(new SimulationEvent(
             ContentIds.Factions.PlayerExpedition,
             "sim.event.bridge_collapsed",

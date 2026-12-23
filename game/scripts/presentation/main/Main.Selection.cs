@@ -162,32 +162,32 @@ public partial class Main
                 "ui.action.selected_units_cannot_repair");
             return;
         }
-        var bridge = FindBridgeAt(worldPosition);
-        if (bridge is not null)
-        {
-            var repairers = selected.Where(unit => unit.Definition.CanRepair).ToArray();
-            if (bridge.IsDamaged && repairers.Length > 0)
-            {
-                QueueUnitOrders(repairers.Select(unit => (SimulationCommand)new RepairBridgeCommand(unit.EntityId, bridge.Id)).ToArray(),
-                    "ui.action.units_repairing_bridge", SimulationMessage.Args(("bridge", BridgeName(bridge))),
-                    "ui.action.selected_units_cannot_repair");
-                return;
-            }
-            if (bridge.IsIntact)
-            {
-                var attackers = selected.Where(unit => unit.Definition.CanAttack).ToArray();
-                QueueUnitOrders(attackers.Select((unit, index) => (SimulationCommand)new AttackBridgeCommand(
-                    unit.EntityId, bridge.Id, ToSim(GetGroupOffset(index, attackers.Length)))).ToArray(),
-                    "ui.action.units_attacking_bridge", SimulationMessage.Args(("bridge", BridgeName(bridge))),
-                    "ui.action.selected_units_cannot_attack");
-                return;
-            }
-        }
         var ground = GroundLift.ToMap(worldPosition);
-        QueueUnitOrders(selected.Select((unit, index) => (SimulationCommand)new MoveUnitCommand(
-            unit.EntityId, ToSim(ground + GetGroupOffset(index, selected.Length)))).ToArray(),
+        // The Grunts work on a damaged bridge. Everybody else walks there.
+        var damaged = FindBridgeAt(worldPosition) is { IsDamaged: true } bridge ? bridge : null;
+        var repairers = damaged is null ? [] : selected.Where(unit => unit.Definition.CanRepair).ToArray();
+        var walkers = selected.Except(repairers).ToArray();
+        if (repairers.Length > 0)
+            QueueUnitOrders(repairers.Select(unit => (SimulationCommand)new RepairBridgeCommand(unit.EntityId, damaged!.Id)).ToArray(),
+                "ui.action.units_repairing_bridge", SimulationMessage.Args(("bridge", BridgeName(damaged!))),
+                "ui.action.selected_units_cannot_repair");
+        if (walkers.Length == 0) return;
+        QueueUnitOrders(walkers.Select((unit, index) => (SimulationCommand)new MoveUnitCommand(
+            unit.EntityId, ToSim(ground + GetGroupOffset(index, walkers.Length)))).ToArray(),
             "ui.action.moving_units", SimulationMessage.Args(("x", $"{ground.X:0}"), ("y", $"{ground.Y:0}")),
             "ui.action.no_unit_selected");
+    }
+
+    /// <summary>Only a deliberate Ctrl + right click shoots at a bridge. False when no standing bridge is there.</summary>
+    private bool ShootBridgeAt(Vector2 worldPosition)
+    {
+        if (FindBridgeAt(worldPosition) is not { IsIntact: true } bridge) return false;
+        var attackers = SelectedUnits().Where(unit => unit.Definition.CanAttack).ToArray();
+        QueueUnitOrders(attackers.Select((unit, index) => (SimulationCommand)new AttackBridgeCommand(
+            unit.EntityId, bridge.Id, ToSim(GetGroupOffset(index, attackers.Length)))).ToArray(),
+            "ui.action.units_attacking_bridge", SimulationMessage.Args(("bridge", BridgeName(bridge))),
+            "ui.action.selected_units_cannot_attack");
+        return true;
     }
 
     private static Vector2 GetGroupOffset(int index, int count)

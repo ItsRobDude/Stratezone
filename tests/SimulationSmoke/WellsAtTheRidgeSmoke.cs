@@ -39,6 +39,7 @@ internal static class WellsAtTheRidgeSmoke
         Assert(simulation.Bridges.Count == 2, "Level 2 runtime creates bridge state from map objects");
         Assert(simulation.Bridges.All(bridge => bridge.IsIntact), "Level 2 bridges start intact");
         ValidateBridgePassabilityAndRepair(context);
+        ValidateBridgeFallTakesTroops(context);
 
         Assert(simulation.Buildings.Any(building =>
             building.FactionId == ContentIds.Factions.PrivateMilitary &&
@@ -123,7 +124,10 @@ internal static class WellsAtTheRidgeSmoke
         var repair = simulation.CommandUnitRepairBridge(grunt.EntityId, bridge.Id);
         Assert(repair.Success, $"Level 2 Grunt can start bridge repair ({repair.MessageKey}: {repair.Message})");
         var materialsBeforeRepair = simulation.Materials;
-        TickFor(simulation, 36.0f);
+        while (bridge.CurrentHealth < bridge.MaxHealth * 0.9f && simulation.ElapsedSeconds < 60) TickFor(simulation, 0.1f);
+        Assert(bridge.CurrentHealth >= bridge.MaxHealth * 0.9f, "setup: the bridge is almost repaired");
+        Assert(!bridge.IsIntact && !simulation.IsBridgeIntact(bridge.Id), "Level 2 collapsed bridge stays closed until it is fully repaired");
+        TickFor(simulation, 10.0f);
         Assert(bridge.IsIntact && !bridge.IsDamaged, "Level 2 Grunt repair restores the collapsed bridge");
         Assert(Math.Abs((materialsBeforeRepair - simulation.Materials) - (bridge.MaxHealth * 0.6f)) < 0.1f, "Level 2 full bridge repair costs 60 percent of bridge max health in materials");
 
@@ -131,6 +135,32 @@ internal static class WellsAtTheRidgeSmoke
         simulation.CommandUnitMove(restoredProbe.EntityId, runtime.Markers["central_island_well"]);
         Assert(!restoredProbe.IsPathBlocked, "Level 2 restored bridge reopens island pathing without mission restart");
         Assert(restoredProbe.PathWaypoints.All(point => MathF.Abs(point.Y) < 200), "Level 2 restored bridge reclaims the direct route instead of forcing the detour");
+    }
+
+    // Both sides and vehicles too. The ends of the bridge lie on the bank and stay.
+    private static void ValidateBridgeFallTakesTroops(SmokeTestContext context)
+    {
+        var simulation = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge).Simulation;
+        var bridge = simulation.FindBridge("bridge_central_isle_west")!;
+        UnitState Add(string unit, string faction, float x, float y) => simulation.AddUnit(unit, faction, bridge.Center + new SimVector2(x, y));
+        var lost = new[]
+        {
+            Add(ContentIds.Units.Rifleman, ContentIds.Factions.PlayerExpedition, 0, 0),
+            Add(ContentIds.Units.Cadet, ContentIds.Factions.PrivateMilitary, 60, 30),
+            Add(ContentIds.Units.MediumTank, ContentIds.Factions.PlayerExpedition, -50, -40)
+        };
+        var safe = new[]
+        {
+            Add(ContentIds.Units.Rifleman, ContentIds.Factions.PlayerExpedition, -122, 0),
+            Add(ContentIds.Units.Rifleman, ContentIds.Factions.PlayerExpedition, -160, 0)
+        };
+        simulation.DebugDamageBridge(bridge.Id, bridge.MaxHealth - 1);
+        Assert(lost.All(unit => !unit.IsDestroyed), "a damaged bridge still carries troops");
+        simulation.DebugDamageBridge(bridge.Id, 1);
+        Assert(lost.All(unit => unit.IsDestroyed && simulation.IsOverGap(unit.Position)), "a falling bridge takes everybody on it down");
+        Assert(safe.All(unit => !unit.IsDestroyed && !simulation.IsOverGap(unit.Position)), "nobody on the bank dies when a bridge falls");
+        TickFor(simulation, 1.0f);
+        Assert(simulation.FindBridge("bridge_central_isle_east")!.IsIntact, "the other bridge stands");
     }
 
     private static void ValidateEnemyBridgeAwareDeferral(SmokeTestContext context)

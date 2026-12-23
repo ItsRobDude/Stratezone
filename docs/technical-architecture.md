@@ -464,7 +464,7 @@ Controls follow real-RTS conventions. The full keymap is in `docs/3d-presentatio
 - **Mouse:**
   - left click selects, drag box-selects
   - Shift adds to the selection; Ctrl+click or double-click selects all of a type on screen
-  - right click is the smart command (move, attack, repair, bridge); Shift + right click queues it
+  - right click is the smart command (move, attack, repair); Shift + right click queues it, and Ctrl + right click shoots at a bridge
 - **Camera:**
   - arrow keys and screen edge pan
   - middle-mouse drag rotates; `Home` resets to north

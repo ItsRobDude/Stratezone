@@ -38,6 +38,19 @@ internal sealed partial class ShellBursts : Node3D
         _ground.VisibleInstanceCount = _fire.VisibleInstanceCount = Mathf.Max(_fire.VisibleInstanceCount, index + 1);
     }
 
+    /// <summary>Takes away the scorches in some places.</summary>
+    public void RemoveScorches(Func<Vector3, bool> where)
+    {
+        for (var i = 0; i < _live.Count; i++)
+        {
+            var (index, data) = _live[i];
+            if (!where(_ground.GetInstanceTransform(index).Origin)) continue;
+            data.A = 0;
+            Apply(index, data);
+            _live[i] = (index, data);
+        }
+    }
+
     public void Advance(float delta)
     {
         for (var i = _live.Count - 1; i >= 0; i--)

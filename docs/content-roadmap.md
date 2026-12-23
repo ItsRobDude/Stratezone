@@ -469,7 +469,7 @@ Direction:
 
 - Bridge gameplay is a strong fit for terrain-focused missions.
 - Mission 2 uses destructible/repairable map bridges as geography objects, not generic capturable infrastructure.
-- A bridge can be damaged down, collapse into blocked passability, then be restored by a physically present Grunt through the existing repair-style work verb.
+- A bridge can be damaged down, collapse into blocked passability, then be restored by a physically present Grunt through the existing repair-style work verb. It stays closed until the repair is finished, and it takes the troops on it down when it falls.
 - First-pass bridges do not use Med Hall, Logistics / Repair Pad, Neutral Repair Platform, or a broader bridge-control UI.
 - If a bridge can be destroyed, mission design must avoid soft-locking the player unless the soft lock is an intentional fail state.
 - Enemy bridge repair remains stretch/deferred until a hands-on playtest proves the AI looks broken without it.

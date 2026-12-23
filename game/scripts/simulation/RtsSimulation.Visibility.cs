@@ -43,7 +43,7 @@ public sealed partial class RtsSimulation
                 building.FactionId, out var point, out _))
             {
                 _releasedUnitCounts[building.EntityId] = ++released;
-                AddUnit(reveal.UnitId, building.FactionId, point, reveal.Occupant);
+                TurnOnWhoeverCameOut(building, AddUnit(reveal.UnitId, building.FactionId, point, reveal.Occupant));
             }
         }
     }

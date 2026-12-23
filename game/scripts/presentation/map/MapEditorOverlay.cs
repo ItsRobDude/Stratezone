@@ -63,6 +63,7 @@ public partial class MapEditorOverlay : Node2D
         _isDragging = false;
         try
         {
+            if (catalog is not null) _session.MaxCover = catalog.CombatRules.MaxMissChance;
             _session.Load(mission, map);
         }
         catch (Exception exception)

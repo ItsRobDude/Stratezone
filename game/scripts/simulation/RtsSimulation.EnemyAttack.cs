@@ -46,7 +46,7 @@ public sealed partial class RtsSimulation
     {
         var wanted = groupSize - EnemyAttackers().Count(unit => unit.Definition.CanAttack);
         if (wanted <= 0) return 0;
-        var spare = SpareEnemyTroops(_enemyAi.HubPosition);
+        var spare = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true);
         if (requireFullGroup && spare.Length < wanted) return 0;
 
         var group = spare.Take(wanted).ToArray();

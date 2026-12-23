@@ -20,7 +20,8 @@ internal static class CoverSmoke
         ValidateWhatIgnoresCover(context);
         ValidateAMissIsNoticed(context);
         ValidateTowersMissToo(context);
-        ValidateHeReturnsToHisCover(context);
+        ValidateEnemyReturnsToHisCover(context);
+        ValidateBlockedManKneels(context);
         ValidateSameOrdersSameBattle(context);
         ValidateEditorKeepsCover(context);
         ValidateAuthoredCover(context);
@@ -211,13 +212,37 @@ internal static class CoverSmoke
         }
     }
 
-    private static void ValidateHeReturnsToHisCover(SmokeTestContext context)
+    // His order cannot be carried out, so he stands still. That counts, whatever he would like to do.
+    private static void ValidateBlockedManKneels(SmokeTestContext context)
+    {
+        var sim = Field(context);
+        var rifleman = sim.AddUnit(ContentIds.Units.Rifleman, Player, At(0, 0));
+        for (var index = 0; index < 36; index++)
+        {
+            var (sin, cos) = MathF.SinCos(index * MathF.PI / 18);
+            sim.AddStartingBuilding(ContentIds.Buildings.Pylon, At(0, 0) + new SimVector2(cos, sin) * 160, Enemy);
+        }
+
+        TickFor(sim, 3.0f);
+        Assert(rifleman.IsKneeling, "setup: he kneels");
+        for (var order = 0; order < 2; order++)
+        {
+            sim.CommandUnitMove(rifleman.EntityId, At(20, 0));
+            TickFor(sim, 12.0f);
+        }
+
+        Assert(rifleman.IsPathBlocked && rifleman.MoveTarget is not null, "setup: there is no way out");
+        Assert(rifleman.IsKneeling, "a man who cannot get anywhere kneels like everyone else who stands still");
+    }
+
+    // The player's men stay where the fight left them, cover or not.
+    private static void ValidateEnemyReturnsToHisCover(SmokeTestContext context)
     {
         var sim = Field(context, Rock);
         var post = At(-1.6f, 0.9f);
-        var rifleman = sim.AddUnit(ContentIds.Units.Rifleman, Player, post);
+        var rifleman = sim.AddUnit(ContentIds.Units.Rifleman, Enemy, post);
         // Out of his range, so he has to leave the rock, but only by a step or two.
-        var guardian = sim.AddUnit(ContentIds.Units.Guardian, Enemy, At(-1.6f, 7.9f));
+        var guardian = sim.AddUnit(ContentIds.Units.Guardian, Player, At(-1.6f, 7.9f));
         TickFor(sim, 0.2f);
         Assert(rifleman.IsInCover, "he starts in cover");
         rifleman.RegisterIncomingAttack(guardian.EntityId, guardian.Position);
@@ -261,10 +286,14 @@ internal static class CoverSmoke
         AssertNear(added.Cover, 0, "a new region gives none");
         session.SetSelectedRegionType("low_cover");
         Assert(added is { BlocksMovement: true, BlocksBuilding: true, Cover: > 0.39f } && added.Tags.Contains("rocks"), "the preset makes a rock");
+        session.MaxCover = context.Catalog.CombatRules.MaxMissChance;
+        session.SetSelectedRegionCover(0.8f);
+        AssertNear(added.Cover, session.MaxCover, "no more than validation accepts");
         session.SetSelectedRegionCover(0.3f);
         Assert(MapEditorSession.FormatTerrainRegion(added).Contains("\"cover\": 0.3,", StringComparison.Ordinal), "and saves it");
         session.DuplicateSelected();
         AssertNear(session.SelectedRegion!.Cover, 0.3f, "copies keep it");
+        session.Undo();
         session.Undo();
         session.Undo();
         AssertNear(session.ApplyToMap(source).TerrainRegions.Last().Cover, 0.4f, "undo brings the old number back");

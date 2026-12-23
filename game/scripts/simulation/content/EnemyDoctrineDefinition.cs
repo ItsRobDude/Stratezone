@@ -55,6 +55,7 @@ public sealed record EnemyDoctrineDefinition
     public required int RetakeSize { get; init; }
     public required float RetakeDelaySeconds { get; init; }
     public required float HoldSeconds { get; init; }
+    public required float LuredWaitSeconds { get; init; }
     public required float Confidence { get; init; }
 
     // Position in a priority list, where an earlier group matters more. Anything unlisted comes last.
@@ -137,6 +138,7 @@ public sealed record EnemyDoctrineDefinition
             RetakeSize = Count("retake_size"),
             RetakeDelaySeconds = Number("retake_delay_seconds"),
             HoldSeconds = Number("hold_seconds"),
+            LuredWaitSeconds = Number("lured_wait_seconds"),
             Confidence = Number("confidence")
         };
     }

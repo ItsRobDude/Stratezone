@@ -109,7 +109,7 @@ public sealed partial class RtsSimulation
         var threat = SeenThreatNear(alarm.Position, ShooterOf(alarm));
         if (threat.Count == 0) return null;
         var there = _units.Where(unit => unit.SquadSite is not null && !unit.IsDestroyed).ToArray();
-        var spare = SpareEnemyTroops(alarm.Position);
+        var spare = SpareEnemyTroops(alarm.Position, forAttack: false);
         for (var size = 0; size <= Math.Min(EnemyDoctrine.HelpSize, spare.Length); size++)
         {
             var group = spare.Take(size).ToArray();
@@ -240,6 +240,7 @@ public sealed partial class RtsSimulation
         var baseIntruder = FindEnemyBaseIntruder(unit);
         if (baseIntruder is not null)
         {
+            RememberPost(unit);
             unit.IsEnemyRoaming = false;
             unit.IsEnemyRetreating = false;
             unit.SquadSite = null;

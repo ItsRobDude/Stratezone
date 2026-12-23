@@ -15,6 +15,7 @@ public partial class Main
     private readonly Dictionary<int, bool> _lastPlayerBuildingPower = [];
     private float _nextUnderAttackAlertSeconds;
     private float _nextCommanderAlertSeconds;
+    private float _nextBaseAlertSeconds;
     private float _nextPowerAlertSeconds;
 
     // Times and unit numbers start over with every mission, so nothing remembered from the last one means anything.
@@ -28,6 +29,7 @@ public partial class Main
         _lastPlayerBuildingPower.Clear();
         _nextUnderAttackAlertSeconds = 0;
         _nextCommanderAlertSeconds = 0;
+        _nextBaseAlertSeconds = 0;
         _dispatcher?.Silence();
         _nextPowerAlertSeconds = 0;
     }
@@ -108,23 +110,38 @@ public partial class Main
             }
     }
 
+    // The same goes for the Hub.
+    private void PollBaseDamageAlert()
+    {
+        if (_simulation is null || _simulation.ElapsedSeconds < _nextBaseAlertSeconds) return;
+        foreach (var building in _simulation.Buildings)
+            if (building.FactionId == ContentIds.Factions.PlayerExpedition && building.Definition.Id == ContentIds.Buildings.ColonyHub &&
+                _lastPlayerBuildingHealth.TryGetValue(building.EntityId, out var previousHealth) && building.Health < previousHealth - 0.1f)
+            {
+                PushAlert("ui.alert.base_under_attack", SimulationMessage.Args(("buildingId", building.Definition.Id), ("building", building.Definition.DisplayName)));
+                _nextBaseAlertSeconds = _simulation.ElapsedSeconds + UnderAttackAlertCooldownSeconds;
+                return;
+            }
+    }
+
     private void PollOwnAssetDamageAlerts()
     {
         PollCommanderDamageAlert();
+        PollBaseDamageAlert();
         if (_simulation is null || _simulation.ElapsedSeconds < _nextUnderAttackAlertSeconds)
         {
             SeedOwnHealthSnapshots();
             return;
         }
 
-        foreach (var building in _simulation.Buildings.Where(building => building.FactionId == ContentIds.Factions.PlayerExpedition))
+        foreach (var building in _simulation.Buildings.Where(building =>
+            building.FactionId == ContentIds.Factions.PlayerExpedition && building.Definition.Id != ContentIds.Buildings.ColonyHub))
         {
             if (_lastPlayerBuildingHealth.TryGetValue(building.EntityId, out var previousHealth) &&
                 building.Health < previousHealth - 0.1f)
             {
                 var key = building.Definition.Id switch
                 {
-                    ContentIds.Buildings.ColonyHub => "ui.alert.base_under_attack",
                     ContentIds.Buildings.ExtractorRefinery => "ui.alert.extractor_under_attack",
                     _ => "ui.alert.building_under_attack"
                 };

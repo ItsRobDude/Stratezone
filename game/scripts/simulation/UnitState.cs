@@ -82,6 +82,7 @@ public sealed class UnitState
     internal SimVector2 ReactionStart { get; set; }
     internal float ReactionLeash { get; set; }
     internal SimVector2 ReactionPost { get; set; }
+    internal float ReactionWaitUntil { get; set; }
 
     internal void ClearReaction()
     {

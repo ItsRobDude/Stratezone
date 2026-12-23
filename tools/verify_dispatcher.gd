@@ -129,6 +129,23 @@ func run():
     check(await play_until(func(): return said.any(func(line): return line.ends_with("under_attack")), 120, 3), "Nobody says that we are under attack: %s" % [said])
     print("In the mission: ", said)
 
+    # Another building was hit a moment ago. The Hub still gets its own warning.
+    press(KEY_F4)
+    await wait(0.5)
+    main.call("SelectSingleAt", unit("unit_grunt").position)
+    main.call("EnterPlacementMode", "building_power_plant")
+    main.call("TryPlaceSelectedBuilding", Vector2(-135, 40))
+    main.call("ProcessSimulation", 0.1)
+    dispatcher.call("Silence")
+    check(main.call("DebugDestroyBuildingAt", Vector2(-135, 40)), "No Power Plant to lose")
+    main.call("ProcessSimulation", 0.1)
+    said.clear()
+    check(main.call("DebugDestroyBuildingAt", Vector2(-300, -140)), "No Hub to lose")
+    main.call("ProcessSimulation", 0.1)
+    check(main.get("_nextBaseAlertSeconds") > 0.0, "The Hub is hit and nobody notices")
+    press(KEY_F4)
+    await wait(0.5)
+
     # Once it is over she has nothing more to say.
     dispatcher.call("Silence")
     dispatcher.call("Report", "base_under_attack")

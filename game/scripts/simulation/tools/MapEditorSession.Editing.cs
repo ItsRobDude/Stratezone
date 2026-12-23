@@ -438,6 +438,9 @@ public sealed partial class MapEditorSession
         return MapEditorEditResult.ChangedResult("Updated region flags.");
     }
 
+    /// <summary>The most that may miss, from the combat rules. Content validation turns down more.</summary>
+    public float MaxCover { get; set; } = 1.0f;
+
     public MapEditorEditResult SetSelectedRegionCover(float cover)
     {
         if (SelectedRegion is null)
@@ -445,7 +448,7 @@ public sealed partial class MapEditorSession
             return MapEditorEditResult.Failed("Select a region before changing cover.");
         }
 
-        var clamped = Math.Clamp(cover, 0.0f, 1.0f);
+        var clamped = Math.Clamp(cover, 0.0f, MaxCover);
         if (MathF.Abs(SelectedRegion.Cover - clamped) < 0.001f)
         {
             return MapEditorEditResult.Unchanged("Region cover unchanged.");
@@ -454,7 +457,9 @@ public sealed partial class MapEditorSession
         PrepareChange();
         SelectedRegion.Cover = clamped;
         Revision++;
-        return MapEditorEditResult.ChangedResult($"Set region cover to {FormatNumber(clamped)}.");
+        return MapEditorEditResult.ChangedResult(cover > MaxCover
+            ? $"Set region cover to {FormatNumber(clamped)}, the most the combat rules allow."
+            : $"Set region cover to {FormatNumber(clamped)}.");
     }
 
     public MapEditorEditResult SetSelectedTags(IReadOnlyList<string> tags)

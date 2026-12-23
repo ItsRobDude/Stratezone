@@ -82,6 +82,23 @@ func run():
     root.size = Vector2i(1280, 720)
     await wait(0.3)
     check(is_equal_approx(main.get_node("GreyboxCamera").zoom.x, 1.8), "A new window size changes the zoom")
+    # The television size stays chosen, but a small window only shows what fits.
+    check_top("Television size in a small window")
+    check_boxes("Television size in a small window")
+    var panel := hud("CommandPanel").get_global_rect()
+    check(Rect2(Vector2.ZERO, root.size).encloses(panel), "The commands leave a small window: %s" % panel)
+    root.size = Vector2i(3840, 2160)
+    await wait(0.3)
+    check(main.get("_uiScale") == 3.0, "The television size is forgotten")
+    # A key that lays out the interface in the same moment must not hide a new size from the camera.
+    press(KEY_F8)
+    for i in 12: main.call("AdjustZoom", -0.1)
+    for i in 4: main.call("AdjustZoom", 0.1)
+    var zoom: float = main.get_node("GreyboxCamera").zoom.x / 3
+    root.size = Vector2i(1280, 720)
+    press(KEY_F11)
+    await wait(0.3)
+    check(is_equal_approx(main.get_node("GreyboxCamera").zoom.x, zoom), "The camera missed a new window size")
     press(KEY_F8)
     root.size = Vector2i(1920, 1080)
     await wait(0.3)

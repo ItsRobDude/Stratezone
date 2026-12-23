@@ -91,7 +91,7 @@ public sealed partial class RtsSimulation
         }
 
         var threat = KnownThreatAt(lost.Position);
-        var spare = SpareEnemyTroops(lost.Position);
+        var spare = SpareEnemyTroops(lost.Position, forAttack: true);
         var largest = EnemyDoctrine.RetakeSize;
         var smallest = Math.Min(EnemyAttackSize(), largest);
         for (var size = smallest; size <= Math.Min(largest, spare.Length); size++)
@@ -125,7 +125,7 @@ public sealed partial class RtsSimulation
         if (!IsEnemyAttackRouteAvailable()) return new EnemyPlan(EnemyGoal.BuildUp, "nothing it can reach to attack");
 
         var size = EnemyAttackSize();
-        var spare = SpareEnemyTroops(_enemyAi.HubPosition);
+        var spare = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true);
         var moreAreComing = CanEnemyTrainMore();
         if (moreAreComing && spare.Length < size) return new EnemyPlan(EnemyGoal.BuildUp, $"{spare.Length} of {size} ready for the next attack");
         var raiders = KnownRaiders();
@@ -167,9 +167,11 @@ public sealed partial class RtsSimulation
     private bool IsFitEnemyTroop(UnitState unit) => unit.HealthRatio >= EnemyDoctrine.RecoverHealthRatio;
 
     // Everyone who can be sent, nearest first. Somebody stays home, and a wounded man will do for that.
-    private UnitState[] SpareEnemyTroops(SimVector2 destination)
+    // Something new starts with men who are free. Whoever is shooting at somebody carries on, and whoever was lured out
+    // finds his way back first. Neither counts as the one who stays home. Help for a building under attack takes anyone.
+    private UnitState[] SpareEnemyTroops(SimVector2 destination, bool forAttack)
     {
-        var idle = _units.Where(IsIdleEnemyTroop).ToArray();
+        var idle = _units.Where(unit => IsIdleEnemyTroop(unit) && (!forAttack || (unit.Reaction == UnitReaction.None && FindNearestEnemyUnitInRange(unit) is null))).ToArray();
         var canLeave = idle.Count(unit => !unit.IsEnemyRoaming) - EnemyDoctrine.HomeDefenders;
         var spare = new List<UnitState>();
         foreach (var unit in idle.Where(IsFitEnemyTroop).OrderBy(unit => unit.Position.DistanceTo(destination)))

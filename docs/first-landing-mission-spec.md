@@ -171,7 +171,7 @@ The enemy should:
 - attack slowly with small committed groups instead of sending the whole base at once: one attacker, then two, two, and three from then on, with 75 seconds of rest after each
 - answer a player who brings the fight to it: while his armed troops stand at the enemy's buildings and beat the next group, the enemy gathers, then comes with up to three men, even for its first attack. A player who stays away gets the single attacker
 - help its buildings when they are shot, but only with a group that can win: up to two men, about four seconds after the first hit, with somebody left at home
-- react when its base is raided: while it would lose to the raiders it has seen, it trains a Cadet every 15 seconds past its usual five men, repairs only the Barracks and its power, and sends nobody away. It calms down eight seconds after the last hit
+- react when its base is raided: while it would lose to the raiders it has seen, it trains a Cadet every 15 seconds past its usual five men, repairs only the Barracks and its power, and sends nobody away as long as it can train more. It calms down eight seconds after the last hit
 - take lost ground back later with up to three men, then rebuild there, including both towers of its wall
 - leave attackers out when its base is hit, so a feint works
 - choose between mission-available combat troops it can afford and satisfy requirements for, not hardcode a single unit type
@@ -207,7 +207,7 @@ The 15 seconds are measured with scripted raids that started between minutes 4 a
 | the same and the starting Guardian | 16 | 15 |
 | 6 Cadets, 8 Riflemen | 16 | 15 |
 
-Without a pause between buildings the second force wins 11. If the mission turns out too hard, raise `emergency_production_cooldown_seconds` first.
+Without a pause between buildings the second force wins about half. If the mission turns out too hard, raise `emergency_production_cooldown_seconds` first.
 
 The enemy should compete for the central well, but Level 1 should run slower than the normal baseline so the player can understand what is happening. The greybox demo should give the player roughly two minutes before the first committed attack group, and that first committed group should be a single attacker, unless the player already has armed troops at the enemy's buildings, until playtests show the opening is too passive.
 

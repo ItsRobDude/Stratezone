@@ -51,6 +51,7 @@
       "retake_size": 3,
       "retake_delay_seconds": 28,
       "hold_seconds": 10,
+      "lured_wait_seconds": 15,
       "confidence": 1.25
     },
     {
@@ -93,6 +94,7 @@
       "retake_size": 0,
       "retake_delay_seconds": 0,
       "hold_seconds": 0,
+      "lured_wait_seconds": 15,
       "confidence": 1.0
     }
   ]

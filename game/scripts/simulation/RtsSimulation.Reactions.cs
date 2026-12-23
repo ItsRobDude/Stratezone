@@ -4,6 +4,7 @@ internal enum UnitReaction
 {
     None,
     Fight,
+    Wait,
     Return,
     Flee
 }
@@ -18,7 +19,7 @@ public sealed partial class RtsSimulation
     private const float FleeHealthRatio = 0.55f;
     private const float PostTolerance = 1.5f;
 
-    // Armed units go for whoever shot them, then walk back to their post. True while that is in progress.
+    // Armed units go for whoever shot them. True while that is in progress.
     private bool TickReaction(UnitState unit, float deltaSeconds)
     {
         if (unit.WasShot && IsIdle(unit)) StartFight(unit);
@@ -27,6 +28,20 @@ public sealed partial class RtsSimulation
         {
             case UnitReaction.Fight:
                 TickFightBack(unit, deltaSeconds);
+                return true;
+            case UnitReaction.Wait:
+                // Lured out, he holds his ground for a while. Anyone who comes into range starts the wait again.
+                if (TryShootInRange(unit))
+                {
+                    StartWait(unit);
+                    return true;
+                }
+
+                // The chase is over. With its route left, he would walk on to where it was going.
+                if (unit.MoveTarget is not null) unit.ClearPath();
+                unit.TargetUnitEntityId = null;
+                if (IsBackAtPost(unit)) unit.ClearReaction();
+                else if (_elapsedSeconds >= unit.ReactionWaitUntil) unit.Reaction = UnitReaction.Return;
                 return true;
             case UnitReaction.Return:
                 if (TryShootInRange(unit)) return true;
@@ -67,36 +82,50 @@ public sealed partial class RtsSimulation
         foreach (var helper in _units)
         {
             if (helper == victim || helper.IsDestroyed || helper.FactionId != factionId ||
-                helper.Definition.Tags.Contains("mission_critical", StringComparer.Ordinal) || // Defends himself, but never runs into someone else's fight.
-                !IsFreeToHelp(helper) || !CanHurt(helper, id) ||
                 distanceToVictim(helper.Position) > ToWorldRadius(helper.Definition.SightRange))
             {
                 continue;
             }
 
-            var post = helper.Reaction == UnitReaction.Return ? helper.ReactionPost : helper.Position;
-            var leash = ToWorldRadius(ReactionChaseRange) + distanceToVictim(post);
-            // Already on his way back: only turn round for a shooter near enough to reach, or he would pace up and down.
-            if (helper.Reaction == UnitReaction.Return && origin.DistanceTo(post) > leash) continue;
-            if (!CanGetInRange(helper, id, origin)) continue;
-
-            helper.ClearPath();
-            helper.ReactionPost = post;
-            helper.ReactionStart = post;
-            helper.ReactionLeash = leash;
-            helper.ReactionTargetId = id;
-            helper.ReactionPoint = origin;
-            helper.Reaction = UnitReaction.Fight;
+            JoinFight(helper, id, origin, distanceToVictim(helper.Position));
         }
     }
 
+    // The men who shot a building down take on whoever comes out of it. They stand in range of its walls, not of
+    // its middle, so without this most of them would only watch. Player side only, like the call for help.
+    private void TurnOnWhoeverCameOut(BuildingState building, UnitState occupant)
+    {
+        if (building.FactionId == ContentIds.Factions.PlayerExpedition) return;
+        foreach (var unit in _units)
+        {
+            if (unit.IsDestroyed || unit.FactionId != ContentIds.Factions.PlayerExpedition || unit.TargetBuildingEntityId != building.EntityId) continue;
+            JoinFight(unit, occupant.EntityId, occupant.Position, unit.Position.DistanceTo(occupant.Position));
+        }
+    }
+
+    // Someone else's fight. Whoever has an order or a fight of his own stays out of it.
+    private void JoinFight(UnitState unit, int targetId, SimVector2 point, float distance)
+    {
+        if (unit.Definition.Tags.Contains("mission_critical", StringComparer.Ordinal) || // The Commander only defends himself.
+            !IsFreeToHelp(unit) || !CanHurt(unit, targetId) || !CanGetInRange(unit, targetId, point))
+        {
+            return;
+        }
+
+        unit.ClearPath();
+        unit.ReactionStart = unit.Position;
+        unit.ReactionLeash = ToWorldRadius(ReactionChaseRange) + distance;
+        unit.ReactionTargetId = targetId;
+        unit.ReactionPoint = point;
+        unit.Reaction = UnitReaction.Fight;
+    }
+
     private bool IsFreeToHelp(UnitState unit) =>
-        unit.Reaction == UnitReaction.Return ||
-        (unit.Reaction == UnitReaction.None &&
-            (unit.MoveTarget is null || unit.ReservingStop) &&
-            (unit.TargetUnitEntityId is not { } unitId || FindLiveUnit(unitId) is null) &&
-            (unit.TargetBuildingEntityId is not { } buildingId || FindLiveBuilding(buildingId) is null) &&
-            (unit.TargetBridgeId is not { } bridgeId || FindBridge(bridgeId) is not { IsIntact: true }));
+        unit.Reaction == UnitReaction.None &&
+        (unit.MoveTarget is null || unit.ReservingStop) &&
+        (unit.TargetUnitEntityId is not { } unitId || FindLiveUnit(unitId) is null) &&
+        (unit.TargetBuildingEntityId is not { } buildingId || FindLiveBuilding(buildingId) is null) &&
+        (unit.TargetBridgeId is not { } bridgeId || FindBridge(bridgeId) is not { IsIntact: true });
 
     // Hurt Grunts drop their work and run. A direct move order still wins.
     private bool TickFlee(UnitState unit, float deltaSeconds)
@@ -185,7 +214,7 @@ public sealed partial class RtsSimulation
         if ((target is null && building is null) ||
             unit.Position.DistanceTo(unit.ReactionStart) > unit.ReactionLeash)
         {
-            StartReturn(unit);
+            EndFight(unit);
             return;
         }
 
@@ -193,7 +222,7 @@ public sealed partial class RtsSimulation
         {
             unit.ReactionPoint = target.Position;
             // Stopped without a shot means this is as close as he gets.
-            if (WalkTo(unit, target.Position, deltaSeconds)) StartReturn(unit);
+            if (WalkTo(unit, target.Position, deltaSeconds)) EndFight(unit);
         }
         else if (building is not null && CanSee(unit, building.Position))
         {
@@ -201,24 +230,51 @@ public sealed partial class RtsSimulation
             if ((unit.MoveTarget is null || unit.IsPathBlocked) &&
                 building.Footprint.DistanceTo(unit.Position) > ToWorldRadius(unit.Definition.AttackRange))
             {
-                StartReturn(unit);
+                EndFight(unit);
             }
         }
         // Nobody in sight. Check where the shot came from.
         else if (WalkTo(unit, unit.ReactionPoint, deltaSeconds))
         {
-            StartReturn(unit);
+            EndFight(unit);
         }
     }
 
-    private void StartReturn(UnitState unit)
+    // Everyone stays where the fight left him. The player moves his own men from there.
+    // The enemy's can be lured out too, but after a while they find their way back to their post.
+    private void EndFight(UnitState unit)
     {
         unit.ClearPath();
         unit.ReactionTargetId = null;
-        // Near enough is enough, unless he had cover there and has none here.
-        if (unit.Position.DistanceTo(unit.ReactionPost) <= ToWorldRadius(PostTolerance) &&
-            (HasCoverAt(unit, unit.Position) || !HasCoverAt(unit, unit.ReactionPost))) unit.ClearReaction();
-        else unit.Reaction = UnitReaction.Return;
+        if (unit.FactionId == ContentIds.Factions.PlayerExpedition)
+        {
+            unit.ClearReaction();
+            return;
+        }
+
+        if (IsBackAtPost(unit)) unit.ClearReaction();
+        else StartWait(unit);
+    }
+
+    private void StartWait(UnitState unit)
+    {
+        unit.Reaction = UnitReaction.Wait;
+        unit.ReactionWaitUntil = _elapsedSeconds + EnemyDoctrine.LuredWaitSeconds;
+    }
+
+    // Near enough is enough, unless he had cover there and has none here.
+    private bool IsBackAtPost(UnitState unit) =>
+        unit.Position.DistanceTo(unit.ReactionPost) <= ToWorldRadius(PostTolerance) &&
+        (HasCoverAt(unit, unit.Position) || !HasCoverAt(unit, unit.ReactionPost));
+
+    // Chasing somebody out of the base can lead a defender away as well. Once that is over, the same wait begins.
+    // Whoever was called back from a job outside belongs at the Hub from now on. That goes for wall guards too:
+    // PostWallGuards decides whether the wall is safe before it sends anyone there again.
+    private void RememberPost(UnitState unit)
+    {
+        if (unit.IsEnemyRoaming || unit.IsEnemyRetreating || unit.SquadSite is not null || unit.GuardPost is not null) unit.ReactionPost = _enemyAi.HubPosition;
+        else if (unit.Reaction == UnitReaction.None) unit.ReactionPost = unit.Position;
+        StartWait(unit);
     }
 
     private bool TryShootInRange(UnitState unit)

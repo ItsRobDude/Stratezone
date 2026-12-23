@@ -15,6 +15,8 @@ public partial class Main
     private float _uiScale = DefaultUiScale;
     private float _autoUiScale = DefaultUiScale;
     private bool _uiScaleTvPresetActive;
+    // What the player asked for. Nothing means the automatic size. A small window may show less of it.
+    private float? _uiScaleByHand;
     private Vector2 _lastViewportSize;
     private Theme? _plainTheme;
     private Label? _uiScaleIndicator;
@@ -47,9 +49,11 @@ public partial class Main
         var byResolution = wide >= 3840 ? 2.0f : wide >= 2560 ? 1.5f : wide >= 1920 ? 1.1f : 1.0f;
         // Windows scaling says how far away somebody sits: 100% at a desk, 250% for a television across the room.
         var byDistance = 1.2f * DisplayServer.ScreenGetDpi(screen) / 96.0f;
-        // Never bigger than it is on a 1280x720 screen, where everything just fits.
-        return Mathf.Clamp(Mathf.Max(byResolution, byDistance), MinUiScale, Mathf.Max(1.0f, MissionUnitLayer.ScreenFactor(GetSafeHudSize())));
+        return Mathf.Clamp(Mathf.Max(byResolution, byDistance), MinUiScale, BiggestUiScale());
     }
+
+    // Never bigger than it is on a 1280x720 screen, where everything just fits.
+    private float BiggestUiScale() => Mathf.Min(MaxUiScale, Mathf.Max(1.0f, MissionUnitLayer.ScreenFactor(GetSafeHudSize())));
 
     // Boxes are laid out in scaled sizes, so the writing in them has to grow by the same amount.
     private void ScaleTheme()
@@ -103,28 +107,32 @@ public partial class Main
         if (keycode == Key.F8)
         {
             _uiScaleTvPresetActive = false;
-            SetUiScale(_autoUiScale);
+            SetUiScale(null);
             return true;
         }
 
         if (keycode == Key.F11)
         {
             _uiScaleTvPresetActive = !_uiScaleTvPresetActive;
-            SetUiScale(_uiScaleTvPresetActive ? TvUiScale : _autoUiScale);
+            SetUiScale(_uiScaleTvPresetActive ? TvUiScale : null);
             return true;
         }
 
         return false;
     }
 
-    private void SetUiScale(float scale)
+    private void SetUiScale(float? byHand)
     {
-        _uiScale = Mathf.Clamp(scale, MinUiScale, MaxUiScale);
+        _uiScaleByHand = byHand;
+        ChooseUiScale();
         ApplyUiScale();
         RefreshUiScaleIndicator();
         ShowUiScaleIndicator();
         _lastActionMessage = L("ui.action.ui_scale_set", SimulationMessage.Args(("scale", $"{_uiScale:0.0}")));
     }
+
+    private void ChooseUiScale() =>
+        _uiScale = _uiScaleByHand is { } wanted ? Mathf.Clamp(wanted, MinUiScale, BiggestUiScale()) : _autoUiScale;
 
     private void ApplyUiScale()
     {
@@ -142,7 +150,6 @@ public partial class Main
         }
 
         var viewportSize = GetSafeHudSize();
-        _lastViewportSize = viewportSize;
         _hudResourceBar?.ApplyUiScale(_uiScale);
         _hudCommander?.ApplyUiScale(_uiScale);
         _hudAlertsTicker?.ApplyUiScale(_uiScale);
@@ -189,11 +196,13 @@ public partial class Main
             return;
         }
 
+        // Only noted here, where the camera follows too. Noted anywhere else, the camera would keep the old size.
+        _lastViewportSize = viewportSize;
         FollowScreenSize(viewportSize);
-        var chosenByHand = !Mathf.IsEqualApprox(_uiScale, _autoUiScale);
         _autoUiScale = ResolveDefaultUiScale();
-        if (!chosenByHand) _uiScale = _autoUiScale;
+        ChooseUiScale();
         ApplyUiScale();
+        RefreshUiScaleIndicator();
     }
 
     private void ApplyUiScaleIndicatorLayout(Vector2 viewportSize)

@@ -8,11 +8,13 @@ internal static class ReactionSmoke
 
     public static void Run(SmokeTestContext context)
     {
-        ValidateOutrangedInfantryFightsBackAndReturns(context);
+        ValidateOutrangedInfantryFightsBackAndStays(context);
         ValidateTankFightsBackAgainstTower(context);
         ValidateUnseenShooterIsInvestigated(context);
         ValidateMoveOrderBeatsReaction(context);
-        ValidateEnemyDefenderFightsBack(context);
+        ValidateEnemyDefenderFightsBackAndReturns(context);
+        ValidateDefenderLuredOutOfTheBaseReturns(context);
+        ValidateShortVisitMovesNobody(context);
         ValidateFriendlyFireIsIgnored(context);
         ValidateGruntRunsOnlyWhenHurt(context);
         ValidateGruntEscapesFirstLandingRaider(context);
@@ -23,6 +25,9 @@ internal static class ReactionSmoke
         ValidateShotBuildingGetsHelp(context);
         ValidateNobodyWalksToAShooterHeCannotHit(context);
         ValidateRepairOrderBeatsFlight(context);
+        ValidateEverybodyTurnsOnTheHubTank(context);
+        ValidateWhoLeavesTheHubTankAlone(context);
+        ValidateTheyTurnOnTheBarracksCadets(context);
     }
 
     // Both Hubs, with the player's far from the action.
@@ -36,7 +41,7 @@ internal static class ReactionSmoke
 
     private static float Meters(float content) => RtsSimulation.ToWorldRadius(content);
 
-    private static void ValidateOutrangedInfantryFightsBackAndReturns(SmokeTestContext context)
+    private static void ValidateOutrangedInfantryFightsBackAndStays(SmokeTestContext context)
     {
         var sim = Field(context);
         var post = new SimVector2(-100, 0);
@@ -44,12 +49,17 @@ internal static class ReactionSmoke
         var raider = sim.AddUnit(ContentIds.Units.Rifleman, Enemy, post + new SimVector2(Meters(6) - 1, 0));
         TickFor(sim, 0.1f);
         Assert(guardian.Health < guardian.Definition.Health, "setup: a Rifleman outranges the Guardian");
+        raider.Position += new SimVector2(Meters(2), 0); // He keeps his distance.
         TickFor(sim, 12.0f);
         // Wounded raiders retreat faster than he can follow, so beating him off is enough.
         Assert(raider.HealthRatio <= 0.32f, $"an idle Guardian goes after the Rifleman outranging him (raider at {raider.Health})");
         Assert(!guardian.IsDestroyed, "the Guardian survives a lone Rifleman");
+        raider.ApplyDamage(9999, "debug");
+        TickFor(sim, 0.2f);
+        var end = guardian.Position;
+        Assert(end.DistanceTo(post) > Meters(2), $"setup: the fight took him away from his post ({end.DistanceTo(post) / Meters(1):0.0} m)");
         TickFor(sim, 6.0f);
-        Assert(guardian.Position.DistanceTo(post) <= Meters(1.6f), $"the Guardian walks back to his post (off by {guardian.Position.DistanceTo(post)})");
+        Assert(guardian.Position == end && guardian.Reaction == UnitReaction.None, $"he stays where the fight left him (moved {guardian.Position.DistanceTo(end) / Meters(1):0.0} m)");
     }
 
     private static void ValidateTankFightsBackAgainstTower(SmokeTestContext context)
@@ -102,7 +112,7 @@ internal static class ReactionSmoke
         Assert(chaser.Position.DistanceTo(new SimVector2(-300, 0)) < 30, $"a new order ends the chase (at {chaser.Position})");
     }
 
-    private static void ValidateEnemyDefenderFightsBack(SmokeTestContext context)
+    private static void ValidateEnemyDefenderFightsBackAndReturns(SmokeTestContext context)
     {
         var sim = Field(context);
         // The unit nearest the enemy Hub commits to the attack. The Guardian stays a defender.
@@ -114,6 +124,93 @@ internal static class ReactionSmoke
         Assert(!defender.IsEnemyAttackCommitted, "setup: the enemy Guardian is a defender");
         Assert(defender.Position.X < post.X - 5, "an idle enemy defender goes after a soldier outranging him");
         Assert(sniper.Health < sniper.Definition.Health, "the enemy defender hits back");
+        while (defender.Position.DistanceTo(post) < Meters(2) && sim.ElapsedSeconds < 20)
+        {
+            sniper.Position += new SimVector2(-4, 0); // He draws him away.
+            sniper.RestoreHealth();
+            defender.RestoreHealth();
+            sim.Step();
+        }
+
+        Assert(defender.Position.DistanceTo(post) >= Meters(2), "setup: the defender follows him");
+        sniper.ApplyDamage(9999, "debug");
+        TickFor(sim, 0.2f);
+        var end = defender.Position;
+        TickFor(sim, 13.0f);
+        Assert(defender.Position == end, $"he stands where he was lured to (moved {defender.Position.DistanceTo(end) / Meters(1):0.0} m)");
+
+        // Somebody comes into range just before he would leave.
+        var second = sim.AddUnit(ContentIds.Units.Grunt, Player, end + new SimVector2(-Meters(3), 0));
+        TickFor(sim, 1.0f);
+        Assert(second.Health < second.Definition.Health, "he shoots at whoever comes close");
+        second.ApplyDamage(9999, "debug");
+        TickFor(sim, 13.0f);
+        Assert(defender.Position == end, "and then waits again");
+        TickFor(sim, 10.0f);
+        Assert(defender.Position.DistanceTo(post) <= Meters(1.6f), $"but in the end he goes back (off by {defender.Position.DistanceTo(post) / Meters(1):0.0} m)");
+
+        // Lured a second time while he waits, he still knows where he belongs.
+        sniper = sim.AddUnit(ContentIds.Units.Rifleman, Player, defender.Position + new SimVector2(-Meters(6) + 1, 0));
+        for (var step = 0; step < 20 * 40 && defender.Position.DistanceTo(post) < Meters(12); step++)
+        {
+            var gap = defender.Position.X - sniper.Position.X;
+            if (gap < Meters(5.5f)) sniper.Position += new SimVector2(-4, 0);
+            sniper.RestoreHealth();
+            defender.RestoreHealth();
+            sim.Step();
+        }
+
+        Assert(defender.Position.DistanceTo(post) >= Meters(12), $"setup: hit after hit draws him far out ({defender.Position.DistanceTo(post) / Meters(1):0.0} m)");
+        sniper.ApplyDamage(9999, "debug");
+        TickFor(sim, 14.0f);
+        Assert(defender.Position.DistanceTo(post) >= Meters(10) && !defender.IsEnemyAttackCommitted, "he waits out there as well, and no attack takes him along");
+        for (var step = 0; step < 20 * 20 && defender.Position.DistanceTo(post) > Meters(1.6f); step++) sim.Step(); // At home he is free for an attack again.
+        Assert(defender.Position.DistanceTo(post) <= Meters(1.6f), $"and finds the whole way back (off by {defender.Position.DistanceTo(post) / Meters(1):0.0} m)");
+    }
+
+    // Near their Hub they chase whoever comes in. That leads them away too.
+    private static void ValidateDefenderLuredOutOfTheBaseReturns(SmokeTestContext context)
+    {
+        var sim = Field(context);
+        var hub = EnemyAiMarkers.FirstLanding.HubPosition;
+        sim.AddUnit(ContentIds.Units.Cadet, Enemy, hub + new SimVector2(0, 160)); // Nearest the Hub, so he goes on the attack.
+        var post = hub + new SimVector2(-Meters(8), 0);
+        var defender = sim.AddUnit(ContentIds.Units.Rifleman, Enemy, post);
+        var bait = sim.AddUnit(ContentIds.Units.Rifleman, Player, post + new SimVector2(-Meters(7), 0));
+        for (var step = 0; step < 20 * 25 && bait.Position.DistanceTo(hub) < Meters(18.2f); step++) // Just outside the base.
+        {
+            if (defender.Position.X - bait.Position.X < Meters(6.5f)) bait.Position += new SimVector2(-4, 0);
+            bait.RestoreHealth();
+            defender.RestoreHealth();
+            sim.Step();
+        }
+
+        bait.ApplyDamage(9999, "debug");
+        TickFor(sim, 0.2f);
+        Assert(!defender.IsEnemyAttackCommitted, "setup: he is a defender");
+        var end = defender.Position;
+        Assert(end.DistanceTo(post) > Meters(3), $"setup: he is drawn away ({end.DistanceTo(post) / Meters(1):0.0} m)");
+        TickFor(sim, 13.0f);
+        Assert(defender.Position == end, "he stands where the chase ended");
+        for (var step = 0; step < 20 * 12 && defender.Position.DistanceTo(post) > Meters(1.6f); step++) sim.Step();
+        Assert(defender.Position.DistanceTo(post) <= Meters(1.6f), $"then he goes back to his place in the base (off by {defender.Position.DistanceTo(post) / Meters(1):0.0} m)");
+    }
+
+    // The visitor is gone before they have taken more than a step or two.
+    private static void ValidateShortVisitMovesNobody(SmokeTestContext context)
+    {
+        var sim = Field(context);
+        var hub = EnemyAiMarkers.FirstLanding.HubPosition;
+        sim.AddUnit(ContentIds.Units.Cadet, Enemy, hub + new SimVector2(0, 160)); // Nearest the Hub, so he goes on the attack.
+        var post = hub + new SimVector2(Meters(8), 0);
+        var defender = sim.AddUnit(ContentIds.Units.Rifleman, Enemy, post);
+        TickFor(sim, 1.0f);
+        var visitor = sim.AddUnit(ContentIds.Units.Rifleman, Player, hub + new SimVector2(-Meters(12), 0));
+        while (defender.Position.DistanceTo(post) < Meters(0.5f) && sim.ElapsedSeconds < 5) sim.Step();
+        Assert(defender.MoveTarget is not null && defender.Position.DistanceTo(post) < Meters(1.4f), "setup: he has only just set off");
+        visitor.ApplyDamage(9999, "debug");
+        TickFor(sim, 10.0f);
+        Assert(defender.Position.DistanceTo(post) <= Meters(1.6f) && defender.MoveTarget is null, $"he does not walk on to where the visitor was ({defender.Position.DistanceTo(post) / Meters(1):0.0} m off)");
     }
 
     private static void ValidateFriendlyFireIsIgnored(SmokeTestContext context)
@@ -199,7 +296,11 @@ internal static class ReactionSmoke
         Assert(helper.Position.X > post.X + 5, "an idle Rifleman goes to help a friend who is shot in his view");
         TickFor(sim, 14.0f);
         Assert(raider.HealthRatio <= 0.32f, $"the helper beats the raider off (raider at {raider.Health})");
-        Assert(helper.Position.DistanceTo(post) <= Meters(1.6f), $"then he walks back to his post (off by {helper.Position.DistanceTo(post)})");
+        raider.ApplyDamage(9999, "debug");
+        TickFor(sim, 0.2f);
+        var end = helper.Position;
+        TickFor(sim, 5.0f);
+        Assert(end.DistanceTo(post) > Meters(2) && helper.Position == end, $"then he stays where he is ({end.DistanceTo(post) / Meters(1):0.0} m from where he stood, moved {helper.Position.DistanceTo(end) / Meters(1):0.0} m)");
 
         // A friend who falls to a single shot is still noticed.
         sim = Field(context);
@@ -304,8 +405,8 @@ internal static class ReactionSmoke
             sim.Step();
             Assert(sim.IsVisibleToFaction(Player, center) && !sim.IsReachableForFaction(Player, post, center), "setup: he can be seen but not reached");
             for (var step = 0; step < 20 * 15 && sim.Step(); step++) shooter.Position = center;
-            Assert(!shooter.IsDestroyed && helper.Reaction == UnitReaction.None && helper.Position.DistanceTo(post) < Meters(1.6f),
-                $"a helper who cannot get any closer goes back to his post ({helper.Reaction}, {helper.Position.DistanceTo(post) / 24:0.0} m off)");
+            Assert(!shooter.IsDestroyed && helper.Reaction == UnitReaction.None && helper.MoveTarget is null,
+                $"a helper who cannot get any closer gives up ({helper.Reaction}, {helper.MoveTarget})");
         }
     }
     private static void ValidateRepairOrderBeatsFlight(SmokeTestContext context)
@@ -344,5 +445,80 @@ internal static class ReactionSmoke
         raider.Position = new SimVector2(2000, 2000); // No second shot.
         sim.Step();
         Assert(grunt.Reaction == UnitReaction.None && grunt.RepairTargetBuildingEntityId == plant.EntityId, $"a hit from before the order does not cancel it ({grunt.Reaction})");
+    }
+
+    // Ten men all around an enemy building, each in range of its walls and told to shoot it.
+    private static (RtsSimulation Sim, BuildingState Building, List<UnitState> Men) Siege(SmokeTestContext context, string buildingId)
+    {
+        var sim = new RtsSimulation(context.Catalog, 1000, [], 0);
+        sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-900, 0));
+        sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(200, 900), Enemy); // Far away, so the mission goes on.
+        var building = sim.AddStartingBuilding(buildingId, new SimVector2(200, 0), Enemy);
+        var men = new List<UnitState>();
+        for (var index = 0; index < 10; index++)
+        {
+            var id = index % 2 == 0 ? ContentIds.Units.Cadet : ContentIds.Units.Rifleman;
+            var (sin, cos) = MathF.SinCos(index * MathF.PI / 5);
+            var direction = new SimVector2(cos, sin);
+            var distance = 40.0f;
+            while (building.Footprint.DistanceTo(building.Position + (direction * distance)) < Meters(context.Catalog.GetUnit(id).AttackRange) - 6) distance += 2;
+            men.Add(sim.AddUnit(id, Player, building.Position + (direction * distance)));
+            sim.CommandUnitAttackBuilding(men[^1].EntityId, building.EntityId);
+            Assert(men[^1].TargetBuildingEntityId == building.EntityId, "setup: he attacks the building");
+        }
+
+        TickFor(sim, 1.0f);
+        return (sim, building, men);
+    }
+
+    private static UnitState BringDown(RtsSimulation sim, BuildingState building)
+    {
+        building.ApplyDamage(9999, "debug");
+        while (!sim.Units.Any(unit => unit.FactionId == Enemy) && sim.ElapsedSeconds < 5) sim.Step();
+        return sim.Units.First(unit => unit.FactionId == Enemy);
+    }
+
+    private static void ValidateEverybodyTurnsOnTheHubTank(SmokeTestContext context)
+    {
+        var (sim, hub, men) = Siege(context, ContentIds.Buildings.ColonyHub);
+        var tank = BringDown(sim, hub);
+        Assert(tank.IsColonyHubOccupant, "setup: the tank comes out");
+        Assert(men.All(man => man.Position.DistanceTo(tank.Position) > Meters(man.Definition.AttackRange)), "setup: nobody reaches it from where he stands");
+        var fired = new HashSet<int>();
+        for (var step = 0; step < 20 * 4; step++)
+        {
+            sim.Step();
+            foreach (var unit in sim.Units) unit.RestoreHealth(); // Everybody gets his chance.
+            fired.UnionWith(men.Where(man => man.JustAttacked && man.LastAttackTargetId == tank.EntityId).Select(man => man.EntityId));
+        }
+
+        Assert(fired.Count == men.Count, $"everyone who shot at the Hub takes on its tank: {fired.Count} of {men.Count}");
+    }
+
+    private static void ValidateWhoLeavesTheHubTankAlone(SmokeTestContext context)
+    {
+        var (sim, hub, men) = Siege(context, ContentIds.Buildings.ColonyHub);
+        var commander = sim.AddUnit(ContentIds.Units.Commander, Player, hub.Position + new SimVector2(0, Meters(8)));
+        sim.CommandUnitAttackBuilding(commander.EntityId, hub.EntityId);
+        var bystander = sim.AddUnit(ContentIds.Units.Rifleman, Player, hub.Position + new SimVector2(0, Meters(13)));
+        var ordered = men[5];
+        var goal = ordered.Position + new SimVector2(-300, 0);
+        TickFor(sim, 0.5f);
+        sim.CommandUnitMove(ordered.EntityId, goal);
+        BringDown(sim, hub);
+        Assert(men.Where(man => man != ordered).All(man => man.Reaction == UnitReaction.Fight), "setup: the others take on the tank");
+        Assert(commander.Reaction == UnitReaction.None, "the Commander does not run at a tank by himself");
+        Assert(bystander.Reaction == UnitReaction.None, "someone who only stood nearby waits for a reason");
+        Assert(ordered.Reaction == UnitReaction.None && ordered.MoveTarget is { } target && target.DistanceTo(goal) < 1, "someone who was sent away keeps going");
+    }
+
+    private static void ValidateTheyTurnOnTheBarracksCadets(SmokeTestContext context)
+    {
+        var (sim, barracks, men) = Siege(context, ContentIds.Buildings.Barracks);
+        BringDown(sim, barracks);
+        Assert(men.All(man => man.Reaction == UnitReaction.Fight), "whoever comes out of a Barracks is met the same way");
+        TickFor(sim, 10.0f);
+        Assert(!sim.Units.Any(unit => unit.FactionId == Enemy && !unit.IsDestroyed), "and beaten");
+        Assert(men.Where(man => !man.IsDestroyed).All(man => man.Reaction == UnitReaction.None && man.MoveTarget is null), "then everyone stays where he is");
     }
 }

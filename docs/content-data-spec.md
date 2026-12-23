@@ -702,6 +702,7 @@ Defending:
 - `retake_size`: the most troops sent to take lost ground back, even when attacks are bigger. 0 never tries
 - `retake_delay_seconds`: how long after losing it
 - `hold_seconds`: how long they stay once the place is clear
+- `lured_wait_seconds`: how long a defender who was lured from his post stands where the fight ended before he walks back
 - `confidence`: how far ahead a group must be before it is sent. 1 is an even fight. In 200 simulated fights, groups at 1.25 or better won 94 of 95
 
 `tools/enemy_ai_rules.py` checks all of this. To read what one mission ends up with, run the mission truth report.

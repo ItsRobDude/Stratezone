@@ -18,7 +18,7 @@ public sealed partial class RtsSimulation
         }
 
         var scout = _units
-            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit))
+            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit) && unit.Reaction == UnitReaction.None)
             .OrderByDescending(unit => unit.Definition.MovementSpeed)
             .ThenBy(unit => unit.Position.DistanceTo(_enemyAi.HubPosition))
             .FirstOrDefault();
@@ -45,7 +45,7 @@ public sealed partial class RtsSimulation
 
         var patrolGroupSize = Math.Max(1, _enemyAi.Profile.PatrolGroupSize);
         var idleCombatUnits = _units
-            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit) && !unit.IsEnemyRoaming)
+            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit) && !unit.IsEnemyRoaming && unit.Reaction == UnitReaction.None)
             .OrderBy(unit => unit.Position.DistanceTo(_enemyAi.HubPosition))
             .Take(patrolGroupSize)
             .ToArray();

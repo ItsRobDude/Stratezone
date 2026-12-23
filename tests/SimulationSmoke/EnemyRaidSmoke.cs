@@ -17,10 +17,88 @@ internal static class EnemyRaidSmoke
         ValidateItOnlyKnowsWhatItSaw(context);
         ValidateNothingIsBuiltUnderAGun(context);
         ValidateOtherMissionsDoNotReact(context);
+        ValidateGuardsDoNotWalkBackUnderATower(context);
+        ValidateNobodyLeavesAFight(context);
+        ValidatePatrolsLeaveLuredMenAlone(context);
     }
 
     // A loop that waits for something must not hang when the mission ends first.
     private static void Step(RtsSimulation sim) => Assert(sim.Step(), $"setup: the mission is over at {sim.ElapsedSeconds:0} s, {sim.MissionState.Status}");
+
+    // Called home by somebody in the base. Meanwhile the player puts a tower in front of the wall.
+    private static void ValidateGuardsDoNotWalkBackUnderATower(SmokeTestContext context)
+    {
+        var runtime = Start(context);
+        var sim = runtime.Simulation;
+        while (Troops(sim).Count(unit => unit.GuardPost is { } spot && unit.Position.DistanceTo(spot) < 10) < 2 && sim.ElapsedSeconds < 300) Step(sim);
+        var guards = Troops(sim).Where(unit => unit.GuardPost is not null).ToArray();
+        var posts = guards.Select(guard => guard.GuardPost!.Value).ToArray();
+        Assert(guards.Length == 2, "setup: two guards stand at the wall");
+        var intruder = sim.AddUnit(ContentIds.Units.Commander, Player, runtime.Markers["enemy_base"] + new SimVector2(-250, 0));
+        for (var step = 0; step < 20 * 4; step++)
+        {
+            intruder.RestoreHealth();
+            Step(sim);
+        }
+
+        Assert(guards.All(guard => guard.GuardPost is null), "setup: he calls them home");
+        intruder.Position = new SimVector2(-700, 0);
+        sim.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(330, 200), Player);
+        Assert(sim.AddStartingBuilding(ContentIds.Buildings.RocketTower, new SimVector2(420, 15), Player).IsPowered, "setup: the tower works");
+        for (var step = 0; step < 20 * 40; step++)
+        {
+            Step(sim);
+            Assert(guards.All(guard => !guard.IsDestroyed), $"nobody walks back under a tower he cannot beat ({sim.ElapsedSeconds:0} s)");
+        }
+
+        Assert(guards.All(guard => guard.GuardPost is not null || posts.All(post => guard.Position.DistanceTo(post) > RtsSimulation.ToWorldRadius(3))), "they went home, not to the wall");
+    }
+
+    // He is shooting at somebody when the next attack is due. Tried at every moment around it.
+    private static void ValidateNobodyLeavesAFight(SmokeTestContext context)
+    {
+        var picked = false;
+        for (var start = 226.0f; start < 231.0f; start += 0.5f)
+        {
+            var sim = Start(context).Simulation;
+            TickFor(sim, start);
+            var rover = sim.AddUnit(ContentIds.Units.Rover, Player, new SimVector2(1640, 405));
+            var gone = Troops(sim).Where(unit => unit.IsEnemyAttackCommitted).ToHashSet();
+            for (var step = 0; step < 20 * 8 && !rover.IsDestroyed; step++)
+            {
+                rover.RestoreHealth();
+                var busy = Troops(sim).Where(unit => !unit.IsEnemyAttackCommitted && unit.Definition.CanAttack &&
+                    unit.Position.DistanceTo(rover.Position) < RtsSimulation.ToWorldRadius(unit.Definition.AttackRange) - 6).ToArray();
+                picked |= busy.Length > 0;
+                Step(sim);
+                Assert(!busy.Any(unit => unit.IsEnemyAttackCommitted), $"nobody marches off while he has somebody to shoot at ({sim.ElapsedSeconds:0.0} s)");
+            }
+        }
+
+        Assert(picked, "setup: somebody shoots at the Rover");
+    }
+
+    private static void ValidatePatrolsLeaveLuredMenAlone(SmokeTestContext context)
+    {
+        var waited = false;
+        foreach (var enter in new[] { 39.0f, 41.0f, 42.0f, 43.0f })
+        {
+            var mission = context.WellsAtTheRidgeMission;
+            var sim = MissionRuntimeFactory.Create(context.Catalog, mission, context.Catalog.GetMap(mission.MapId)).Simulation;
+            TickFor(sim, enter);
+            var bait = sim.AddUnit(ContentIds.Units.Cadet, Player, new SimVector2(1090, -25));
+            sim.CommandUnitMove(bait.EntityId, new SimVector2(768, -80));
+            for (var step = 0; step < 20 * 8; step++)
+            {
+                var waiting = Troops(sim).Where(unit => unit.Reaction == UnitReaction.Wait && unit.ReactionWaitUntil > sim.ElapsedSeconds + 1).ToArray();
+                waited |= waiting.Length > 0;
+                Step(sim);
+                Assert(!waiting.Any(unit => unit.IsEnemyRoaming), $"a patrol takes nobody who was lured out ({sim.ElapsedSeconds:0.0} s)");
+            }
+        }
+
+        Assert(waited, "setup: somebody is lured out");
+    }
 
     // Far enough out that only the wall sees them, and too tough to beat.
     private static UnitState[] Raiders(MissionRuntime runtime, int count) => Enumerable.Range(0, count)

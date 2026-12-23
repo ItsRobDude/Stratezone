@@ -22,7 +22,8 @@ public sealed partial class RtsSimulation
         foreach (var unit in _units)
         {
             if (unit.IsDestroyed) continue;
-            if (unit.MoveTarget is not null || unit.Position != unit.StoodAt)
+            // A blocked route keeps its goal, but he is not going anywhere.
+            if ((unit.MoveTarget is not null && !unit.IsPathBlocked) || unit.Position != unit.StoodAt)
             {
                 unit.StoodAt = unit.Position;
                 unit.StoodSeconds = 0.0f;

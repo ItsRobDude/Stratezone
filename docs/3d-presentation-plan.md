@@ -616,7 +616,7 @@ Decided 2026-09-30:
   - **A 20–30 m border skirt**, so rotation never shows the void.
 - **Roads are decoration,** derived from lane centerlines, bridges, and base markers. An explicit non-gameplay `decor` list is added to map data only if needed.
 - **First Landing.** The meadow uses a procedural ground shader and [adapted Crimson Moon props](../art/props/meadow/README.md). The 18 groves and 11 outcrops follow the blocking circles tagged `forest` and `rocks`. The northern pass, southern spur and outside tank lane have regression coverage in `LandingClearanceSmoke.cs`.
-- **Wells at the Ridge.** Dark pine forest around the edges, along the lake and on the cliffs, laid out after the reference picture. The map's biome [picks the plants](../art/props/meadow/README.md#what-grows-where).
+- **Wells at the Ridge.** Dark pine forest around the edges, along the lake and on the cliffs, laid out after the reference picture. The map's biome [picks the plants](../art/props/meadow/README.md#what-grows-where). Grey crags stand in the woods, around the island and along the shore, with small rock islands in the lake. They are `rocks` regions, so they block the way and give cover.
 - This closes the "editor can't show the vibe" gap: regions drawn in the F5 editor become real terrain in 3D.
 - **Water look:** color comes from water depth (shallow turquoise to deep blue, as in the mockup), with foam where the water surface meets the bank. The shape of the bed is what sells it, which is where Gaea helps (next section).
 

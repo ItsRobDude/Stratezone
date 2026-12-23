@@ -77,7 +77,8 @@ public abstract partial class MissionTerrain : Sprite2D
         BuildLand(sim, markers);
         if (!_bridges.Build(View, sim)) return false;
         _bridges.Approaches.CopyTo(_pads);
-        return new MeadowScatter(sim.Ground).Build(View, sim.Map!, markers.Values.Select(m => Meters(m.Position)).ToArray());
+        return new MeadowScatter(sim.Ground).Build(View, sim.Map!, markers.Values.Select(m => Meters(m.Position)).ToArray(),
+            sim.ResourceWells.Select(well => Meters(well.Position)));
     }
 
     protected abstract void BuildLand(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers);

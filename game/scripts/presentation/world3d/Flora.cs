@@ -13,6 +13,18 @@ internal sealed record Flora(TreeSpecies[] Trees)
     public float Shrubs { get; init; } = 5;
     public float Ferns { get; init; }
 
+    /// <summary>Boulders and outcrops are as grey as the cliffs instead of brown.</summary>
+    public bool GreyRock { get; init; }
+
+    /// <summary>Fallen logs and stumps in a wood for every square meter.</summary>
+    public float DeadWood { get; init; }
+
+    /// <summary>How likely lily pads float beside a place on the shore.</summary>
+    public float LilyPads { get; init; }
+
+    /// <summary>Stones lie around the wells.</summary>
+    public bool StonyWells { get; init; }
+
     /// <summary>How likely a small tree stands on a square meter of cliff.</summary>
     public float OnCliffs { get; init; }
 
@@ -27,7 +39,8 @@ internal sealed record Flora(TreeSpecies[] Trees)
     private static readonly TreeSpecies LeanPine = new("trees/pine_b", 0.58f, 1);
     private static readonly Flora Evergreen = new([FullPine, LeanPine, FullPine, LeanPine, new("conifer_slender", 0.65f, 1.12f)])
     {
-        Spacing = 1.55f, Margin = 0.45f, Shrubs = 1.2f, Ferns = 4, OnCliffs = 0.07f
+        Spacing = 1.55f, Margin = 0.45f, Shrubs = 1.2f, Ferns = 4, OnCliffs = 0.07f, GreyRock = true,
+        DeadWood = 0.02f, LilyPads = 0.4f, StonyWells = true
     };
 
     public static Flora For(string biome) => biome == "lake_pine_forest" ? Evergreen : Meadow;

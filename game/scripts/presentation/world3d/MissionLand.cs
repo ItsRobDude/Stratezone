@@ -7,7 +7,7 @@ namespace Stratezone.Presentation.World3D;
 /// <summary>Hills, cliffs, water and roads, all of it from the map's own data. Any map that has them gets this ground.</summary>
 public partial class MissionLand : MissionTerrain
 {
-    private const float WaterLevel = -0.38f;
+    internal const float WaterLevel = -0.38f;
 
     internal static bool Fits(MapDefinition map) =>
         map.HeightShapes.Count > 0 || map.Roads.Count > 0 || map.TerrainRegions.Any(LandMesh.IsWater);
@@ -20,7 +20,7 @@ public partial class MissionLand : MissionTerrain
         if (sim.Ground is { } ground)
         {
             var rock = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/cliff.gdshader") };
-            foreach (var mesh in new CliffRocks(ground).Build()) View.AddChild(new MeshInstance3D { Name = "Cliff", Mesh = mesh, MaterialOverride = rock });
+            foreach (var mesh in new CliffRocks(ground, new Crags(sim.Map!), sim.Map!).Build()) View.AddChild(new MeshInstance3D { Name = "Cliff", Mesh = mesh, MaterialOverride = rock });
         }
         var water = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/lake.gdshader") };
         foreach (var mesh in land.Water(WaterLevel))

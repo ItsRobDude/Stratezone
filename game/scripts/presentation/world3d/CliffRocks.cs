@@ -1,15 +1,16 @@
 using Godot;
 using Stratezone.Simulation;
+using Stratezone.Simulation.Content;
 using static Stratezone.Presentation.World3D.MissionTerrain;
 
 namespace Stratezone.Presentation.World3D;
 
 /// <summary>
 /// Upright blocks of broken rock, packed side by side over every slope that is too steep to climb. Each one is a flat-topped
-/// column as high as the ground under it, so a cliff comes out as a wall with ledges. cliff.gdshader reads the vertex
-/// colors: red runs from the buried foot to the top, green is a tint of the whole block.
+/// column as high as the ground under it, so a cliff comes out as a wall with ledges. The crags are piled up the same way.
+/// cliff.gdshader reads the vertex colors: red runs from the buried foot to the top, green is a tint of the whole block.
 /// </summary>
-internal sealed class CliffRocks(HeightField ground)
+internal sealed class CliffRocks(HeightField ground, Crags crags, MapDefinition map)
 {
     private const float Spacing = 1.05f;
     private const float Reach = 0.95f;
@@ -29,12 +30,12 @@ internal sealed class CliffRocks(HeightField ground)
     {
         var middles = Middles();
         // In pieces, so the camera only draws the ones it sees.
-        foreach (var piece in middles.GroupBy(at => new Vector2I(Mathf.FloorToInt(at.X / ChunkMeters), Mathf.FloorToInt(at.Y / ChunkMeters))))
+        foreach (var piece in middles.GroupBy(block => new Vector2I(Mathf.FloorToInt(block.At.X / ChunkMeters), Mathf.FloorToInt(block.At.Y / ChunkMeters))))
         {
             _points.Clear();
             _normals.Clear();
             _colors.Clear();
-            foreach (var at in piece) Block(at, middles);
+            foreach (var (at, reach) in piece) Block(at, reach, middles);
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
             arrays[(int)Mesh.ArrayType.Vertex] = _points.ToArray();
@@ -46,34 +47,48 @@ internal sealed class CliffRocks(HeightField ground)
         }
     }
 
-    private List<Vector2> Middles()
+    private List<(Vector2 At, float Reach)> Middles()
     {
         var origin = Meters(ground.Origin);
-        var middles = new List<Vector2>();
+        var middles = new List<(Vector2 At, float Reach)>();
         for (var y = 1f; y < ground.Rows - 2; y += Spacing)
             for (var x = 1f; x < ground.Columns - 2; x += Spacing)
             {
                 var at = origin + new Vector2(x + Range(-0.4f, 0.4f), y + Range(-0.4f, 0.4f));
-                if (ground.IsTooSteepToWalk(OnMap(at))) middles.Add(at);
+                if (ground.IsTooSteepToWalk(OnMap(at))) middles.Add((at, Reach));
+            }
+        // Every crag has a block in the middle, however small it is.
+        var near = Crags.BlockReach * 1.1f;
+        foreach (var center in crags.Centers) middles.Add((center, Crags.BlockReach));
+        for (var y = 1f; y < ground.Rows - 2; y += near)
+            for (var x = 1f; x < ground.Columns - 2; x += near)
+            {
+                var at = origin + new Vector2(x + Range(-0.3f, 0.3f), y + Range(-0.3f, 0.3f));
+                if (crags.Holds(at) && !middles.Any(other => other.At.DistanceTo(at) < 0.4f)) middles.Add((at, Crags.BlockReach));
             }
         return middles;
     }
 
-    private void Block(Vector2 at, List<Vector2> middles)
+    private void Block(Vector2 at, float reach, List<(Vector2 At, float Reach)> middles)
     {
         // The ground nearer to this block than to any other, but not further than it can reach.
         var sides = _random.Next(6, 9);
         var turn = Range(0, Mathf.Tau);
-        Vector2[] outline = [.. Enumerable.Range(0, sides).Select(i => at + Vector2.FromAngle(turn + Mathf.Tau * i / sides) * Reach)];
-        foreach (var other in middles)
+        Vector2[] outline = [.. Enumerable.Range(0, sides).Select(i => at + Vector2.FromAngle(turn + Mathf.Tau * i / sides) * reach)];
+        foreach (var (other, otherReach) in middles)
         {
-            if (other == at || other.DistanceSquaredTo(at) > 4 * Reach * Reach) continue;
+            if (other == at || other.DistanceTo(at) > reach + otherReach) continue;
             outline = Cut(outline, (at + other) / 2, (other - at).Normalized());
             if (outline.Length < 3) return;
         }
 
-        var top = HeightAt(at) + Range(0.05f, 0.75f);
-        var foot = outline.Min(HeightAt) - 0.6f;
+        var crag = crags.Rise(at);
+        // Squeezed between its neighbors it would stick out like a needle.
+        if (crag > 0 && outline.Average(corner => corner.DistanceTo(at)) < 0.3f) return;
+        var top = HeightAt(at) + crag * Range(0.6f, 1.1f) + Range(0.05f, crag > 0 ? 0.3f : 0.75f);
+        // Down to the bed of the lake.
+        var isWet = crag > 0 && map.TerrainRegions.Any(lake => LandMesh.IsWater(lake) && lake.Contains(OnMap(at), Reach * ScaleFactor));
+        var foot = outline.Min(HeightAt) - (isWet ? 3 : 0.6f);
         var tilt = new Vector2(Range(-0.16f, 0.16f), Range(-0.05f, 0.2f)); // Mostly towards the camera, where the ledges show.
         var tint = Range(0, 1);
         var center = outline.Aggregate((a, b) => a + b) / outline.Length;

@@ -113,12 +113,12 @@ internal static class NavigationSmoke
         var others = runtime.Map.TerrainRegions.Where(region => region.BlocksMovement && region != lake).ToArray();
         // Forty units from the water all along both shores, wherever nothing else is closer.
         var probes = 0;
-        foreach (var (start, end) in lake.Outline!.Edges)
+        foreach (var ((start, end), t) in lake.Outline!.Edges.SelectMany(_ => new[] { 0.2f, 0.5f, 0.8f }, (edge, t) => (edge, t)))
         {
             var along = end - start;
             var aside = new SimVector2(-along.Y, along.X) * (40.0f / MathF.Max(1.0f, along.Length()));
-            var middle = (start + end) * 0.5f;
-            var probe = lake.Contains(middle + aside) ? middle - aside : middle + aside;
+            var spot = start + along * t;
+            var probe = lake.Contains(spot + aside) ? spot - aside : spot + aside;
             if (lake.Contains(probe) || runtime.Map.MapObjects.Any(bridge => bridge.DistanceTo(probe) < 120.0f)) continue;
             if (others.Any(region => region.Contains(probe, 60.0f))) continue;
             var cell = grid.CellIndexAt(probe);

@@ -673,9 +673,11 @@ Money:
 - `income_multiplier`: enemy income compared with the player's
 - `save_for_rebuilds`: hold back the price of missing buildings before training
 - `pylon_reserve`: how many Pylons' price is never spent on anything but a Pylon, a Power Plant or an Extractor. 0 keeps nothing back
-- `army_limit`: stop training at this many fit troops, wall guards not counted. 0 means no limit
+- `army_limit`: the usual army. Stop training at this many fit troops, wall guards not counted. A raid it would lose lifts the limit until the raid is over. 0 means no limit
 - `troop_mix`: unit IDs with weights. Empty means train whatever fits
-- `emergency_unit_ids`, `emergency_production_cooldown_seconds`: what to train, and how often, when defenders are outnumbered. The first order goes out at once
+- `emergency_unit_ids`, `emergency_production_cooldown_seconds`: what to train, and how often, when defenders are outnumbered. The first order goes out at once. This pace is the main difficulty dial for a raid on the enemy base
+- `raid_memory_seconds`: how long it remembers a raider it no longer sees. 0 turns the whole reaction to raids off
+- `raid_rebuild_radius`: during a raid it only rebuilds the Barracks, Power Plants and Pylons this close to its Hub
 - `guard_unit_ids`: who may stand at wall guard posts
 - `rebuild_order`: priority list for rebuilding when the mission has no `rebuild_sites`
 
@@ -695,7 +697,7 @@ Defending:
 - `defend_buildings`: priority list of what gets help. Empty turns help off
 - `held_ground_radius`: player troops this close to a place hold it
 - `reaction_seconds`: how long until orders go out after the first hit
-- `alarm_quiet_seconds`: how long after the last hit or sighting an alarm ends
+- `alarm_quiet_seconds`: how long after the last hit or sighting an alarm ends. A raid ends this long after the last hit on a building
 - `help_size`: the most troops sent to help. 0 sends nobody
 - `retake_size`: the most troops sent to take lost ground back, even when attacks are bigger. 0 never tries
 - `retake_delay_seconds`: how long after losing it

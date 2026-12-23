@@ -654,6 +654,7 @@ BuildingDestroyedRevealSmoke.Run(context);
 EnemyAiBehaviorSmoke.Run(context);
 EnemyCommandSmoke.Run(context);
 EnemyKnowledgeSmoke.Run(context);
+EnemyRaidSmoke.Run(context);
 EnemyMissionGoalSmoke.Run(context);
 PowerDirtySmoke.Run(context);
 PowerLinkSmoke.Run(context);

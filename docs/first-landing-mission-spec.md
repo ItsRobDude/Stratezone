@@ -171,6 +171,7 @@ The enemy should:
 - attack slowly with small committed groups instead of sending the whole base at once: one attacker, then two, two, and three from then on, with 75 seconds of rest after each
 - answer a player who brings the fight to it: while his armed troops stand at the enemy's buildings and beat the next group, the enemy gathers, then comes with up to three men, even for its first attack. A player who stays away gets the single attacker
 - help its buildings when they are shot, but only with a group that can win: up to two men, about four seconds after the first hit, with somebody left at home
+- react when its base is raided: while it would lose to the raiders it has seen, it trains a Cadet every 15 seconds past its usual five men, repairs only the Barracks and its power, and sends nobody away. It calms down eight seconds after the last hit
 - take lost ground back later with up to three men, then rebuild there, including both towers of its wall
 - leave attackers out when its base is hit, so a feint works
 - choose between mission-available combat troops it can afford and satisfy requirements for, not hardcode a single unit type
@@ -196,6 +197,17 @@ Enemy target priority for Level 1:
 8. Colony Hub
 
 The attack sizes and the rest between them are measured with a simulated beginner who only trains Riflemen and stands them in front of the Commander. Doing nothing loses after about eight minutes. One new Rifleman every 150 seconds holds for the full 15 minutes tested, and so does stopping at three. Stopping at two loses after about 12 minutes. Idle troops help each other in these runs.
+
+The 15 seconds are measured with scripted raids that started between minutes 4 and 7:30 and took the enemy's buildings one by one, 16 for each force. A script plays worse than a person, so compare the rows and don't read them as odds:
+
+| Raiders | Missions won before the enemy reacted | At 15 seconds |
+|---|---|---|
+| 6 Cadets, 2 Riflemen | 0 | 0 |
+| 6 Cadets, 5 Riflemen | 11 | 2 |
+| the same and the starting Guardian | 16 | 15 |
+| 6 Cadets, 8 Riflemen | 16 | 15 |
+
+Without a pause between buildings the second force wins 11. If the mission turns out too hard, raise `emergency_production_cooldown_seconds` first.
 
 The enemy should compete for the central well, but Level 1 should run slower than the normal baseline so the player can understand what is happening. The greybox demo should give the player roughly two minutes before the first committed attack group, and that first committed group should be a single attacker, unless the player already has armed troops at the enemy's buildings, until playtests show the opening is too passive.
 

@@ -63,7 +63,7 @@ internal sealed class EnemyAiSystem
         }
 
         var baseUnderThreat = simulation.IsEnemyBaseUnderThreat();
-        var needsTroopsNow = baseUnderThreat || simulation.EnemyCallsForTroops;
+        var needsTroopsNow = baseUnderThreat || simulation.EnemyCallsForTroops || simulation.EnemyIsLosingRaid;
         if (needsTroopsNow)
         {
             _nextProductionSeconds = MathF.Min(_nextProductionSeconds, MathF.Max(_elapsedSeconds, _nextEmergencySeconds));
@@ -87,8 +87,10 @@ internal sealed class EnemyAiSystem
 
     private void RebuildMissingSites(RtsSimulation simulation, bool baseUnderThreat)
     {
+        var isRaided = IsRaided(simulation, baseUnderThreat);
         foreach (var site in _markers.RebuildSites)
         {
+            if (isRaided && !HelpsInRaid(site)) continue;
             if (IsContestedWell(site))
             {
                 TryEnsureCentralWellExtractor(simulation, baseUnderThreat);
@@ -125,16 +127,26 @@ internal sealed class EnemyAiSystem
     internal static bool StandsFor(BuildingState building, EnemyBuildSite site) =>
         building.Definition.Id == site.BuildingId && building.Position.DistanceTo(site.Position) <= RtsSimulation.ToWorldRadius(6.0f);
 
+    private bool IsRaided(RtsSimulation simulation, bool baseUnderThreat) =>
+        simulation.EnemyIsRaided || (baseUnderThreat && Doctrine.RaidMemorySeconds > 0.0f);
+
+    // The Barracks and what powers it. The front has to wait until the shooting stops.
+    private bool HelpsInRaid(EnemyBuildSite site) =>
+        site.BuildingId is ContentIds.Buildings.Barracks or ContentIds.Buildings.PowerPlant ||
+        (site.BuildingId == ContentIds.Buildings.Pylon &&
+            site.Position.DistanceTo(_markers.HubPosition) <= RtsSimulation.ToWorldRadius(Doctrine.RaidRebuildRadius));
+
     private bool IsContestedWell(EnemyBuildSite site) =>
         site.BuildingId == ContentIds.Buildings.ExtractorRefinery && site.Position == _markers.ExtractorPosition;
 
     private bool IsWorthRebuilding(RtsSimulation simulation, EnemyBuildSite site, bool baseUnderThreat) =>
         !simulation.IsGroundHeldByPlayer(site.Position) &&
+        !simulation.IsCoveredByPlayerGun(site.Position) &&
         (!site.OnlyForWell || (!baseUnderThreat && ShouldMaintainCentralWellRoute(simulation)));
 
     private void TryEnsureCentralWellExtractor(RtsSimulation simulation, bool baseUnderThreat)
     {
-        if (baseUnderThreat || !ShouldMaintainCentralWellRoute(simulation))
+        if (baseUnderThreat || IsRaided(simulation, baseUnderThreat) || !ShouldMaintainCentralWellRoute(simulation))
         {
             return;
         }
@@ -148,7 +160,9 @@ internal sealed class EnemyAiSystem
             return;
         }
 
-        if (_elapsedSeconds < _nextCentralWellRebuildSeconds || simulation.IsGroundHeldByPlayer(_markers.ExtractorPosition))
+        if (_elapsedSeconds < _nextCentralWellRebuildSeconds ||
+            simulation.IsGroundHeldByPlayer(_markers.ExtractorPosition) ||
+            simulation.IsCoveredByPlayerGun(_markers.ExtractorPosition))
         {
             return;
         }
@@ -202,7 +216,7 @@ internal sealed class EnemyAiSystem
         if (_elapsedSeconds < _nextProductionSeconds ||
             simulation.ProductionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary) ||
             !simulation.EnemyProductionOnline ||
-            (!baseUnderThreat && Doctrine.ArmyLimit > 0 && simulation.CountFitEnemyTroops() >= Doctrine.ArmyLimit))
+            (!baseUnderThreat && simulation.IsEnemyArmyFull))
         {
             return;
         }
@@ -243,7 +257,8 @@ internal sealed class EnemyAiSystem
         var missing = _markers.RebuildSites
             .Where(site => IsContestedWell(site)
                 ? !HasOwnCentralExtractor(simulation) && ShouldMaintainCentralWellRoute(simulation) &&
-                    !simulation.IsGroundHeldByPlayer(site.Position)
+                    !simulation.IsGroundHeldByPlayer(site.Position) &&
+                    !simulation.IsCoveredByPlayerGun(site.Position)
                 : IsMissing(simulation, site) && IsWorthRebuilding(simulation, site, baseUnderThreat: false))
             .Where(site => simulation.CouldEnemyBuildAt(site.BuildingId, site.Position))
             .ToArray();

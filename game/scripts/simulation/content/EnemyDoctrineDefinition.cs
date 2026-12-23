@@ -33,6 +33,8 @@ public sealed record EnemyDoctrineDefinition
     public required IReadOnlyDictionary<string, float> TroopMix { get; init; }
     public required IReadOnlyList<string> EmergencyUnitIds { get; init; }
     public required float EmergencyProductionCooldownSeconds { get; init; }
+    public required float RaidMemorySeconds { get; init; }
+    public required float RaidRebuildRadius { get; init; }
     public required IReadOnlyList<string> GuardUnitIds { get; init; }
     public required IReadOnlyList<IReadOnlyList<string>> RebuildOrder { get; init; }
 
@@ -109,6 +111,8 @@ public sealed record EnemyDoctrineDefinition
                 .ToDictionary(entry => entry.Name, entry => entry.Value.GetSingle(), StringComparer.Ordinal),
             EmergencyUnitIds = Ids("emergency_unit_ids"),
             EmergencyProductionCooldownSeconds = Number("emergency_production_cooldown_seconds"),
+            RaidMemorySeconds = Number("raid_memory_seconds"),
+            RaidRebuildRadius = Number("raid_rebuild_radius"),
             GuardUnitIds = Ids("guard_unit_ids"),
             RebuildOrder = Groups("rebuild_order"),
             AttackInWaves = Flag("attack_in_waves"),

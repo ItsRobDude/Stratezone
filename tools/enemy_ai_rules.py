@@ -23,6 +23,8 @@ DOCTRINE_FIELDS = {
     "troop_mix": "unit_weights",
     "emergency_unit_ids": "units",
     "emergency_production_cooldown_seconds": "number",
+    "raid_memory_seconds": "number",
+    "raid_rebuild_radius": "number",
     "guard_unit_ids": "units",
     "rebuild_order": "building_groups",
     "attack_in_waves": "flag",

@@ -25,6 +25,7 @@ public sealed partial class RtsSimulation
     private void TickEnemyCommand()
     {
         NoteEnemyAlarms();
+        WatchRaiders();
         if (EnemyProductionOnline) _enemyProductionLostAt = null;
         else _enemyProductionLostAt ??= _elapsedSeconds;
         if (!EnemyDoctrine.AttackInWaves) CommitSteadyEnemyAttack();
@@ -120,6 +121,7 @@ public sealed partial class RtsSimulation
         }
 
         if (!EnemyDoctrine.AttackInWaves || _elapsedSeconds < _enemyAi.Profile.FirstAttackDelaySeconds) return null;
+        if (EnemyIsLosingRaid && CanEnemyTrainMore()) return new EnemyPlan(EnemyGoal.BuildUp, $"raided by {_raiders.Count}, everyone stays home");
         if (!IsEnemyAttackRouteAvailable()) return new EnemyPlan(EnemyGoal.BuildUp, "nothing it can reach to attack");
 
         var size = EnemyAttackSize();
@@ -198,8 +200,7 @@ public sealed partial class RtsSimulation
 
     private bool CanEnemyTrainMore()
     {
-        if (!EnemyProductionOnline ||
-            (EnemyDoctrine.ArmyLimit > 0 && CountFitEnemyTroops() >= EnemyDoctrine.ArmyLimit))
+        if (!EnemyProductionOnline || IsEnemyArmyFull)
         {
             return _productionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary);
         }
@@ -212,6 +213,7 @@ public sealed partial class RtsSimulation
         _enemyAi.RebuildSites.Any(site =>
             EnemyAiSystem.IsMissing(this, site) &&
             !IsGroundHeldByPlayer(site.Position) &&
+            !IsCoveredByPlayerGun(site.Position) &&
             (EnemyEarns || _enemyAi.CanPayFor(this, site)) &&
             CouldEnemyBuildAt(site.BuildingId, site.Position));
 

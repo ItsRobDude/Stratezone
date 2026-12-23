@@ -34,8 +34,10 @@ internal static class EnemyOdds
             : DamagePerSecond(us, them) * us.Sum(fighter => fighter.Health) / danger;
     }
 
+    // Shooters of one kind all do the same, so each kind is worked out once. In a big raid this runs every step.
     private static float DamagePerSecond(Fighter[] shooters, Fighter[] targets) =>
-        shooters.Sum(shooter => targets.Average(target => DamagePerSecond(shooter, target)));
+        shooters.GroupBy(shooter => (shooter.Damage, shooter.Cooldown, shooter.DamageType, shooter.Filters))
+            .Sum(kind => kind.Count() * targets.Average(target => DamagePerSecond(kind.First(), target)));
 
     private static float DamagePerSecond(Fighter shooter, Fighter target)
     {

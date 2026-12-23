@@ -46,6 +46,7 @@ public sealed partial class RtsSimulation
         {
             if (!building.WasShot) continue;
             building.WasShot = false;
+            if (building.FactionId == ContentIds.Factions.PrivateMilitary) NoteHitOnEnemy(building);
             var rank = EnemyDoctrineDefinition.RankOf(EnemyDoctrine.DefendBuildings, building.Definition.Id);
             if (building.FactionId == ContentIds.Factions.PrivateMilitary && rank < EnemyDoctrine.DefendBuildings.Count)
             {

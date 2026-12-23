@@ -572,6 +572,13 @@ Prototype behavior:
 - mission profiles may throttle and cap contested-well rebuilds so the enemy does not single-mindedly replace a destroyed midfield Extractor every rebuild tick
 - enemy forward expansion pylons should only be maintained while their linked well route is still strategically contestable
 - during a base breach, enemy rebuilds should prioritize defensive/production structures and defensive wall power over pylons or expansion infrastructure
+- a raid starts when the player's shots hit an enemy building and ends a few seconds after the last hit. Troops who only stand at the wall are no raid, so they cannot make the enemy waste its money
+- during a raid the enemy compares the raiders it has seen with its troops at home. While it would lose, it keeps training quick, cheap troops past its usual army, one at a time at the pace the doctrine sets, and starts no new attack. Its materials and a powered Barracks are the only limits, so hitting either one is a good plan
+- during a raid it rebuilds only the Barracks and what powers it. Front Pylons, towers and Extractors wait until the shooting stops
+- it knows only what it has seen. A raider who leaves or dies out of its sight stays on its mind until the memory runs out
+- troops left over from a raid stay as defenders. Attacks keep the sizes the mission sets
+- it does not rebuild a site that a player tower shot empty until it has seen that the tower is gone or has no power
+- all of this is off for a mission whose doctrine remembers no raids. Level 2 is one
 - during a base breach, idle enemy defenders should pursue player combat units inside the base-defense radius instead of waiting for those units to enter weapon range
 - during a base breach, enemy combat production may start immediately even when the first scheduled attack timer has not arrived
 - enemy rebuild placement should use nearby fallback positions for normal defensive/power structures when the exact authored marker is blocked, but only where the building still does its job: a Pylon or Power Plant has to feed everything it fed before, standing buildings where they really stand and missing ones where they will come back. What moved also has to stay within reach of its own power source's old place, because a lost source returns there. A tower that holds up a wall does not move at all. Otherwise it waits and tries again. Resource Extractors must still be placed on the actual well

@@ -30,11 +30,14 @@ public abstract partial class MissionTerrain : Sprite2D
     /// <summary>A shader that includes ground.gdshaderinc.</summary>
     protected readonly ShaderMaterial Surface = new();
     private readonly List<(ResourceWellState Well, MeshInstance3D Seam)> _wells = [];
+    private readonly BridgeModels _bridges = new();
     private readonly Vector3[] _wellMarks = new Vector3[MaxWells];
-    private readonly Vector4[] _pads = new Vector4[32];
-    private readonly BuildingFootprint?[] _foundations = new BuildingFootprint?[32];
+    private readonly Vector4[] _pads = new Vector4[40]; // Matches ground.gdshaderinc. The ends of the bridges come first.
+    private readonly BuildingFootprint?[] _foundations = new BuildingFootprint?[40];
     private int _padCount;
     private bool _dirty = true;
+
+    public IReadOnlyList<BridgeState> FallenBridges => _bridges.Fallen;
 
     internal static Vector2 Meters(SimVector2 value) => new(value.X / ScaleFactor, value.Y / ScaleFactor);
 
@@ -72,6 +75,8 @@ public abstract partial class MissionTerrain : Sprite2D
         Surface.SetShaderParameter("well_count", _wells.Count);
         Surface.SetShaderParameter("wells", _wellMarks);
         BuildLand(sim, markers);
+        if (!_bridges.Build(View, sim)) return false;
+        _bridges.Approaches.CopyTo(_pads);
         return new MeadowScatter(sim.Ground).Build(View, sim.Map!, markers.Values.Select(m => Meters(m.Position)).ToArray());
     }
 
@@ -79,6 +84,7 @@ public abstract partial class MissionTerrain : Sprite2D
 
     public void UpdateGround(RtsSimulation sim)
     {
+        _dirty |= _bridges.Update();
         for (var i = 0; i < _wells.Count; i++)
         {
             if (!_wells[i].Well.IsDepleted || _wellMarks[i].Z != 0) continue;
@@ -89,7 +95,7 @@ public abstract partial class MissionTerrain : Sprite2D
         }
 
         // Cosmetic scuffing only. Never paint the location of a hidden structure.
-        var count = 0;
+        var count = _bridges.Approaches.Count;
         var changed = false;
         foreach (var building in sim.Buildings)
         {

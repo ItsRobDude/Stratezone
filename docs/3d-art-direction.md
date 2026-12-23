@@ -271,6 +271,10 @@ cherries yet. The 45-degree `TreePropsStudy.tscn` viewer includes the
 existing Rifleman as a scale reference; colors and canopy density remain
 subject to review on actual terrain and the Steam Deck.
 
+## Road Bridge
+
+The [bridge](../art/props/bridge/README.md) shares the textures and paint of the field buildings: dark steel sides, pale concrete, asphalt with a worn center line and a yellow band on the pillars. It has no lights, because it belongs to neither side. When it is down, the gap has to read at the widest zoom: open water between two bare piers, black torn edges and rusty girders.
+
 ## First Hub Look Study
 
 The first Colony Hub study (2026-10-03) is saved under

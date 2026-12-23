@@ -461,7 +461,7 @@ Decided 2026-09-30:
 - crest cover deferred
 - debuts in Level 2
 
-**Status (2026-12-23):** Level 2 has its land: cliffs, the road up them, the lake, roads and a hill in the south. Built are D1, D3 and the shapes of D2 with their save round trip. Not built: height changing range and sight (D4, D5), depressions and water levels, contour lines, and drawing or editing hills in the F5 editor. The pine forest is planted too. Bridge models and other dressing are still to come, so the bridges are plain gray slabs. The format as built is in [Land shapes](content-data-spec.md#land-shapes).
+**Status (2026-12-23):** Level 2 has its land: cliffs, the road up them, the lake, roads and a hill in the south. Built are D1, D3 and the shapes of D2 with their save round trip. Not built: height changing range and sight (D4, D5), depressions and water levels, contour lines, and drawing or editing hills in the F5 editor. The pine forest and the [bridges](../art/props/bridge/README.md) are in too. More rocks are still to come. The format as built is in [Land shapes](content-data-spec.md#land-shapes).
 
 **Height is gameplay truth, so it lives in map data and the sim, not in art.** "Terrain art never becomes gameplay truth" still holds: the 3D terrain and any Gaea dressing follow the sim's height field.
 
@@ -611,7 +611,7 @@ Decided 2026-09-30:
   - **Cliff and rock regions:** raised rock kit meshes.
   - **Forest regions:** `MultiMesh` tree and undergrowth scatter, with edge falloff. Place trunks and solid stone within authored blockers. Reserve traversable margins for low dressing. Verify gaps using the [terrain clearance rules](content-data-spec.md#terrain-clearance-and-dressing) and the F5 route preview. Changing the art seed must preserve the same paths.
   - **Resource basins:** orange dirt splat and ore rocks.
-  - **Bridges:** kit meshes, intact and broken.
+  - **Bridges:** one [road bridge](../art/props/bridge/README.md), whole and collapsed, stretched to the size of each map bridge.
   - **A 20–30 m border skirt**, so rotation never shows the void.
 - **Roads are decoration,** derived from lane centerlines, bridges, and base markers. An explicit non-gameplay `decor` list is added to map data only if needed.
 - **First Landing.** The meadow uses a procedural ground shader and [adapted Crimson Moon props](../art/props/meadow/README.md). The 18 groves and 11 outcrops follow the blocking circles tagged `forest` and `rocks`. The northern pass, southern spur and outside tank lane have regression coverage in `LandingClearanceSmoke.cs`.

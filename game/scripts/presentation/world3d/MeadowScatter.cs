@@ -59,6 +59,7 @@ internal sealed class MeadowScatter(HeightField? ground)
 
         Cliffs(map);
         foreach (var lake in map.TerrainRegions) if (LandMesh.IsWater(lake)) Shore(map, lake.Outline!);
+        foreach (var bridge in map.MapObjects) if (bridge.IsBridge && bridge.Shape == "rect") Corners(map, bridge);
 
         var leaves = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/foliage.gdshader") };
         var rocks = new ShaderMaterial { Shader = GD.Load<Shader>("res://scripts/presentation/world3d/rock.gdshader") };
@@ -144,6 +145,23 @@ internal sealed class MeadowScatter(HeightField? ground)
                     Add("tussock_rush_clump", at + Offset(Range(0.3f, 1.3f)), Range(0.9f, 1.7f), 0.1f);
             }
         }
+    }
+
+    // Rocks hold the bank beside a bridge.
+    private void Corners(MapDefinition map, MapObjectDefinition bridge)
+    {
+        var (middle, half) = (Meters(bridge.Center), Meters(bridge.Size) / 2);
+        foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+            for (var i = 0; i < 5; i++)
+            {
+                var (inward, scale) = (Range(-0.5f, 2.4f), Range(0.28f, 0.6f));
+                // Along the longer side, next to the road and never on it.
+                var at = half.X >= half.Y
+                    ? middle + corner * new Vector2(half.X - inward, half.Y + 0.35f + scale)
+                    : middle + corner * new Vector2(half.X + 0.35f + scale, half.Y - inward);
+                if (!map.TerrainRegions.Any(lake => LandMesh.IsWater(lake) && lake.Contains(OnMap(at), 0.7f * ScaleFactor))) continue;
+                Add(_random.NextSingle() < 0.5f ? "boulder_round" : "boulder_low", at, scale, 0.2f + scale * 0.2f);
+            }
     }
 
     // Keep ordinary editor shading for untagged shapes, including newly drawn obstacles.

@@ -164,7 +164,7 @@ def build_maps():
 
 def cell(name, normal, w, h):
     if 'Pressure_jacket' in name and abs(normal.z)<.7: return CORE
-    if min(w,h)<.135 or 'Insignia' in name: return BARE
+    if min(w,h)<.135 or 'Insignia' in name or 'Asphalt' in name: return BARE
     if 'Command_glass' in name: return PANE
     if 'Concrete' in name: return CAST
     if 'Ramp' in name or 'ramp' in name: return TREAD

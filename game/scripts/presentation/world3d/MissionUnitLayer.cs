@@ -140,6 +140,15 @@ public partial class MissionUnitLayer : Sprite2D
         _landing.Clear();
     }
 
+    /// <summary>Charges go off all along the bridge. The ground pass swaps the model.</summary>
+    public void ShowBridgeFall(BridgeState bridge)
+    {
+        var half = bridge.Definition.Shape == "circle" ? Vector2.One * bridge.Definition.Radius : new Vector2(bridge.Definition.Size.X, bridge.Definition.Size.Y) / 2;
+        var middle = Ground(new Vector2(bridge.Center.X, bridge.Center.Y));
+        foreach (var spot in new Vector2[] { new(-0.5f, 0.3f), new(-0.2f, -0.5f), new(0, 0.2f), new(0.25f, -0.2f), new(0.5f, 0.5f) })
+            _bursts.Burst(middle + new Vector3(spot.X * half.X, 0, spot.Y * half.Y) / PixelsPerMeter, 1.5f, ground: false);
+    }
+
     internal MissionUnitModel? ShotTarget(int? id) =>
         id is { } key && _models.TryGetValue(key, out var model) && model.VisiblePosition != null ? model : null;
 

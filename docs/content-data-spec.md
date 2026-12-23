@@ -529,8 +529,8 @@ First-pass `map_objects` bridge shape:
   "id": "bridge_central_isle_west",
   "object_type": "bridge",
   "shape": "rect",
-  "center": { "x": -260, "y": 0 },
-  "size": { "x": 180, "y": 90 },
+  "center": { "x": -466, "y": 0 },
+  "size": { "x": 262, "y": 176 },
   "max_health": 600,
   "starts_intact": true,
   "blocks_movement_when_broken": true,
@@ -544,6 +544,7 @@ Bridge prototype rules:
 - Intact bridges subtract passable geometry from blocked water/cliff terrain for pathfinding.
 - Rasterization preserves blocking regions smaller than an 8 px cell. A bridge subtracts a blocking cell only when its geometry covers the whole cell; partially covered edges remain conservative within the grid resolution.
 - Broken bridges add no passable geometry, so underlying blocked terrain applies normally.
+- The [bridge model](../art/props/bridge/README.md) stretches to the size of the rectangle, with the road along the longer side. Both ends should lie on the bank.
 - Bridge IDs must be stable because missions, editor exports, smoke tests, and future saves may refer to them.
 
 First-pass map ID:

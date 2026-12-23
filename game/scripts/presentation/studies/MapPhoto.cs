@@ -16,6 +16,13 @@ public partial class MapPhoto : Main
         Call("SyncWorldViews");
     }
 
+    public void BreakBridges()
+    {
+        foreach (var bridge in Simulation!.Bridges) Simulation.DebugDamageBridge(bridge.Id, bridge.MaxHealth);
+        Call("SyncWorldViews");
+        GetNode<MissionUnitLayer>("WorldRoot/MissionUnits").AdvanceEffects(60); // Let the smoke clear.
+    }
+
     /// <summary>Everything worth a look: where the player lands, the wells, the bridges and the high ground.</summary>
     public Godot.Collections.Dictionary Places()
     {

@@ -291,9 +291,9 @@ Rob brings a picture or a real place. We turn it into map data.
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/map_photo.gd -UserArgsJson '["mission_wells_at_the_ridge"]'
 ```
 
-It photographs any mission as the game draws it, without fog: the whole map, the start, every well, bridge and hill. Pictures go to `artifacts/map-photos/<mission>/`. Add `"zoom=0.55"` for another zoom or `"ford=-560,-120"` for a spot of your own. Two runs give the same pictures, so take a set before and after a change to the ground and compare them.
+It photographs any mission as the game draws it, without fog: the whole map, the start, every well, bridge and hill. Pictures go to `artifacts/map-photos/<mission>/`. Add `"zoom=0.55"` for another zoom, `"bridges=broken"` to see them collapsed or `"ford=-560,-120"` for a spot of your own. Two runs give the same pictures, so take a set before and after a change to the ground and compare them.
 
-`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_high_ground.gd` checks hills the way a player uses them: clicking on them, walking up, selecting on top and building there. It needs the runtime GLBs, so the full validator does not run it.
+`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_high_ground.gd` checks hills the way a player uses them: clicking on them, walking up, selecting on top and building there. `verify_bridges.gd` does the same for the bridges: crossing one, shooting it down and repairing it. Both need the runtime GLBs, so the full validator does not run them.
 
 ### Crowd Test
 

@@ -182,6 +182,8 @@ public partial class Main
         }
 
         _terrain?.UpdateGround(_simulation);
+        foreach (var bridge in _terrain?.FallenBridges ?? [])
+            if (_simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center)) _unitLayer?.ShowBridgeFall(bridge);
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
         var liveBuildingIds = new HashSet<int>();

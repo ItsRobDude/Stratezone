@@ -142,7 +142,7 @@ def badge(y,z,scale=.45):
     mesh('Badge',[(0,y,z+.12*scale),(.11*scale,y,z), (0,y,z-.2*scale),(-.11*scale,y,z)],[(0,1,2,3)],'ivory')
 
 
-def export_asset(name, collection, footprint, turret_z=None):
+def export_asset(name, collection, footprint, turret_z=None, sunk=False):
     """Bake modifiers and merge by motion role; exported stage never enters the GLB."""
     import io_scene_gltf2
     bpy.context.view_layer.update()
@@ -190,7 +190,7 @@ def export_asset(name, collection, footprint, turret_z=None):
             'dimensions':[maximum[i]-minimum[i] for i in range(3)],
             'footprint_m':footprint,'turret_pivot_z_m':turret_z,'editable_objects':len(objects)}
     assert total <= 6000 and surfaces <= 3, record
-    assert abs(minimum[2]) < .001, record
+    assert sunk or abs(minimum[2]) < .001, record
     for obj in bpy.context.selected_objects: obj.select_set(False)
     for obj in temp: obj.select_set(True)
     bpy.context.view_layer.objects.active=temp[0]

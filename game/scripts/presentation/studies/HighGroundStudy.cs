@@ -2,7 +2,7 @@ using Godot;
 using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
-/// <summary>Any mission with hills, for tools/verify_high_ground.gd. The script works like the player does, on the picture.</summary>
+/// <summary>Any mission with hills or bridges, for tools/verify_high_ground.gd and tools/verify_bridges.gd. The script works like the player does, on the picture.</summary>
 public partial class HighGroundStudy : Main
 {
     private void Open(string missionId)
@@ -31,6 +31,10 @@ public partial class HighGroundStudy : Main
         camera.Zoom = Vector2.One * zoom * MissionUnitLayer.ScreenFactor(GetViewportRect().Size);
         Call("RefreshWorldPresentation", 0f);
     }
+
+    private float BridgeHealth(string id) => Simulation!.FindBridge(id)!.CurrentHealth;
+
+    private void HurtBridge(string id, float amount) => Simulation!.DebugDamageBridge(id, amount);
 
     private bool HasHills() => !GroundLift.IsFlat;
 

@@ -45,6 +45,7 @@ public partial class MapRegionView : Node2D
             DrawRegion(region);
         }
 
+        if (_showModels) return; // The 3D ground has the bridges too.
         foreach (var bridge in _bridges)
         {
             DrawBridge(bridge);
@@ -60,7 +61,6 @@ public partial class MapRegionView : Node2D
         var fill = bridge.IsIntact
             ? new Color(0.45f, 0.36f, 0.24f, 0.82f)
             : new Color(0.24f, 0.10f, 0.08f, 0.78f);
-        if (_showModels && bridge.IsIntact) fill = new Color("5b5d5a");
         var outline = bridge.IsIntact
             ? new Color(0.86f, 0.68f, 0.42f, 0.92f)
             : new Color(0.95f, 0.25f, 0.18f, 0.92f);

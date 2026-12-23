@@ -1,7 +1,7 @@
 // The meadow all missions stand on: grass, wheel tracks, trodden building sites and ore clay. Distances are in meters.
 #include "res://scripts/presentation/world3d/noise.gdshaderinc"
 uniform int pad_count;
-uniform vec4 pads[32];
+uniform vec4 pads[40];
 uniform int well_count;
 uniform vec3 wells[8]; // Where it is, then 1 when it has run dry.
 

@@ -75,6 +75,7 @@ internal static class WellsAtTheRidgeSmoke
         ValidateEnemyPatrolsExploreFlanks(context);
         ValidateWallDoesNotBlockFire(context);
         ValidateNaturalPlayerPylonRoute(context);
+        ValidateDirectPylonRoute(context);
         ValidatePlayerGuardianRoute(context);
 
         Assert(simulation.MissionState.PrimaryTextKey == "mission.objective.destroy_enemy_colony_hub", "Level 2 objective text targets the enemy Colony Hub");
@@ -307,6 +308,26 @@ internal static class WellsAtTheRidgeSmoke
             building.Definition.Id == ContentIds.Buildings.Pylon &&
             building.Position.DistanceTo(runtime.Markers["enemy_pylon_weak_point"]) < 0.01f &&
             !building.IsDestroyed), "Level 2 enemy does not rebuild the forward Pylon after the player owns the island well");
+    }
+
+    // The way most players will try first: straight along the bridge. Rounded spots, so nobody needs exact ones.
+    private static void ValidateDirectPylonRoute(SmokeTestContext context)
+    {
+        var runtime = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
+        var simulation = runtime.Simulation;
+        void Build(string building, SimVector2 at)
+        {
+            var answer = simulation.TryPlaceBuilding(building, at);
+            Assert(answer.Success, $"Level 2 lets the player build {building} at {at} on the direct way to the island ({answer.MessageKey})");
+        }
+        Build(ContentIds.Buildings.ColonyHub, runtime.Markers["player_landing_zone"]);
+        Build(ContentIds.Buildings.PowerPlant, new SimVector2(-1100, -220));
+        Build(ContentIds.Buildings.Pylon, new SimVector2(-1020, -240));
+        Build(ContentIds.Buildings.Pylon, new SimVector2(-620, -120));
+        Build(ContentIds.Buildings.Pylon, new SimVector2(-180, -20));
+        Build(ContentIds.Buildings.ExtractorRefinery, runtime.Markers["central_island_well"]);
+        Assert(simulation.Buildings.Single(building => building.FactionId == ContentIds.Factions.PlayerExpedition &&
+            building.Definition.Id == ContentIds.Buildings.ExtractorRefinery).IsPowered, "Three Pylons along the west bridge power the island Extractor");
     }
 
     private static void ValidatePlayerGuardianRoute(SmokeTestContext context)

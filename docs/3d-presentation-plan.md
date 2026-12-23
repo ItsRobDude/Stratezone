@@ -597,12 +597,32 @@ Decided 2026-09-30:
 - **The mesh base equals the sim footprint** (Track A1). The export script writes the ground outline into `buildings.json`, and a validator flags drift.
 - **States come from instance uniforms and small child nodes:**
   - **Powered vs. unpowered:** lights, fans, radar spin, desaturation, sparks.
-  - **Damage:** smoke below 50% health, fire below 25%.
-  - **Destroyed:** explosion and debris, then removed.
+  - **Damaged and destroyed:** see [Damage and destruction](#damage-and-destruction).
   - **Tower upgrades:** Gun and Rocket modules mount on the Defense Tower base, a literal in-place upgrade.
   - **Barracks Guardian retrofit:** add-on module.
   - **Construction** stays instant; an optional 0.5–1 s deploy rise is presentation only.
 - **Level 1 set first:** Hub, Barracks, Power Plant, Pylon, Extractor, Defense Tower with Gun and Rocket modules. Then Vehicle Bay.
+
+### Damage and destruction
+
+Rob wants buildings, tanks and the Rover to show how badly they are hurt before they go (2026-12-23). Not infantry. Not built yet: today a destroyed building or vehicle disappears without an explosion or a wreck of its own.
+
+| Stage | Health (first numbers) | What you see |
+| --- | --- | --- |
+| Damaged | below 75% | Scorch marks and dents |
+| Half destroyed | below 50% | Smoke as well |
+| Nearly gone | below 25% | Fire as well, and broken parts on the big buildings |
+| Destroyed | 0 | An explosion, then rubble or a burnt wreck that fades after a while |
+
+- **It only shows health.** Nothing gets slower or weaker from it.
+- **Repair takes the stages back** in the same steps.
+- **Rubble and wrecks are decoration.** They don't block the way, give cover or stop anyone from building there. They must not hide the troops that come out of a destroyed building.
+- **Smoke stays thin** enough to see units, selection rings and health behind it.
+- **Fog rules apply.** Smoke, fire or an explosion must not give away anything the player has not found.
+- **First pass:** scorch marks, smoke, fire, explosions and rubble for every building and vehicle, plus dust behind moving vehicles. It uses the models we have.
+- **Second pass:** broken parts, starting with the Colony Hub, Barracks and Power Plant.
+- **Mission 4 needs it too.** Broken Outpost starts with a damaged base.
+- Run the crowd test before and after. Many burning things at once is the worst case.
 
 ### Terrain and props
 
@@ -744,6 +764,17 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 8. **P4: vehicles.**
 9. **P5: buildings kit,** with the Level 1 set first.
 10. **P6: retire 2D.** Remove the sprite views and atlas tools, and update asset READMEs and provenance notes.
+
+### From here (Rob, 2026-12-23)
+
+1. **Damage, explosions, smoke and dust** as one job. It helps both levels. See [Damage and destruction](#damage-and-destruction).
+2. **Sound.** There are only voices today. Guns, explosions and engines are silent, and there is no music.
+3. **Level 2's enemy.** It still uses the older, simpler behavior and attacks two at a time.
+4. **Lighting and water.** Each level gets its own daylight, and the lake gets some movement. The ground is a still picture that is redrawn only when the camera or the map changes, so ripples need a layer of their own.
+
+Rob plays when he feels like it, and what he says goes into whatever is being worked on. None of these steps waits for a playtest.
+
+Not placed in the order yet: minimap, pause and main menu, height changing range and sight, and freely rotating the camera. Level 2 is finished before new sceneries start. Snow comes with Level 5, and desert is not in the five-level demo.
 
 ## Docs And Tools To Update
 

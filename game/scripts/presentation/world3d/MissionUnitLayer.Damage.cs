@@ -9,10 +9,8 @@ namespace Stratezone.Presentation.World3D;
 public partial class MissionUnitLayer
 {
     private static readonly StringName Hurt = "hurt";
-    private const float RubbleSeconds = 45f;
-    private const float WreckSeconds = 22f;
-    // Closer than this to its middle, somebody would stand inside the wreck.
-    private const float InsideWreckMeters = 1.2f;
+    // They stay for the rest of the mission. Past the limit the oldest fades.
+    private const int MostWreckage = 20;
     private const float FallSeconds = 0.34f;
     // It changes nothing on screen, but walls and roofs no longer cut through an explosion.
     private static readonly Vector3 TowardCamera = new(0, Mathf.Sin(Tilt), Mathf.Cos(Tilt));
@@ -78,12 +76,25 @@ public partial class MissionUnitLayer
             _blasts.RemoveAt(i);
             _bursts.Burst(at, radius, ground: false);
         }
-        _wreckage.RemoveAll(wreck => !wreck.Advance(Puffs, delta, wreck.Footprint == null && _models.Values.Any(
-            model => model.VisiblePosition is { } at && Flatten(at - wreck.Position).Length() < InsideWreckMeters)));
+        // He would be hidden inside it.
+        if (_wreckage.Exists(wreck => wreck.Footprint == null))
+            foreach (var model in _models.Values)
+                if (model.VisiblePosition is { } at) FadeWrecksAt(at, model.Girth);
+        _wreckage.RemoveAll(wreck => !wreck.Advance(Puffs, delta));
         Puffs.Advance(delta);
     }
 
-    private static Vector2 Flatten(Vector3 offset) => new(offset.X, offset.Z);
+    private void FadeWrecksAt(Vector3 at, float girth)
+    {
+        foreach (var wreck in _wreckage)
+            if (wreck.Holds(at, girth)) wreck.Fade();
+    }
+
+    private void Keep(Wreckage wreck)
+    {
+        _wreckage.Add(wreck);
+        foreach (var old in _wreckage.Where(old => !old.Fading).SkipLast(MostWreckage).ToArray()) old.Fade();
+    }
 
     /// <summary>A row of explosions through the building, with the dust of it falling down.</summary>
     private void BlowUp(BuildingState building, float height)
@@ -127,8 +138,8 @@ public partial class MissionUnitLayer
         }
         var bounds = FootprintDrawing.GetBounds(building.Definition.Footprint);
         var (spots, size) = BuildingFires(building.Definition.Id);
-        _wreckage.Add(new Wreckage(_viewport, heap, at + Flat(bounds.GetCenter()), 0, bounds.Size / 2 / PixelsPerMeter * 1.45f,
-            new Blaze([.. spots.Select(spot => new Vector3(spot.X, 0.25f, spot.Y) * 0.8f)], size * 0.8f), RubbleSeconds)
+        Keep(new Wreckage(_viewport, heap, at + Flat(bounds.GetCenter()), 0, bounds.Size / 2 / PixelsPerMeter * 1.45f,
+            new Blaze([.. spots.Select(spot => new Vector3(spot.X, 0.25f, spot.Y) * 0.8f)], size * 0.8f))
         {
             Footprint = building.Footprint
         });
@@ -138,7 +149,7 @@ public partial class MissionUnitLayer
     private void ClearRubbleUnder(BuildingState building) => _wreckage.RemoveAll(wreck =>
     {
         var covered = wreck.Footprint?.DistanceTo(building.Footprint) <= 0 || wreck.Footprint == null && building.Footprint.IsWithin(
-            new SimVector2(wreck.Position.X * PixelsPerMeter, wreck.Position.Z * PixelsPerMeter), InsideWreckMeters * PixelsPerMeter);
+            new SimVector2(wreck.Position.X * PixelsPerMeter, wreck.Position.Z * PixelsPerMeter), wreck.Girth * PixelsPerMeter);
         if (covered) wreck.Release();
         return covered;
     });
@@ -158,7 +169,9 @@ public partial class MissionUnitLayer
         }
         if (model.Wreck(at) is not { } wreck) return;
         wreck.Name = $"Wreck_{unit.EntityId}";
-        _wreckage.Add(new Wreckage(_viewport, wreck, at, wreck.Rotation.Y, new Vector2(2.1f, 3.3f), VehicleFires(unit.Definition.Id), WreckSeconds));
+        // Two wrecks in one place would stick through each other.
+        FadeWrecksAt(at, model.Girth);
+        Keep(new Wreckage(_viewport, wreck, at, wreck.Rotation.Y, new Vector2(2.1f, 3.3f), VehicleFires(unit.Definition.Id)) { Girth = model.Girth });
     }
 
     private void ClearDamage()

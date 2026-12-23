@@ -109,6 +109,28 @@ func siege():
     tick(4)
     await shoot("siege_after", base + Vector2(150, 20), 1.0)
 
+## What a fight leaves for the rest of the mission, with troops standing in it.
+func battlefield():
+    await start()
+    main.Reveal(YARD, 900)
+    var ids := []
+    for spot in [["barracks", -250, 250], ["gun_tower", -90, 190], ["pylon", 30, 290], ["defense_tower", -90, 400]]:
+        ids.append(main.Build("building_" + spot[0], true, Vector2(spot[1], spot[2])))
+    main.Look(Vector2(-20, 330), 1.0)
+    # Where each one drives before it is hit.
+    for path in [["medium_tank", 330, 260, -90, 60], ["rover", 300, 420, -120, -30], ["medium_tank", 90, 420, -60, -90],
+            ["tank", 480, 330, -100, -40], ["rover", -330, 420, 60, -70], ["medium_tank", 180, 180, -110, 30]]:
+        var id: int = main.Spawn("unit_" + path[0], false, Vector2(path[1], path[2]))
+        main.Move(id, Vector2(path[1] + path[3], path[2] + path[4]))
+        ids.append(id)
+    tick(1.4)
+    for id in ids: main.SetHealth(id, 0)
+    tick(20)
+    for i in 7: main.Spawn(["unit_rifleman", "unit_cadet", "unit_guardian"][i % 3], false, Vector2(-190 + i * 62, 300 + (i % 3) * 46))
+    main.Spawn("unit_medium_tank", false, Vector2(-20, 480))
+    tick(2)
+    await shoot("battlefield", Vector2(-20, 330), 1.0)
+
 func bursts() -> int:
     return viewport.get_node("ShellBursts/Fire").multimesh.visible_instance_count
 
@@ -172,23 +194,56 @@ func in_the_way():
     main.SetHealth(rover, 0)
     tick(4)
     check(models("Wreck_").size() == 1, "A Rover left no wreck")
-    main.Spawn("unit_cadet", false, YARD + Vector2(204, 0))
+    main.Spawn("unit_cadet", false, beside_wreck(Vector3(3, 0, 0)))
+    tick(3)
+    check(models("Wreck_").size() == 1, "A Cadet beside the wreck made it go")
+    main.Spawn("unit_cadet", false, beside_wreck(Vector3(0, 0, 2.2)))
     tick(2)
     check(models("Wreck_").is_empty(), "A Cadet disappears inside the wreck")
 
-func fades():
+## Meters from the middle of the only wreck. It lies along Z.
+func beside_wreck(offset: Vector3) -> Vector2:
+    var wreck: Node3D = models("Wreck_")[0]
+    var at := wreck.position + offset.rotated(Vector3.UP, wreck.rotation.y)
+    return Vector2(at.x, at.z) * 24
+
+## They stay for the whole mission, but only the newest 20.
+func stays():
     await start()
     var tower: int = main.Build("building_defense_tower", false, YARD)
     var rover: int = main.Spawn("unit_rover", false, YARD + Vector2(200, 0))
     main.Look(YARD, 1.0)
     tick(0.1)
     main.SetHealth(tower, 0)
+    tick(0.1)
     main.SetHealth(rover, 0)
     tick(20)
-    check(models("Rubble_").size() == 1 and models("Wreck_").size() == 1, "The rubble or the wreck went too soon")
     check(puffs.Count(SMOKE) == 0 and puffs.Count(FIRE) == 0, "It still burns after 20 seconds")
-    tick(28)
-    check(models("Rubble_").is_empty() and models("Wreck_").is_empty() and models("BurnMark").is_empty(), "The rubble or the wreck never fades")
+    tick(100)
+    check(models("Rubble_").size() == 1 and models("Wreck_").size() == 1, "The rubble or the wreck went by itself")
+    main.Reveal(YARD, 900)
+    main.Look(YARD, 0.55)
+    var ids := []
+    for i in 19:
+        ids.append(main.Spawn("unit_" + VEHICLES[i % 3], false, YARD + Vector2(-640 + (i % 10) * 130, -110 + (i / 10) * 260)))
+        tick(0.1)
+        main.SetHealth(ids[-1], 0)
+        tick(0.1)
+    tick(4)
+    var left := models("Rubble_").size() + models("Wreck_").size()
+    check(left == 20, "%d wrecks and heaps of rubble lie around, not 20" % left)
+    check(models("Rubble_").is_empty() and models("Wreck_%d" % rover).size() == 1, "The oldest is not the one that went")
+    check(models("Wreck_%d" % ids[-1]).size() == 1, "The newest wreck is missing")
+    # One tank dies on top of another, both off camera.
+    main.LoadMission("mission_first_landing")
+    main.Look(Vector2(-900, 0), 1.8)
+    main.Reveal(Vector2(900, 330), 500)
+    for i in 2:
+        var tank: int = main.Spawn("unit_tank", true, Vector2(900 + i * 30, 330))
+        tick(0.1)
+        main.SetHealth(tank, 0)
+        tick(4)
+    check(models("Wreck_").size() == 1, "Two wrecks stick through each other")
 
 ## A wreck on a bridge goes down with it, and nothing burns over the hole.
 func bridge():
@@ -217,11 +272,13 @@ func run():
     puffs = viewport.get_node("Puffs")
     await gallery()
     await drive()
-    if capture: await siege()
+    if capture:
+        await siege()
+        await battlefield()
     await fog()
     await repair()
     await in_the_way()
-    await fades()
+    await stays()
     await bridge()
     main.queue_free()
     await process_frame

@@ -96,6 +96,18 @@ public partial class CrowdStudy : Main
             unit.ApplyDamage(unit.Health * 0.8f, "debug");
     }
 
+    /// <summary>As many burnt-out tanks as the game keeps, on screen behind the player's Hub, where nobody walks into them.</summary>
+    public void LeaveWrecks()
+    {
+        var tanks = Enumerable.Range(0, 20).Select(i => Simulation!.AddUnit(Units.MediumTank, Factions.PrivateMilitary,
+            new SimVector2(-1010 + i / 4 * 105, -240 + i % 4 * 160))).ToArray();
+        // Only units with a view leave a wreck.
+        Call("SyncWorldViews");
+        foreach (var tank in tanks) tank.ApplyDamage(tank.Health, "debug");
+    }
+
+    public int WreckCount() => GetNode("WorldRoot/MissionUnits/UnitViewport").GetChildren().Count(node => node.Name.ToString().StartsWith("Wreck_"));
+
     public int UnitCount() => Simulation!.Units.Count(unit => !unit.IsDestroyed);
 
     public int BuildingCount() => Simulation!.Buildings.Count(building => !building.IsDestroyed);

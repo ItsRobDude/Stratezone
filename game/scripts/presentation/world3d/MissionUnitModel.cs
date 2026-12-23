@@ -37,6 +37,7 @@ internal sealed class MissionUnitModel
             _vehicle.SetEnemy(enemy);
             _blaze = MissionUnitLayer.VehicleFires(unit.Definition.Id);
             _radar = unit.EntityId;
+            Girth = unit.Definition.CollisionRadius;
         }
         else
         {
@@ -49,6 +50,8 @@ internal sealed class MissionUnitModel
         }
     }
 
+    /// <summary>Half as wide as this vehicle, in meters. Nothing for a soldier.</summary>
+    public float Girth { get; }
     public bool HasWeaponClips => _shooter != null;
     public InfantryCombatMotion? VisibleShooter => _placed ? _shooter : null;
     public Vector3? VisiblePosition => _placed ? _root.Position : null;

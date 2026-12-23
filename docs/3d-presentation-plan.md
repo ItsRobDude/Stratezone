@@ -612,19 +612,20 @@ Rob wants buildings, tanks and the Rover to show how badly they are hurt before 
 | Damaged | below 75% | Scorch marks with bare metal in them |
 | Half destroyed | below 50% | Smoke as well |
 | Nearly gone | below 25% | Fire as well. Second pass: broken parts on the big buildings |
-| Destroyed | 0 | An explosion, then rubble or a burnt wreck that fades after a while |
+| Destroyed | 0 | An explosion, then rubble or a burnt wreck that stays for the rest of the mission |
 
 - **It only shows health.** Nothing gets slower or weaker from it.
 - **Repair takes the stages back** in the same steps.
+- **Rubble and wrecks stay** so you can see where the fights were (Rob, 2026-12-23). Only the newest 20 of both together. Past that the oldest fades.
 - **Rubble and wrecks are decoration.** They don't block the way, give cover or stop anyone from building there. They must not hide the troops that come out of a destroyed building.
 - **Smoke stays thin** enough to see units, selection rings and health behind it.
 - **Fog rules apply.** Smoke, fire or an explosion must not give away anything the player has not found.
 - **First pass (built 2026-12-23):** scorch marks, smoke, fire, explosions and rubble for every building and vehicle, plus dust behind moving vehicles.
   - The building models are unchanged. A second skin draws the marks over them. Vehicles have the marks in their own shader.
-  - Rubble stays 45 seconds and is made of [five new pieces](../art/props/rubble/README.md). Building on it clears it away.
-  - A wreck stays 22 seconds. It goes at once when somebody walks into it, or he would be hidden inside.
+  - Rubble is made of [five new pieces](../art/props/rubble/README.md). Building on rubble or a wreck clears it away.
+  - A wreck fades when somebody walks into it, or he would be hidden inside. It also fades when another vehicle dies on top of it.
   - Both burn for 5 seconds and smoke for 14. A wreck on a bridge goes down with it.
-  - All smoke, fire and dust is one draw call. With 40 buildings and 30 tanks burning in the 330-unit fight, a frame takes about 0.1 to 0.2 ms longer on the desktop. The Steam Deck is not measured.
+  - All smoke, fire and dust is one draw call. With 40 buildings and 30 tanks burning in the 330-unit fight, a frame takes about 0.1 to 0.2 ms longer on the desktop. 20 wrecks on screen cost nothing that can be measured there. The Steam Deck is not measured.
 - **Second pass:** broken parts, starting with the Colony Hub, Barracks and Power Plant.
 - **Mission 4 needs it too.** Broken Outpost starts with a damaged base.
 - Run the crowd test before and after. Many burning things at once is the worst case.

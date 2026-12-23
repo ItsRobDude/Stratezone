@@ -4,7 +4,7 @@ extends SceneTree
 const WARMUP := 2.0
 const SECONDS := 4.0
 const SIZE := Vector2i(1280, 800)  # Steam Deck
-# name, infantry, vehicles, buildings, zoom, what moves or "fire" for the worst damage everywhere. After a change to one of these, raise Workload in CrowdStudy.cs.
+# name, infantry, vehicles, buildings, zoom, what moves, "fire" for the worst damage everywhere or "wrecks" for as many as can lie around. After a change to one of these, raise Workload in CrowdStudy.cs.
 # The names count the added units. Seven more belong to the mission.
 const ROWS := [
     ["mission start", 0, 0, 0, 1.0, ""],
@@ -18,6 +18,7 @@ const ROWS := [
     ["330 fighting, normal zoom", 300, 30, 40, 1.0, ""],
     ["330 fighting, all on fire", 300, 30, 40, 0.55, "fire"],
     ["  the same, normal zoom", 300, 30, 40, 1.0, "fire"],
+    ["330 fighting, 20 wrecks", 300, 30, 40, 0.55, "wrecks"],
 ]
 var out := ProjectSettings.globalize_path("res://../artifacts/crowd-test/")
 var crowd
@@ -84,6 +85,7 @@ func measure(row: Array) -> Dictionary:
     crowd.TestPointer = Vector2(1e6, 1e6)
     crowd.Stage(row[1], row[2], row[3], row[4])
     if row[5] == "fire": crowd.SetFire()
+    if row[5] == "wrecks": crowd.LeaveWrecks()
     var home := camera.position
     var begin := Time.get_ticks_usec()
     while Time.get_ticks_usec() - begin < warmup * 1e6:
@@ -183,10 +185,11 @@ func run():
             push_error("Only %d of %d units are drawn as 3D models. Fetch and import the models first." % [result.models, result.in_view])
             quit(1)
             return
+        if row[5] == "wrecks": print("CROWD   %d wrecks still lay there at the end" % crowd.WreckCount())
         if result.units != result.units_after: print("CROWD   the crowd changed from %d to %d units" % [result.units, result.units_after])
-        if row[0] == "330 fighting" and DisplayServer.get_name() != "headless":
+        if row[0] in ["330 fighting", "330 fighting, 20 wrecks"] and DisplayServer.get_name() != "headless":
             await RenderingServer.frame_post_draw
-            root.get_texture().get_image().save_png(out + name + ".png")
+            root.get_texture().get_image().save_png(out + name + (".png" if row[5] == "" else "_wrecks.png"))
     head["video_memory_mb"] = Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576
     head["texture_memory_mb"] = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576
     var file := FileAccess.open(out + name + ".json", FileAccess.WRITE)

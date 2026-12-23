@@ -66,6 +66,7 @@ public partial class MissionUnitLayer : Sprite2D
         });
         _viewport.AddChild(_blood = new BloodStains());
         _viewport.AddChild(_bursts = new ShellBursts());
+        ReadyDamage();
     }
 
     /// <summary>Shadows fall on the ground of this mission.</summary>
@@ -153,6 +154,11 @@ public partial class MissionUnitLayer : Sprite2D
             _fallen.Remove(body);
         }
         _blood.Remove(OverGap);
+        foreach (var wreck in _wreckage.Where(wreck => OverGap(wreck.Position)).ToArray())
+        {
+            wreck.Release();
+            _wreckage.Remove(wreck);
+        }
         _bursts.RemoveScorches(OverGap);
         if (!seen) return;
         var half = bridge.Definition.Shape == "circle" ? Vector2.One * bridge.Definition.Radius : new Vector2(bridge.Definition.Size.X, bridge.Definition.Size.Y) / 2;
@@ -221,8 +227,13 @@ public partial class MissionUnitLayer : Sprite2D
             _fallen.Add(body);
             return;
         }
+        if (unit.IsDestroyed && known && VehicleWrapper(unit.Definition.Id) != null)
+        {
+            WreckVehicle(unit, model);
+            return;
+        }
         // Nobody watched him fall, but the player still finds the stain later.
-        if (unit.IsDestroyed && known && VehicleWrapper(unit.Definition.Id) == null)
+        if (unit.IsDestroyed && known)
         {
             var spot = Ground(new Vector2(unit.Position.X, unit.Position.Y));
             _blood.Spill(spot, FallenSoldier.ShotDirection(unit, spot), fresh: false);
@@ -237,6 +248,7 @@ public partial class MissionUnitLayer : Sprite2D
         AdvanceCollapsed(delta);
         _fallen.RemoveAll(body => !body.Advance(delta));
         _blood.Advance(delta);
+        AdvanceDamage(delta);
         _bursts.Advance(delta);
     }
 
@@ -250,6 +262,7 @@ public partial class MissionUnitLayer : Sprite2D
         _shellFlashes.Clear();
         _landing.Clear();
         _bursts.Clear();
+        ClearDamage();
         ClearBuildings();
     }
 

@@ -4,7 +4,7 @@ extends SceneTree
 const WARMUP := 2.0
 const SECONDS := 4.0
 const SIZE := Vector2i(1280, 800)  # Steam Deck
-# name, infantry, vehicles, buildings, zoom, what moves. After a change here, raise Workload in CrowdStudy.cs.
+# name, infantry, vehicles, buildings, zoom, what moves or "fire" for the worst damage everywhere. After a change to one of these, raise Workload in CrowdStudy.cs.
 # The names count the added units. Seven more belong to the mission.
 const ROWS := [
     ["mission start", 0, 0, 0, 1.0, ""],
@@ -16,6 +16,8 @@ const ROWS := [
     ["330 fighting, scrolling", 300, 30, 40, 0.55, "camera"],
     ["330 fighting, mouse moving", 300, 30, 40, 0.55, "mouse"],
     ["330 fighting, normal zoom", 300, 30, 40, 1.0, ""],
+    ["330 fighting, all on fire", 300, 30, 40, 0.55, "fire"],
+    ["  the same, normal zoom", 300, 30, 40, 1.0, "fire"],
 ]
 var out := ProjectSettings.globalize_path("res://../artifacts/crowd-test/")
 var crowd
@@ -81,6 +83,7 @@ func in_view(parent: String, prefix: String) -> int:
 func measure(row: Array) -> Dictionary:
     crowd.TestPointer = Vector2(1e6, 1e6)
     crowd.Stage(row[1], row[2], row[3], row[4])
+    if row[5] == "fire": crowd.SetFire()
     var home := camera.position
     var begin := Time.get_ticks_usec()
     while Time.get_ticks_usec() - begin < warmup * 1e6:

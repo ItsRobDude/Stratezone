@@ -2,7 +2,7 @@ using Godot;
 using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
-/// <summary>Any mission with hills or bridges, for tools/verify_high_ground.gd and tools/verify_bridges.gd. The script works like the player does, on the picture.</summary>
+/// <summary>Any mission, for tools/verify_high_ground.gd, verify_bridges.gd and verify_damage.gd. The script works like the player does, on the picture.</summary>
 public partial class HighGroundStudy : Main
 {
     private void Open(string missionId)
@@ -16,6 +16,8 @@ public partial class HighGroundStudy : Main
     private int Spawn(string id, bool enemy, Vector2 at) => Simulation!.AddUnit(id,
         enemy ? ContentIds.Factions.PrivateMilitary : ContentIds.Factions.PlayerExpedition, Sim(at)).EntityId;
 
+    private void Move(int id, Vector2 to) => Simulation!.CommandUnitMove(id, Sim(to));
+
     private Vector2 Place(int id)
     {
         var at = Simulation!.Units.First(unit => unit.EntityId == id).Position;
@@ -26,6 +28,25 @@ public partial class HighGroundStudy : Main
     {
         Simulation!.Units.First(unit => unit.EntityId == id).Destroy();
         Call("SyncWorldViews"); // As after a simulation step. A frame in between would hide him first.
+    }
+
+    private int Build(string id, bool enemy, Vector2 at) => Simulation!.AddStartingBuilding(id, Sim(at),
+        enemy ? ContentIds.Factions.PrivateMilitary : ContentIds.Factions.PlayerExpedition).EntityId;
+
+    /// <summary>Of a unit or a building, as a share of its full health. Zero destroys it.</summary>
+    private void SetHealth(int id, float share)
+    {
+        if (Simulation!.Units.FirstOrDefault(unit => unit.EntityId == id) is { } unit)
+        {
+            unit.RestoreHealth();
+            unit.ApplyDamage(unit.Definition.Health * (1 - share), "debug");
+        }
+        else if (Simulation.Buildings.FirstOrDefault(building => building.EntityId == id) is { } building)
+        {
+            building.Repair(building.Definition.Health);
+            building.ApplyDamage(building.Definition.Health * (1 - share), "debug");
+        }
+        Call("SyncWorldViews");
     }
 
     private bool IsAlive(int id) => Simulation!.Units.Any(unit => unit.EntityId == id && !unit.IsDestroyed);

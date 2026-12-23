@@ -307,9 +307,11 @@ public partial class Main
     {
         foreach (var buildingId in _buildingViews.Keys.Where(id => !liveBuildingIds.Contains(id)).ToArray())
         {
+            if (_buildingViews[buildingId].State is { } gone)
+                _unitLayer?.CollapseBuilding(gone, gone.FactionId != ContentIds.Factions.PrivateMilitary ||
+                    _simulation?.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, gone.Position) == true);
             _buildingViews[buildingId].QueueFree();
             _buildingViews.Remove(buildingId);
-            _unitLayer?.CollapseBuilding(buildingId);
             if (_selectedBuildingEntityId == buildingId)
             {
                 _selectedBuildingEntityId = null;

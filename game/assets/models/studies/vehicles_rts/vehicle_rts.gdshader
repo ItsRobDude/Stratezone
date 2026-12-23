@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/presentation/world3d/scorch.gdshaderinc"
 
 uniform sampler2D surface_atlas : source_color, filter_linear_mipmap_anisotropic;
 uniform float track_length = 10.268125;
@@ -6,8 +7,13 @@ uniform float wheel_radius = 0.262;
 uniform float shoe_count = 54.0;
 instance uniform vec4 team_color : source_color = vec4(0.275, 0.761, 0.8, 1.0);
 instance uniform float travel_m = 0.0;
+instance uniform vec2 hurt = vec2(0.0); // How badly, and a seed. A wreck is above 1.
+varying vec3 place;
+varying vec3 facing;
 
 void vertex() {
+    place = VERTEX;
+    facing = NORMAL;
     // Tank road wheels share the track mesh. UV2 stores the offset from each axle.
     if (UV2.x < -1.0) {
         vec2 spoke = vec2(UV2.y, UV2.x + 2.0);
@@ -45,7 +51,15 @@ void fragment() {
     float enemy = step(max(team_color.g, team_color.b) + 0.01, team_color.r);
     float luma = dot(paint, vec3(0.2126, 0.7152, 0.0722));
     vec3 oxide = luma * vec3(1.47, 0.15, 0.094) + max(luma - 0.255, 0.0) * vec3(0.0, 0.55, 0.45);
+    float glow = 0.0;
+    lamp *= 1.0 - smoothstep(1.0, 1.2, hurt.x);
     ALBEDO = mix(mix(paint, oxide, enemy * dye), team_color.rgb * 0.66, lamp);
+    if (hurt.x > 0.0) {
+        vec4 marks = scorch(place, facing, hurt.x, hurt.y, 1.05);
+        ALBEDO = mix(mix(mix(ALBEDO, SCORCH_SOOT, marks.x), SCORCH_ASH, marks.y), SCORCH_METAL, marks.z);
+        lamp *= 1.0 - marks.x;
+        glow = marks.w;
+    }
     ROUGHNESS = 0.72;
-    EMISSION = team_color.rgb * lamp * 0.52;
+    EMISSION = team_color.rgb * lamp * 0.52 + SCORCH_EMBER * glow * 0.8;
 }

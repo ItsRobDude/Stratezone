@@ -14,6 +14,7 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 - All five infantry runs follow distance traveled. Riflemen shoulder the rifle, Cadets use a two-handed grip, Guardians brace the cannon and Commanders fire a pistol one-handed. Animation follows confirmed shots. The Grunt remains unarmed. He welds during actual repair progress and acknowledges a successful instant placement with one pass when stationary.
 - The Commander’s free elbow flipped twice per step cycle. The corrected elbow direction and 3 cm of extra belt clearance brought the largest forearm turn from 119.8° to 13.0° per frame at 60 Hz. His pistol clips are unchanged. There is still slight forearm contact with the armor at idle and for the first two transition frames. Check motion through the transitions, even when individual poses pass.
 - All infantry have death animations. Bodies fade after a while and the blood stays. Tank shells burst where they land.
+- Buildings, tanks and the Rover show [how badly they are hurt](docs/3d-presentation-plan.md#damage-and-destruction): scorch marks below 75% health, smoke below 50%, fire below 25%. Then they blow up and leave rubble or a burnt wreck that fades. Repair takes it all back. Moving vehicles raise dust. It is only a picture, the simulation did not change.
 - The Level 1 enemy sends growing attacks, defends its buildings, posts wall guards and starts mining only when a player could have. Its behavior is data in `game/data/ai/enemy_doctrines.json`, see [system contracts](docs/system-contracts.md). Level 2 still uses the older behavior.
 - When its base is raided, the Level 1 enemy trains a Cadet every 15 seconds until it can win. The numbers are doctrine data.
 - Troops join in when a tank or Cadets come out of a destroyed building. After a fight the player's men stay where they are. Enemies who were lured out wait 15 seconds (`lured_wait_seconds`), then go home, on both levels.
@@ -24,7 +25,7 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 
 ## Next session
 
-1. **Damage, explosions, smoke and dust.** This is the next job in the [order Rob agreed to](docs/3d-presentation-plan.md#from-here-rob-2026-12-23). After it come sound, Level 2's enemy, then lighting and water. The stages and rules are in [Damage and destruction](docs/3d-presentation-plan.md#damage-and-destruction). Nothing is built yet.
+1. **Sound.** This is the next job in the [order Rob agreed to](docs/3d-presentation-plan.md#from-here-rob-2026-12-23). After it come Level 2's enemy, then lighting and water. Guns, explosions and engines are silent, and there is no music. The second pass of the damage, broken parts on the Hub, Barracks and Power Plant, is not placed in the order.
 2. **Let height matter.** High ground does not shoot or see farther yet (steps D4 and D5 in [Track D](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills)). The F5 editor keeps hills and roads when it saves, but cannot show or edit them.
 3. **More maps.** Rob brings references, AI pictures or real places, and leaves the layout to us. [Maps from a picture](docs/engineering-standards.md#maps-from-a-picture) is the way to do it, with a tracing tool and [map photos](docs/engineering-standards.md#map-photos). Suggested to him, not confirmed: a scenery theme (snow, desert and so on) that swaps the look. The ground colors are still written for a green meadow. New sceneries wait until Level 2 is finished.
 4. **Listen for Rob's impressions.** Nothing waits for a playtest. He has played First Landing twice and won both times. Open: is it hard enough, do his men end up too scattered, is picking off defenders by luring them too easy, are the voices loud enough, and do Guardians feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)). He has not played with the kneel order yet: is **K** handy, and is it right that kneeling men do not chase?
@@ -41,7 +42,7 @@ Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and its C# SDK. Run from
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File plugins/stratezone-mission-steward/scripts/validate_stratezone.ps1
-foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover','mission_hud','dispatcher','high_ground','bridges') {
+foreach ($check in 'rifleman_action','cadet_guardian_actions','commander_grunt_actions','cover','mission_hud','dispatcher','high_ground','bridges','damage') {
     pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script "res://../tools/verify_$check.gd"
 }
 ```
@@ -62,4 +63,5 @@ The [infantry README](art/units/infantry_rts/README.md) covers baking and rerunn
 - 2026-12-23, on the Level 2 forest — “yeah it looks good lets commit and start on the bridges”
 - 2026-12-23, on the three bridge rules — “yeah change all three and commit the bridges. maybe control+right click to shoot the bridge”
 - 2026-12-23, on damage — “I'm going to want some damage effects, like buildings that look partially destroyed, half destroyed, mostly destroyed, before they actually get wrecked and disappear.” “Maybe for tanks too, but not infantry.”
+- 2026-12-23, on what to do after the plan — “yeah commit it and start on the damage effects”
 - 2026-12-23, on playtests — “don't make my playtest a hard blocker. The gameplay hasn't changed dramatically, other than the kneeling pose and the cover system.”

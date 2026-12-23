@@ -147,7 +147,8 @@ func dying_shot():
         main.ProcessSimulation(DT)
         if main.Health(tank) == 0: break
     check(main.Health(tank) == 0 and main.Health(victim) > 0, "The tank should die and its target live")
-    check(count() == before + 1, "The last shell of a dying tank did not explode")
+    # One for the shell and one for the tank itself.
+    check(count() == before + 2, "The last shell of a dying tank did not explode")
     for i in 12:
         check(not main.DrawsFlatHit(victim), "The last shell of a dying tank shows two hits")
         main.ProcessSimulation(DT)

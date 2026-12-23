@@ -18,6 +18,7 @@ public partial class GreyboxBuilding : Node2D
     private static readonly Dictionary<string, Texture2D> DirectionalTextureCache = [];
 
     private BuildingState? _state;
+    internal BuildingState? State => _state;
     private ResourceWellState? _well;
     internal bool WellDepleted => _well?.IsDepleted == true;
     private Sprite2D? _directionalSprite;

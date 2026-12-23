@@ -88,6 +88,14 @@ public partial class CrowdStudy : Main
         Call("RefreshWorldPresentation", 0f);
     }
 
+    /// <summary>Every building and vehicle is nearly gone, which is when it smokes and burns the most.</summary>
+    public void SetFire()
+    {
+        foreach (var building in Simulation!.Buildings) building.ApplyDamage(building.Health * 0.8f, "debug");
+        foreach (var unit in Simulation.Units.Where(unit => unit.Definition.Id is Units.Rover or Units.MediumTank))
+            unit.ApplyDamage(unit.Health * 0.8f, "debug");
+    }
+
     public int UnitCount() => Simulation!.Units.Count(unit => !unit.IsDestroyed);
 
     public int BuildingCount() => Simulation!.Buildings.Count(building => !building.IsDestroyed);

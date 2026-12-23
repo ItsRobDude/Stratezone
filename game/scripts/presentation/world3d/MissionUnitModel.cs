@@ -20,6 +20,8 @@ internal sealed class MissionUnitModel
     private float _turret;
     private float _radar;
     private float _untilPose;
+    private readonly Blaze? _blaze;
+    private float _dustOwed;
     private float _owedTime;
     private float _owedDistance;
 
@@ -33,6 +35,7 @@ internal sealed class MissionUnitModel
         {
             _vehicle = vehicle;
             _vehicle.SetEnemy(enemy);
+            _blaze = MissionUnitLayer.VehicleFires(unit.Definition.Id);
             _radar = unit.EntityId;
         }
         else
@@ -78,6 +81,16 @@ internal sealed class MissionUnitModel
         return body;
     }
 
+    /// <summary>Hands the model of a vehicle over as a burnt wreck.</summary>
+    public Node3D? Wreck(Vector3 at)
+    {
+        if (_vehicle == null) return null;
+        if (!_placed) _root.Position = at;
+        _root.Show();
+        _vehicle.Wreck();
+        return _root;
+    }
+
     public void Release()
     {
         _root.GetParent().RemoveChild(_root);
@@ -115,6 +128,9 @@ internal sealed class MissionUnitModel
             _vehicle.SetPose(_travel, pivot, steer, kick);
             _root.Position = anchor;
             _root.Rotation = Vector3.Up * _yaw;
+            if (_blaze!.Advance(layer.Puffs, _root.Transform, Blaze.Stage(unit.Health, unit.Definition.Health), delta, appeared))
+                _vehicle.SetHurt(_blaze.Soot, unit.EntityId * 0.37f % 1);
+            Dust(layer.Puffs, distance);
         }
         else
         {
@@ -130,6 +146,19 @@ internal sealed class MissionUnitModel
             (delta, distance, _owedTime, _owedDistance) = (_owedTime, _owedDistance, 0, 0);
             if (_shooter != null) _yaw = _shooter.Apply(unit, _yaw, facing, distance, delta, layer);
             else if (_worker != null) _yaw = _worker.Apply(unit, _yaw, facing, distance, delta);
+        }
+    }
+
+    // From under both rear wheels or the back of the tracks.
+    private void Dust(Puffs puffs, float distance)
+    {
+        const float EveryMeters = 0.28f;
+        for (_dustOwed += distance; _dustOwed > EveryMeters; _dustOwed -= EveryMeters)
+        {
+            var side = _dustOwed + GD.Randf() > 0.7f ? 0.95f : -0.95f;
+            puffs.Add(PuffKind.Dust, _root.Transform * new Vector3(side, 0.25f, -1.7f),
+                new Vector3(GD.Randf() - 0.5f, 0.55f, GD.Randf() - 0.5f) - _root.Basis.Z * 0.6f,
+                Mathf.Lerp(0.6f, 0.95f, GD.Randf()), Mathf.Lerp(1.3f, 2.2f, GD.Randf()));
         }
     }
 }

@@ -9,6 +9,12 @@ public partial class MissionUnitLayer
     private sealed record Structure(string Id, Node3D Root, MeshInstance3D[] Meshes)
     {
         public Finish? Applied { get; set; }
+        public Blaze Blaze { get; } = FiresOn(Id, Meshes);
+        public int Stage { get; set; }
+        /// <summary>Whether it was on camera in the last frame.</summary>
+        public bool Seen { get; set; }
+        public bool Falling { get; set; }
+        public float Height { get; } = Meshes.Max(mesh => (mesh.Transform * mesh.GetAabb()).End.Y);
     }
 
     private readonly record struct Finish(bool Enemy, bool Offline, bool Flashing, bool Depleted);
@@ -75,11 +81,13 @@ public partial class MissionUnitLayer
         {
             model = InstantiateBuilding(scene, id, $"Structure_{key}_{id}");
             _structures.Add(key, model);
+            ClearRubbleUnder(state);
             if (!_silhouettes.ContainsKey(id))
                 _silhouettes.Add(id, new BuildingSilhouette(model.Root, model.Meshes));
         }
         model.Root.Position = Ground(new Vector2(state.Position.X, state.Position.Y));
         model.Root.Visible = true;
+        model.Stage = Blaze.Stage(state.Health, state.Definition.Health);
         view.SetModel(_silhouettes[id], false);
     }
 
@@ -208,13 +216,25 @@ public partial class MissionUnitLayer
             _ => 4.28f
         };
 
-    /// <summary>It is gone at once, but the shot that did it, and any other on its way, still ends on its walls.</summary>
-    public void CollapseBuilding(int id)
+    /// <summary>
+    /// It falls down and leaves rubble. The shot that did it, and any other on its way, still ends on its walls.
+    /// </summary>
+    /// <param name="known">Whether the player can see this ground, on camera or not.</param>
+    public void CollapseBuilding(BuildingState building, bool known)
     {
-        if (!_structures.TryGetValue(id, out var model)) return;
-        if (model.Root.Visible) _collapsed.Add((id, CollapsedSeconds));
+        var id = building.EntityId;
+        _structures.TryGetValue(id, out var model);
+        if (known && BuildingScene(building.Definition.Id) != null)
+        {
+            BlowUp(building, model?.Height ?? 3);
+            LeaveRubble(building);
+        }
+        if (model?.Root.Visible == true)
+        {
+            model.Falling = true;
+            _collapsed.Add((id, CollapsedSeconds));
+        }
         else ForgetBuilding(id);
-        model.Root.Visible = false;
     }
 
     private void AdvanceCollapsed(float delta)
@@ -223,6 +243,12 @@ public partial class MissionUnitLayer
         {
             var (id, left) = _collapsed[i];
             _collapsed[i] = (id, left - delta);
+            var fallen = (CollapsedSeconds - left + delta) / FallSeconds;
+            if (_structures.TryGetValue(id, out var model))
+            {
+                model.Root.Visible = fallen < 1;
+                model.Root.Scale = new Vector3(1, Mathf.Max(1 - fallen * fallen, 0.05f), 1);
+            }
             if (left > delta) continue;
             _collapsed.RemoveAt(i);
             ForgetBuilding(id);

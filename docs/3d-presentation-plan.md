@@ -605,13 +605,13 @@ Decided 2026-09-30:
 
 ### Damage and destruction
 
-Rob wants buildings, tanks and the Rover to show how badly they are hurt before they go (2026-12-23). Not infantry. Not built yet: today a destroyed building or vehicle disappears without an explosion or a wreck of its own.
+Rob wants buildings, tanks and the Rover to show how badly they are hurt before they go (2026-12-23). Not infantry. The first pass is built. The second is not started.
 
 | Stage | Health (first numbers) | What you see |
 | --- | --- | --- |
-| Damaged | below 75% | Scorch marks and dents |
+| Damaged | below 75% | Scorch marks with bare metal in them |
 | Half destroyed | below 50% | Smoke as well |
-| Nearly gone | below 25% | Fire as well, and broken parts on the big buildings |
+| Nearly gone | below 25% | Fire as well. Second pass: broken parts on the big buildings |
 | Destroyed | 0 | An explosion, then rubble or a burnt wreck that fades after a while |
 
 - **It only shows health.** Nothing gets slower or weaker from it.
@@ -619,7 +619,12 @@ Rob wants buildings, tanks and the Rover to show how badly they are hurt before 
 - **Rubble and wrecks are decoration.** They don't block the way, give cover or stop anyone from building there. They must not hide the troops that come out of a destroyed building.
 - **Smoke stays thin** enough to see units, selection rings and health behind it.
 - **Fog rules apply.** Smoke, fire or an explosion must not give away anything the player has not found.
-- **First pass:** scorch marks, smoke, fire, explosions and rubble for every building and vehicle, plus dust behind moving vehicles. It uses the models we have.
+- **First pass (built 2026-12-23):** scorch marks, smoke, fire, explosions and rubble for every building and vehicle, plus dust behind moving vehicles.
+  - The building models are unchanged. A second skin draws the marks over them. Vehicles have the marks in their own shader.
+  - Rubble stays 45 seconds and is made of [five new pieces](../art/props/rubble/README.md). Building on it clears it away.
+  - A wreck stays 22 seconds. It goes at once when somebody walks into it, or he would be hidden inside.
+  - Both burn for 5 seconds and smoke for 14. A wreck on a bridge goes down with it.
+  - All smoke, fire and dust is one draw call. With 40 buildings and 30 tanks burning in the 330-unit fight, a frame takes about 0.1 to 0.2 ms longer on the desktop. The Steam Deck is not measured.
 - **Second pass:** broken parts, starting with the Colony Hub, Barracks and Power Plant.
 - **Mission 4 needs it too.** Broken Outpost starts with a damaged base.
 - Run the crowd test before and after. Many burning things at once is the worst case.
@@ -767,7 +772,7 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 
 ### From here (Rob, 2026-12-23)
 
-1. **Damage, explosions, smoke and dust** as one job. It helps both levels. See [Damage and destruction](#damage-and-destruction).
+1. **Damage, explosions, smoke and dust** as one job. It helps both levels. The first pass is built, see [Damage and destruction](#damage-and-destruction).
 2. **Sound.** There are only voices today. Guns, explosions and engines are silent, and there is no music.
 3. **Level 2's enemy.** It still uses the older, simpler behavior and attacks two at a time.
 4. **Lighting and water.** Each level gets its own daylight, and the lake gets some movement. The ground is a still picture that is redrawn only when the camera or the map changes, so ripples need a layer of their own.

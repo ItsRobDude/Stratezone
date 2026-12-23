@@ -8,6 +8,7 @@ public partial class VehicleRtsModel : Node3D
 {
     private static readonly StringName TeamColor = "team_color";
     private static readonly StringName Travel = "travel_m";
+    private static readonly StringName Hurt = "hurt";
     private static readonly string[] WheelNames = { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" };
     private readonly Transform3D[] _wheelMounts = new Transform3D[4];
     private GeometryInstance3D[] _surfaces = [];
@@ -57,6 +58,24 @@ public partial class VehicleRtsModel : Node3D
         Color color = new(enemy ? "e0473f" : "46c2cc");
         foreach (var surface in _surfaces)
             surface.SetInstanceShaderParameter(TeamColor, color);
+    }
+
+    /// <param name="amount">0 to 1. More is a wreck.</param>
+    /// <param name="seed">Which scorch marks it gets.</param>
+    public void SetHurt(float amount, float seed)
+    {
+        foreach (var surface in _surfaces)
+            surface.SetInstanceShaderParameter(Hurt, new Vector2(amount, seed));
+    }
+
+    /// <summary>Burnt black, down on one side, with the turret or the radar out of its ring.</summary>
+    public void Wreck()
+    {
+        SetHurt(1.5f, GD.Randf());
+        var lean = GD.Randf() < 0.5f ? 1 : -1;
+        Rotation = new Vector3(0.03f, Rotation.Y, lean * (_tracks == null ? 0.09f : 0.04f));
+        _pivot.Rotation += new Vector3(0.09f, lean * 0.35f, lean * -0.11f);
+        _pivot.Position += new Vector3(lean * 0.14f, -0.04f, -0.12f);
     }
 
     // Absolute distances and angles allow deterministic scrubbing in the viewer.

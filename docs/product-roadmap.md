@@ -290,7 +290,7 @@ Mission shape:
 - same-tech human opponent using player-like structures and units with red or alternate-color presentation
 - the player builds and places the base instead of starting with a finished base
 - scarce resource wells that force a race for expansion timing
-- a central island well whose west/east approaches are controlled by destructible, player-repairable bridges
+- a central island well with destructible bridges on its west and east approaches. Either side can secure a crossing and send a Grunt to repair it
 - cliffs, water, or other impassable terrain that create readable chokepoints without requiring complex terrain simulation
 - larger battlefield spacing than Level 1, with the enemy base far enough away that expansion and scouting matter before the base assault
 - central bridge fights plus northern and southern exploration lanes that can reveal enemy movement instead of making the mission a straight middle-lane push
@@ -309,7 +309,7 @@ Exit criteria:
 - the player makes a real choice between expanding, walling, repairing, or attacking
 - the resource race is legible before it becomes punishing
 - at least one chokepoint can be shaped with Defense Tower walls
-- at least one destructible bridge changes route access, can collapse, and can be restored by a Grunt without Med Hall or repair-pad systems
+- a collapsed bridge changes the fight. The enemy can take an open flank, secure a bank and repair the bridge with a Grunt, or pursue another reachable goal until conditions change
 - blocked terrain affects placement and/or movement in a way smoke checks can prove
 - early patrols make top/bottom scouting worthwhile without replacing the main resource-race pressure
 - Guardian production remains a specialist answer if the Barracks upgrade enters this mission
@@ -525,7 +525,7 @@ These are not first-prototype commitments:
 - Grunt replacement cost relative to basic combat units.
 - Exact Level 3 route/map shape for making Vehicle Bay/Rover matter without replacing infantry.
 - Exact Guardian Retrofit cost, build time, and Grunt-count tuning after Level 2 playtests.
-- Exact Mission 2 bridge durability, repair rate, repair cost, and whether the enemy eventually needs Grunt bridge repair after human playtesting.
+- Exact Mission 2 bridge durability, repair rate, repair cost and when the enemy should invest in a repair instead of taking a detour.
 - Exact Artillery/authored siege implementation for Mission 5. Current first-demo support/siege direction is powered Grunt-hacked defense equipment in Mission 4 plus Artillery/authored siege equipment in Mission 5. Med Hall, Logistics / Repair Pad, and Neutral Repair Platform are cut from the first demo unless playtests deliberately reopen them.
 - Exact Level 4 and Level 5 encounter layouts and failure-condition details.
 - Whether Steam starts with the public five-level demo, a separate playtest branch, or a later Early Access candidate.

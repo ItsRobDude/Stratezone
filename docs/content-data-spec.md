@@ -679,13 +679,13 @@ Prototype rules:
 
 - A mission that starts with enemies on the map needs a profile. Without one it does not load.
 - `id` names the profile and is required. Leave an optional field out to get its default. `null` is refused.
-- `doctrine_id` picks the shared record. `ai_doctrine_standard` is the current enemy. `ai_doctrine_basic` keeps the older, simpler behavior. Level 2 uses it until its layout is reworked. General rules still apply to both: idle troops fight back, a rebuilt power building has to feed what it fed before, and emergency training keeps its pace.
+- `doctrine_id` picks the shared record. First Landing uses `ai_doctrine_standard`. Wells at the Ridge still uses the older `ai_doctrine_basic` while its enemy awaits the [campaign AI changes](system-contracts.md#enemy-production-and-ai). Both use the same rules for idle retaliation, keeping power connections when rebuilding and spacing emergency training orders.
 - `doctrine_overrides` lists only the fields this mission changes. A misspelled field is refused.
 - `attack_group_sizes` is the size of each attack in turn. The last number repeats.
 - `rebuild_sites` lists what the enemy rebuilds and where, in order: `building_id`, `marker`, and optional `only_for_well` for a building that only serves the contested well. Leave it out and the enemy rebuilds what it started with, plus the contested Extractor.
 - `hub_marker`, `extractor_marker` and `rally_marker` default to `enemy_base`, `enemy_extractor` and `enemy_rally`. Every marker a profile uses has to exist in the mission. A missing one stops the mission from loading.
 
-Nothing in a doctrine assumes the mission is about destroying a Hub. What the enemy goes after is `attack_focus` and `hunt_unit_ids`, what it protects is `defend_buildings`, and it works without a Hub on either side.
+Mission objectives are separate from `attack_focus`, `hunt_unit_ids` and `defend_buildings`. A profile can name targets other than a Hub. The current Level 2 profile names only the Hub in `attack_focus`, so it has no fallback there when the Hub is gone.
 
 Distances are content units (1 is 1 m). Priority lists are lists of groups: earlier groups matter more, and buildings in one group matter equally.
 

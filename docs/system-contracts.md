@@ -93,7 +93,7 @@ Owns:
 Prototype behavior:
 
 - placement should feel freeform, with no visible grid
-- **The player builds only where his troops can walk.** The Hub's exit or any living unit of his has to be able to reach the outline of the new building, by the smallest unit's radius. Power crosses a wall, builders do not, so the far side of a closed wall or a broken bridge stays off limits until the way is open or a unit is over there. The enemy builds only at its authored sites and does not need the rule.
+- **Construction needs access.** The Hub's exit or a living friendly unit has to be able to reach the outline of the new building, by the smallest unit's radius. Power can cross a wall. A builder needs a way around it or a foothold on the other side. Today only the player gets this check. Enemy construction needs it too, including when rebuilding at a marker.
 - **Footprint shape.** Each building's footprint follows its real ground outline (convex polygons plus circles for round parts) plus a small uniform buffer that keeps models from touching. Generic circles or squares are not acceptable stand-ins.
 - **One shape everywhere.** Placement, pathing, the placement ghost, click-picking, and weapon/repair ranges to buildings all use the same footprint. Range to a building is measured to the nearest point on its outline.
   - The same applies to splash damage, a tower's own reach, power fields (a building is powered when a power field reaches any part of its outline), resource-well reservation, and add-on adjacency.
@@ -463,7 +463,7 @@ Prototype behavior:
 - bridge repair spends materials based on missing health percentage, matching the existing building repair cost shape
 - until bridges have authored build costs or per-bridge repair overrides, full bridge repair costs 60% of bridge max health in materials
 - the first pass must avoid bridge soft-locks: Mission 2 needs at least one player-repairable route to the enemy island/base objective
-- enemy bridge repair is deferred until playtest evidence shows the AI needs it
+- the enemy should compare a detour with holding the approaches and sending a Grunt. It pays and works under the same rules as the player. This decision is still to be implemented
 
 Tunable placeholders:
 
@@ -572,11 +572,23 @@ Owns:
 - basic pressure timing
 - competition for resource wells
 
-Prototype behavior:
+### Campaign rules and current gaps
+
+See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for the difficulty curve. These rules apply across missions. The gaps below were checked against Wells at the Ridge on 2026-12-24.
+
+| Situation | Expected response | Current gap |
+| --- | --- | --- |
+| The player builds outside explored ground | Scout likely areas. A target priority gives no coordinates. An unseen construction event must not tip off the enemy. | An explicit building ID in `attack_focus` reveals the Hub. Building a hidden Barracks can bring the first attack forward. The Level 2 home alarm can also react without sight. |
+| The target disappears while play continues | Choose another known target, scout, or release the group for other orders. | After destroying the player Hub, two attackers can stay committed at home without a target. |
+| A crossing collapses | Recheck the route to each goal. Use an open flank, secure and repair a valuable crossing, or do other work and reassess. | Losing the east bridge stops all new committed attacks even when both bases remain connected by land. Enemy Grunt repair is missing. |
+| The enemy loses a power link | Restore production or income when affordable and feasible. A legal alternative connection can do the job. | The home well Pylon powers both the Barracks and Extractor. It, the home Extractor and the south wall tower are absent from the rebuild list. |
+| The player keeps beating the same approach | Use observed losses to reconsider route, target or troop mix within mission limits. Keep a defense at home. | The older Level 2 doctrine can send all starting troops on patrol and has no organized response to losing an outlying site. |
+
+### Prototype behavior
 
 - every mission uses the same enemy brain. It follows one goal at a time: build up, contest lost ground, attack, defend or recover. `RtsSimulation.EnemyCommand.cs` is the only place that picks the goal, and all its numbers and priorities come from the mission's doctrine (`docs/content-data-spec.md`)
-- the enemy acts on what its own troops and buildings see, or on who shot them. It remembers buildings. It also remembers who was holding a lost site, as healthy as they were when it last saw them, until somebody looks again or sees them somewhere else. The one exception is a building named in `attack_focus`, such as the player's Hub, which it always knows about
-- attackers only aim at other buildings they have seen, each end of a wall included. They plan their whole route on the map as the enemy has seen it. If something unseen is in the way, they walk up to it and then go around it or attack it
+- the enemy acts on what its own troops and buildings see, or on who shot them. It can remember buildings and who was holding a lost site, as healthy as they were when it last saw them, until somebody looks again or sees them somewhere else
+- attackers should plan routes and choose targets using the map as the enemy has seen it, each end of a wall included. If something unseen is in the way, they walk up to it and then go around it or attack it. The current route planner does this for attack waves only
 - a shot gives away who fired it for 4.5 seconds, longer than any weapon takes to reload. After that, helpers drop a raider they cannot see, and the enemy no longer counts him when it decides whom to send or train
 - first enemy faction is private military
 - enemy uses player-like tech with different color/skin
@@ -595,9 +607,9 @@ Prototype behavior:
 - all of this is off for a mission whose doctrine remembers no raids. Level 2 is one
 - during a base breach, idle enemy defenders should pursue player combat units inside the base-defense radius instead of waiting for those units to enter weapon range. A chase that leads them away ends with the same `lured_wait_seconds` wait and walk back
 - during a base breach, enemy combat production may start immediately even when the first scheduled attack timer has not arrived
-- enemy rebuild placement should use nearby fallback positions for normal defensive/power structures when the exact authored marker is blocked, but only where the building still does its job: a Pylon or Power Plant has to feed everything it fed before, standing buildings where they really stand and missing ones where they will come back. What moved also has to stay within reach of its own power source's old place, because a lost source returns there. A tower that holds up a wall does not move at all. Otherwise it waits and tries again. Resource Extractors must still be placed on the actual well
+- the current rebuild planner tries nearby sites if an authored position is blocked. A replacement power source has to feed the original buildings and stay connected when its own source returns. It keeps wall anchors in place and Extractors on wells. Future independent placement can change the layout while preserving the mission's objectives, useful connections and Hub access
 - a mission can make the enemy keep the price of a Pylon at all times. Only a Pylon, a Power Plant or an Extractor may use that money. Troops, towers and a Barracks may not, even in an emergency, because an enemy that cannot repair its power line earns nothing for the rest of the mission
-- bridge-aware missions may declare marker or attack dependencies on bridge IDs; if the required bridge is broken or the target is unreachable, enemy dispatch should defer or retarget instead of sending units into a blocked route
+- a bridge dependency applies to the crossing that needs it. Recheck reachability for other routes and objectives when the crossing changes
 - Level 1 enemy is slower than normal baseline
 - enemy competes for the central well
 - Level 1's forward enemy Pylon powers the central Extractor and tower-wall route, so destroying it should visibly shut off that infrastructure route
@@ -648,6 +660,8 @@ Acceptance checks:
 - the enemy never sends help or a retaking group into a fight it expects to lose
 - one stuck or blocked enemy group does not stop later attacks
 - a mission without a player Hub, without an enemy Hub, or with a different target still gets a working enemy
-- bridge-aware dispatch defers an attack or patrol route when its required bridge is broken and no reachable path exists
+- with the east bridge down, a force can still reach a known target by land. With no route, the enemy can resume after a repair. A dead Grunt, unsafe bank or lack of funds cannot tie up an attack group indefinitely
+- compare two runs that differ only in construction on never-explored ground. Before discovery the enemy receives no new target, alarm or earlier dispatch from the hidden building
+- losing the Level 2 home well Pylon stops income from that well and shuts down the Barracks. With materials and access, the enemy can restore both at its own expense
 - exposed Commander sightings are internal AI knowledge only and do not create adaptation alerts
 - alerts are fog-safe and do not reveal hidden enemy intent

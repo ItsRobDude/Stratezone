@@ -472,7 +472,7 @@ Direction:
 - A bridge can be damaged down, collapse into blocked passability, then be restored by a physically present Grunt through the existing repair-style work verb. It stays closed until the repair is finished, and it takes the troops on it down when it falls.
 - First-pass bridges do not use Med Hall, Logistics / Repair Pad, Neutral Repair Platform, or a broader bridge-control UI.
 - If a bridge can be destroyed, mission design must avoid soft-locking the player unless the soft lock is an intentional fail state.
-- Enemy bridge repair remains stretch/deferred until a hands-on playtest proves the AI looks broken without it.
+- Both sides can fight for the approaches and restore a crossing. The enemy should compare a detour with securing the bank and sending a Grunt to repair it. A broken bridge changes which routes are useful. It must never stop attacks along open routes.
 
 Fit:
 
@@ -547,7 +547,16 @@ Not planned for now:
 
 ## Enemy Doctrine Direction
 
-Enemy doctrine should make the same-tech red opponent feel authored without making the project build a skirmish-grade AI brain too early. Mission profiles should tune enemy posture, target priorities, attack timing, rebuild behavior, and resource aggression.
+### Campaign difficulty and initiative (Rob, 2026-12-24)
+
+Every opponent needs the judgment to scout, protect its economy, recover from a broken route and abandon a failed plan. Difficulty rises across the campaign. Levels 1 and 2 give the player more room to recover than Levels 3 and 4. Tune reaction time, coordination, aggression, reserves and willingness to take risks. The early enemy should still punish an exposed expansion.
+
+- **Keep the scenario recognizable.** The mission sets objectives, starting forces, available technology and the kind of pressure the player faces. First Landing gives the player time to set up. Wells at the Ridge is a race for the island well, even when the fight moves to a flank.
+- **Give the enemy choices.** It can choose where to expand, place defenses and route power. An authored opening followed by independent construction is one approach. How tightly each mission constrains later sites is open. The current rebuild markers can serve as starting suggestions.
+- **Play fair.** Scout for the player's base and expansions. Pay for troops, upgrades, construction and repairs. Respect fog, power, terrain and access. Harder missions do not grant hidden information, free replacements or shortcuts around these rules.
+- **Adapt within the mission.** Use what the enemy has seen and what happened to its own troops. After losing infantry to a tower it might scout a way around, hit a known Pylon or earn the Guardian upgrade if available. The player can change the situation again. Keep this memory local to the fight and show the response through orders on the map.
+
+These are design decisions. [Enemy Production and AI](system-contracts.md#enemy-production-and-ai) tracks the gaps in the current simulation.
 
 ### Same-Tech, Different Posture
 
@@ -705,8 +714,7 @@ Purpose: make enemy infrastructure pressure trustworthy.
 Direction:
 
 - Enemy rebuilds only if it has resources and a mission profile permits rebuilding.
-- No free rebuild cheating unless explicitly documented as a scenario exception.
-- If a mission cheats for pacing, the doc and closeout should say so.
+- Set the pace through starting resources, priorities and timing. The enemy pays for each replacement.
 
 Fit:
 
@@ -726,7 +734,7 @@ Guardrails:
 
 - No omniscient player-facing adaptation text.
 - No broad skirmish AI before authored mission profiles prove value.
-- No free enemy rebuild unless explicitly documented.
+- No free enemy rebuilds.
 - Same-tech first enemy stays red/alternate-color until art direction proves a stronger need.
 
 ## Commander Use Direction
@@ -1282,7 +1290,7 @@ Direction:
 - Enemy rebuilds only from resources and only when the mission profile allows it.
 - Rebuild cadence should be slower in early missions.
 - Destroying enemy Extractors, Pylons, or power should visibly slow pressure.
-- Any pacing cheat must be explicitly documented as a scenario exception.
+- Regaining income and production costs materials and takes time, giving the player a chance to exploit the strike.
 
 Fit:
 
@@ -1333,7 +1341,7 @@ Guardrails:
 
 - no omniscient hidden-plan alerts
 - no stacked opening raids from back-to-back base-building triggers
-- no free enemy rebuild unless explicitly documented
+- no free enemy rebuilds
 - no surprise armor before the counter is available or readable
 - no constant wave-spawner feel
 

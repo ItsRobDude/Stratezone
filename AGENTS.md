@@ -194,6 +194,7 @@ When adding or changing game direction, update the smallest relevant doc:
 - `docs/unit-roster.md` for unit jobs, matchups and open roster decisions.
 - `docs/story.md` for story facts Rob has decided, and `docs/idea-pile.md` for ideas he has not.
 - `docs/voice-lines.md` for spoken lines: how they are made, whose voice is whose, and every AI-made recording.
+- `docs/sound-effects.md` for sound effects: what is heard when, how they are made, and every AI-made file.
 - `docs/release-roadmap.md` for public-build or storefront-readiness changes.
 - `docs/3d-presentation-plan.md` for 3D presentation, asset pipeline, camera, controls, and footprint/pathing plan changes.
 - `docs/3d-art-direction.md` for 3D asset look, per-asset design notes, palette, and armored-character rigging/animation guidance.

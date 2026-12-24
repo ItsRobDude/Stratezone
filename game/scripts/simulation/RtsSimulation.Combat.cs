@@ -173,6 +173,9 @@ public sealed partial class RtsSimulation
         }
 
         var approachPoint = GetBuildingApproachPoint(attacker.Position, target, StandOff(attacker));
+        // Without a place in a formation a helper looks for one himself, and so does a vehicle, which must not park inside another.
+        if (attacker.TargetFormationOffset == default && (attacker.Reaction == UnitReaction.Fight || IsVehicle(attacker)))
+            PickRoomInRange(attacker, target, approachPoint);
         WalkIntoRange(attacker, target, approachPoint, target.Footprint.DistanceTo, target.Footprint.BoundingRadius, deltaSeconds);
     }
 
@@ -257,7 +260,7 @@ public sealed partial class RtsSimulation
 
         unit.AttackCooldownRemaining = unit.Definition.AttackCooldown;
         unit.RegisterOutgoingAttack(target.Center, null);
-        DamageBridge(target, unit.Definition.AttackDamage);
+        DamageBridge(target, unit.Definition.AttackDamage, unit.EntityId);
         if (CombatResolver.ResolveBlast(unit, target.Center, _units, _buildings))
         {
             MarkPowerDirty();

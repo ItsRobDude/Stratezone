@@ -113,7 +113,7 @@ The [cover study](../game/scenes/studies/CoverStudy.tscn) is First Landing with 
 
 The Grunt runs with a cable-fed welder. He turns toward the nearest wall or bridge edge and works while repairs restore health. Placement is instantaneous, so a stationary Grunt makes one short pass after a successful build. Running, including flight, takes priority. Both roles use distance-driven run clips.
 
-Vehicle movement drives wheels, steering and tracks, with a scanning radar on the Rover and independent turret and barrel motion on tanks. Every infantry role falls from the killing shot, leaves a body for about six seconds and a bloodstain for the rest of the mission. Tank shells explode at the size of their real blast radius. Shots and shells end on the model they hit, a building's walls included when that shot destroys it. After a mission ends, the last shots and hits fade out and nobody goes on working. A crushed clip, terrain height, camera rotation and Deck frame times remain open. This is an intermediate step toward P1.
+Vehicle movement drives wheels, steering and tracks, with a scanning radar on the Rover and independent turret and barrel motion on tanks. Every infantry role falls from the killing shot, leaves a body for about six seconds and a bloodstain for the rest of the mission. Tanks keep a steady hull: it follows the way of the last meter, backs up for trips under 5 m and turns round for longer ones. The turret already looks at the target on the way there. A tank shot is a large muzzle flash, a glowing shell with a smoke trail and a blast with smoke over it. The simulation hurts everyone when the gun fires, and whatever dies of it, a bridge included, falls when the shell arrives, up to about a third of a second later. A shell from a gun in the black fog is only drawn from the edge of the fog on. The ring on the ground shows the real blast radius. Shots and shells end on the model they hit, a building's walls included when that shot destroys it. After a mission ends, the last shots and hits fade out and nobody goes on working. A crushed clip, terrain height, camera rotation and Deck frame times remain open. This is an intermediate step toward P1.
 
 ## Track A: Footprints And Pathfinding
 
@@ -774,7 +774,7 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 ### From here (Rob, 2026-12-23)
 
 1. **Damage, explosions, smoke and dust** as one job. It helps both levels. The first pass is built, see [Damage and destruction](#damage-and-destruction).
-2. **Sound.** There are only voices today. Guns, explosions and engines are silent, and there is no music.
+2. **Sound.** The [effects](sound-effects.md) are built. Music is still missing. Rob makes it with Adobe Firefly, whose terms for games are not checked yet.
 3. **Level 2's enemy.** It still uses the older, simpler behavior and attacks two at a time.
 4. **Lighting and water.** Each level gets its own daylight, and the lake gets some movement. The ground is a still picture that is redrawn only when the camera or the map changes, so ripples need a layer of their own.
 

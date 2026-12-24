@@ -11,6 +11,7 @@ public partial class Main
         }
 
         _briefingOverlayVisible = !_briefingOverlayVisible;
+        _sounds?.Beep();
         if (_briefingOverlay is not null)
         {
             _briefingOverlay.Visible = _briefingOverlayVisible;

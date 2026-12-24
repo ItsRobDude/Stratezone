@@ -185,6 +185,8 @@ func in_the_way():
     main.Look(YARD, 1.0)
     tick(0.1)
     main.SetHealth(tower, 0)
+    # It goes down with the next frame.
+    tick(DT)
     check(models("Rubble_").size() == 1, "A tower left no rubble")
     tick(2)
     check(models("Structure_%d" % tower).is_empty(), "The destroyed tower still stands")

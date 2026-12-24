@@ -11,6 +11,9 @@ public partial class CommandPanelView : Panel
     private float _uiScale = 1.0f;
     private string _lastActionSignature = string.Empty;
 
+    /// <summary>Any of the buttons.</summary>
+    public Action? Pressed { get; init; }
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Pass;
@@ -64,6 +67,7 @@ public partial class CommandPanelView : Panel
             var button = new CommandIconButton();
             button.Configure(action);
             button.ApplyUiScale(_uiScale);
+            button.Pressed += () => Pressed?.Invoke();
             button.Pressed += action.Execute;
             _buttons.AddChild(button);
         }

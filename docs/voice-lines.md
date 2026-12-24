@@ -1,6 +1,7 @@
 # Voice Lines
 
-How to make spoken lines with ElevenLabs, and which recordings in the game are AI-made. When a line plays and what it
+How to make spoken lines with ElevenLabs, and which recordings in the game are AI-made. Guns, engines and the rest are in
+[sound effects](sound-effects.md). When a line plays and what it
 says is in the [content roadmap](content-roadmap.md); file names are in the [content data spec](content-data-spec.md).
 
 ## Voices

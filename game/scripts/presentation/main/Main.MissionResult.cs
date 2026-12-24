@@ -37,6 +37,7 @@ public partial class Main
             return;
         }
 
+        if (!_missionResultPanel.Visible) _sounds?.Beep();
         _missionResultPanel.Visible = true;
         _missionRadio?.Silence();
         _dispatcher?.Silence();

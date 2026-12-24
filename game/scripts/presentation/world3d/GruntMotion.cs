@@ -55,7 +55,7 @@ internal sealed class GruntMotion
         _player.Seek(_idleOffset, true);
     }
 
-    public float Apply(UnitState unit, float yaw, float facing, float distance, float delta)
+    public float Apply(UnitState unit, float yaw, float facing, float distance, float delta, MissionUnitLayer layer)
     {
         var moving = distance > .0001f;
         var placement = unit.LastPlacement;
@@ -76,7 +76,9 @@ internal sealed class GruntMotion
 
         if (moving)
         {
+            var before = _stride;
             _stride = (_stride + distance / StrideMeters) % 1;
+            if (_stride < before || before < 0.5f && _stride >= 0.5f) layer.Step(unit, _root.Position);
             _player.Seek(_stride * _strideTime);
         }
 

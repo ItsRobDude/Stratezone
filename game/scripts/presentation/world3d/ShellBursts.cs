@@ -25,14 +25,15 @@ internal sealed partial class ShellBursts : Node3D
 
     /// <param name="radius">Blast radius in metres.</param>
     /// <param name="ground">False for a hit on a wall, which leaves no ring or scorch.</param>
-    public void Burst(Vector3 point, float radius, bool ground)
+    /// <param name="fire">How much bigger the fireball is. The ring on the ground always shows the damage.</param>
+    public void Burst(Vector3 point, float radius, bool ground, float fire = 1)
     {
         var index = _next;
         _next = (_next + 1) % Limit;
         _live.RemoveAll(burst => burst.Index == index);
         var data = new Color(GD.Randf(), 0, radius, ground ? 1 : 0);
         _ground.SetInstanceTransform(index, new Transform3D(Basis.Identity, point with { Y = GroundLift.HeightAt(new Vector2(point.X, point.Z) * Simulation.RtsSimulation.ContentUnitScale) + 0.004f }));
-        _fire.SetInstanceTransform(index, new Transform3D(Basis.Identity, point));
+        _fire.SetInstanceTransform(index, new Transform3D(Basis.Identity.Scaled(Vector3.One * fire), point));
         Apply(index, data);
         _live.Add((index, data));
         _ground.VisibleInstanceCount = _fire.VisibleInstanceCount = Mathf.Max(_fire.VisibleInstanceCount, index + 1);

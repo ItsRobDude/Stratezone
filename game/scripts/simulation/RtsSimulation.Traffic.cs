@@ -83,10 +83,65 @@ public sealed partial class RtsSimulation
         }
     }
 
-    private static bool CanSpread(UnitState unit) =>
+    // Whoever is busy with a target stops where he can hit it and must not back off again to make room.
+    private bool CanSpread(UnitState unit) =>
+        !(unit.Reaction == UnitReaction.Fight && unit.ReactionTargetId is { } id && FindLiveBuilding(id) is not null) &&
         unit.TargetBuildingEntityId == null && unit.TargetUnitEntityId == null && unit.TargetBridgeId == null &&
         unit.RepairTargetBuildingEntityId == null && unit.RepairTargetBridgeId == null &&
         !unit.IsEnemyAttackCommitted && !unit.IsEnemyRoaming;
+
+    // If a friend is parked where he wants to shoot from, he takes the nearest free place beside him that is still in
+    // range. He sticks to it, or two tanks coming together would change places all the time.
+    private void PickRoomInRange(UnitState unit, BuildingState target, SimVector2 point)
+    {
+        if (unit.FiringSpot is { } known && known.Target == target && known.MapRevision == MapRevisionFor(unit) &&
+            (known.Spot is not { } spot || !IsParkedOn(unit, spot))) return;
+
+        if (!IsParkedOn(unit, point) || FindRoomInRange(unit, target, point) is not { } room) return;
+        unit.FiringSpot = (target, MapRevisionFor(unit), room);
+        // The new place can be so close that he would keep his old way, which ends in the friend.
+        unit.ClearPath();
+    }
+
+    private SimVector2? FindRoomInRange(UnitState unit, BuildingState target, SimVector2 point)
+    {
+        var grid = PlansWithWhatItHasSeen(unit) ? GetEnemyKnownGrid() : GetNavigationGrid();
+        var radius = UnitRadius(unit);
+        var away = (point - target.Footprint.ClosestPoint(point)).Normalized();
+        var side = new SimVector2(-away.Y, away.X);
+        // First on the side he already leans to.
+        if (((unit.Position.X - point.X) * side.X) + ((unit.Position.Y - point.Y) * side.Y) < 0) side *= -1;
+        // Soldiers leave gaps that a tank just fits in, so the places overlap.
+        for (var i = 2; i <= 17; i++)
+        {
+            var place = i % 2 == 0 ? i / 2 : -(i / 2);
+            var spot = GetBuildingApproachPoint(point + (side * (place * radius * 0.7f)), target, StandOff(unit));
+            if (!IsParkedOn(unit, spot) && grid.IsPassableAt(spot, radius, unit.FactionId) &&
+                grid.HasLineOfSight(unit.Position, spot, radius, unit.FactionId)) return spot;
+        }
+
+        return null;
+    }
+
+    private static bool IsVehicle(UnitState unit) => unit.Definition.Tags.Contains("vehicle", StringComparer.Ordinal);
+
+    private bool IsParkedOn(UnitState unit, SimVector2 point)
+    {
+        // A hull is longer than its circle is wide, so two of them keep a little more apart.
+        const float BetweenVehicles = 1.3f;
+        var isVehicle = IsVehicle(unit);
+        EnsureTraffic();
+        var (x, y) = TrafficKey(point);
+        for (var row = y - 1; row <= y + 1; row++)
+        for (var column = x - 1; column <= x + 1; column++)
+        {
+            if (!_traffic.TryGetValue((column, row), out var bucket)) continue;
+            foreach (var other in bucket)
+                if (other != unit && !other.IsDestroyed && other.FactionId == unit.FactionId && other.MoveTarget is null &&
+                    other.Position.DistanceTo(point) < (UnitRadius(unit) + UnitRadius(other)) * (isVehicle && IsVehicle(other) ? BetweenVehicles : 1)) return true;
+        }
+        return false;
+    }
 
     private SimVector2 SteerPastAllies(UnitState unit, SimVector2 waypoint, SimVector2 step, float distance)
     {

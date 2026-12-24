@@ -118,6 +118,9 @@ func run():
         main.ProcessSimulation(DT)
         if main.BridgeHealth(WEST) <= 0: break
     check(main.BridgeHealth(WEST) <= 0, "Ctrl and right-click did not bring the bridge down")
+    # It stands until the shell is there.
+    looks(true, "while the last shell flies")
+    tick(0.4)
     looks(false, "after it fell")
     for id in doomed: check(not main.IsAlive(id), "Somebody survived the fall of the bridge")
     check(main.IsAlive(tank), "The tank on the bank died with the bridge")

@@ -23,6 +23,8 @@ internal static class ReactionSmoke
         ValidateNearbyTroopsHelp(context);
         ValidateWhoStaysOutOfIt(context);
         ValidateShotBuildingGetsHelp(context);
+        ValidateHelpersFindRoomBesideAParkedFriend(context);
+        ValidateSoldiersFindRoomBesideAParkedFriend(context);
         ValidateNobodyWalksToAShooterHeCannotHit(context);
         ValidateRepairOrderBeatsFlight(context);
         ValidateEverybodyTurnsOnTheHubTank(context);
@@ -353,6 +355,53 @@ internal static class ReactionSmoke
         var stood = bystander.Position;
         TickFor(sim, 1.0f);
         Assert(grunt.Health < grunt.Definition.Health && !cadet.IsDestroyed && bystander.Position == stood, "the call goes out to the player's troops only");
+    }
+
+    private static void ValidateHelpersFindRoomBesideAParkedFriend(SmokeTestContext context)
+    {
+        // Three tanks in a row. The first stops as soon as it can hit the tower, right where the others want to go.
+        var sim = Field(context);
+        var tower = sim.AddStartingBuilding(ContentIds.Buildings.RocketTower, new SimVector2(60, 0), Enemy);
+        sim.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(160, 0), Enemy);
+        tower.Repair(tower.Definition.Health);
+        var tanks = Enumerable.Range(0, 3).Select(i =>
+            sim.AddUnit(ContentIds.Units.MediumTank, Player, new SimVector2(tower.Position.X - 30 - Meters(7) - 1 - i * Meters(4), 0))).ToArray();
+        var fired = new HashSet<int>();
+        var stuck = new int[tanks.Length];
+        for (var step = 0; step < 12 * RtsSimulation.StepsPerSecond && !tower.IsDestroyed; step++)
+        {
+            var before = tanks.Select(tank => tank.Position).ToArray();
+            sim.Step();
+            for (var i = 0; i < tanks.Length; i++)
+            {
+                if (tanks[i].JustAttacked) fired.Add(i);
+                if (tanks[i].MoveTarget is not null && tanks[i].Position == before[i]) stuck[i]++;
+            }
+        }
+        Assert(fired.Count == 3, $"every tank that helps against a tower gets to fire ({string.Join(", ", fired)} did)");
+        Assert(stuck.Max() < RtsSimulation.StepsPerSecond, $"nobody stands there wanting to move ({string.Join(", ", stuck)} steps)");
+        var closest = Math.Min(tanks[0].Position.DistanceTo(tanks[1].Position), Math.Min(tanks[1].Position.DistanceTo(tanks[2].Position), tanks[0].Position.DistanceTo(tanks[2].Position)));
+        Assert(closest >= Meters(tanks[0].Definition.CollisionRadius) * 2.4f, $"they stand beside each other, not in each other ({closest / Meters(1):0.0} m apart)");
+    }
+
+    private static void ValidateSoldiersFindRoomBesideAParkedFriend(SmokeTestContext context)
+    {
+        // Their free place is so close to the old one that they once kept their old way to it, into the friend.
+        var sim = Field(context);
+        var tower = sim.AddStartingBuilding(ContentIds.Buildings.GunTower, new SimVector2(60, 0), Enemy);
+        sim.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(160, 0), Enemy);
+        var guardians = new[] { -110, -160 }.Select(x => sim.AddUnit(ContentIds.Units.Guardian, Player, new SimVector2(x, 0))).ToArray();
+        var fired = new HashSet<int>();
+        for (var step = 0; step < 10 * RtsSimulation.StepsPerSecond; step++)
+        {
+            foreach (var guardian in guardians) guardian.RestoreHealth();
+            tower.Repair(tower.Definition.Health);
+            sim.Step();
+            foreach (var guardian in guardians) if (guardian.JustAttacked) fired.Add(guardian.EntityId);
+        }
+        Assert(fired.Count == 2, "both Guardians get to fire at the tower");
+        var apart = guardians[0].Position.DistanceTo(guardians[1].Position);
+        Assert(apart >= Meters(guardians[0].Definition.CollisionRadius) * 1.95f, $"the second Guardian stops beside the first, not in him ({apart / Meters(1):0.00} m apart)");
     }
 
     // A closed ring of Pylons. Nobody gets in.

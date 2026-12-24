@@ -287,6 +287,7 @@ Prototype behavior:
 - idle combat-capable units auto-fire at visible hostile units, including vehicles/tanks, in range; buildings require an explicit attack command
 - idle armed units on both sides go after whoever shoots them, even from beyond their own range. If they cannot see the shooter they walk to where the shot came from. They give up about 9 m after the last hit. Troops on both sides then stay where the fight left them. The enemy's can be lured out this way, but after `lured_wait_seconds` (15) without a fight they walk back to their post. Until then no new attack or patrol takes them, but they can be sent to help a building
 - idle armed player troops also go to help when a friendly unit or building is shot within their own sight range. Someone who is already fighting or following an order carries on with that. The Commander defends himself but never runs to help others. The enemy sends its own help by its doctrine instead
+- a helper who finds a friend parked where he wants to shoot a building from takes the nearest free place beside him that is in range, and keeps it. A vehicle that attacks a building without a place in a formation does the same
 - friendly splash starts no reaction, and units without a gun do not react
 - the player's troops who shot a building down take on whoever comes out of it, from any side. Anyone with another order keeps to it, and the Commander stays out of it
 - an enemy soldier on his way back to a post in cover walks all the way to it, not just near it. The player's troops stay out of cover until he moves them

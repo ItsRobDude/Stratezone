@@ -254,6 +254,8 @@ if (-not ($passThrough -contains "--path")) {
     $passThrough = @("--path", $GameDir) + $passThrough
 }
 if ($Headless) { $passThrough += "--headless" }
+# A check mixes its sound as usual but must not play a battle through the speakers.
+elseif ($Check -and -not ($passThrough -contains "--audio-driver")) { $passThrough += @("--audio-driver", "Dummy") }
 if ($Script) { $passThrough += @("--script", $Script) }
 if ($UserArgsJson) {
     $parsedArgs = ConvertFrom-Json -InputObject $UserArgsJson

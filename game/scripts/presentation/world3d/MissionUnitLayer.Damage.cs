@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.Sound;
 using Stratezone.Simulation;
 using Buildings = Stratezone.Simulation.ContentIds.Buildings;
 using Units = Stratezone.Simulation.ContentIds.Units;
@@ -15,6 +16,8 @@ public partial class MissionUnitLayer
     // It changes nothing on screen, but walls and roofs no longer cut through an explosion.
     private static readonly Vector3 TowardCamera = new(0, Mathf.Sin(Tilt), Mathf.Cos(Tilt));
     private readonly List<(float Wait, Vector3 At, float Radius)> _blasts = [];
+    // Explosions that follow the first one, each at its own pitch. No two buildings go down with the same sound.
+    private readonly List<(float Wait, Vector3 At, float Pitch, float Strength)> _afterBangs = [];
     private readonly List<Wreckage> _wreckage = [];
     private readonly Rubble _rubble = new();
     private ShaderMaterial _scorch = null!;
@@ -76,6 +79,14 @@ public partial class MissionUnitLayer
             _blasts.RemoveAt(i);
             _bursts.Burst(at, radius, ground: false);
         }
+        for (var i = _afterBangs.Count - 1; i >= 0; i--)
+        {
+            var bang = _afterBangs[i];
+            _afterBangs[i] = bang with { Wait = bang.Wait - delta };
+            if (bang.Wait > 0) continue;
+            _afterBangs.RemoveAt(i);
+            Hear(Sfx.ShellExplosion, bang.At, bang.Pitch, bang.Strength);
+        }
         // He would be hidden inside it.
         if (_wreckage.Exists(wreck => wreck.Footprint == null))
             foreach (var model in _models.Values)
@@ -102,6 +113,9 @@ public partial class MissionUnitLayer
         var middle = Ground(new Vector2(building.Position.X, building.Position.Y));
         var reach = building.Footprint.BoundingRadius / PixelsPerMeter;
         var count = Mathf.Clamp(Mathf.RoundToInt(reach * 1.5f), 2, 8);
+        if (reach < 2) Hear(Sfx.TowerFalls, middle);
+        // The bigger it is, the deeper and longer.
+        else Hear(Sfx.BuildingFalls, middle, Mathf.Lerp(1.15f, 0.82f, Mathf.Clamp((reach - 2) / 4, 0, 1)));
         for (var i = 0; i < count; i++)
         {
             var turn = (i + GD.Randf() * 0.6f) * Mathf.Tau / count;
@@ -112,6 +126,8 @@ public partial class MissionUnitLayer
             var at = middle + new Vector3(Mathf.Cos(turn) * away, up, Mathf.Sin(turn) * away) + TowardCamera * reach;
             _blasts.Add((wait, at, i == 0 ? Mathf.Clamp(reach * 0.8f, 1.4f, 3.8f) : Mathf.Clamp(reach * 0.5f, 1, 2.3f)));
         }
+        for (var i = Mathf.Min(3, Mathf.FloorToInt(reach / 1.6f)); i > 0; i--)
+            _afterBangs.Add((i * Mathf.Lerp(0.16f, 0.34f, GD.Randf()), middle, Mathf.Lerp(0.6f, 1.1f, GD.Randf()), Mathf.Lerp(0.35f, 0.7f, GD.Randf())));
         Billow(middle, reach * 0.8f, Mathf.RoundToInt(5 + reach * 4), Mathf.Clamp(reach * 0.36f, 0.7f, 1.6f));
     }
 
@@ -161,6 +177,7 @@ public partial class MissionUnitLayer
         _blasts.Add((0, at + Vector3.Up * 0.8f + TowardCamera * 2, 2.1f));
         _blasts.Add((0.16f, at + new Vector3(GD.Randf() - 0.5f, 1.3f, GD.Randf() - 0.5f) + TowardCamera * 2, 1.5f));
         Billow(at, 0.9f, 7, 0.8f);
+        Hear(Sfx.VehicleExplosion, at, unit.Definition.Id switch { Units.Rover => 1.18f, Units.Tank => 0.84f, _ => 0.98f });
         if (model == null)
         {
             if (SceneFor(unit.Definition.Id)?.Instantiate<Node3D>() is not { } root) return;
@@ -177,6 +194,7 @@ public partial class MissionUnitLayer
     private void ClearDamage()
     {
         _blasts.Clear();
+        _afterBangs.Clear();
         foreach (var wreck in _wreckage) wreck.Release();
         _wreckage.Clear();
         Puffs.Clear();

@@ -57,10 +57,10 @@ public sealed partial class RtsSimulation
         return true;
     }
 
-    private void DamageBridge(BridgeState bridge, float amount)
+    private void DamageBridge(BridgeState bridge, float amount, int? attackerId = null)
     {
         var wasIntact = bridge.IsIntact;
-        var damaged = bridge.ApplyDamage(amount);
+        var damaged = bridge.ApplyDamage(amount, attackerId);
         if (damaged <= 0.0f || wasIntact == bridge.IsIntact)
         {
             return;

@@ -83,6 +83,12 @@ public abstract partial class MissionTerrain : Sprite2D
 
     protected abstract void BuildLand(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers);
 
+    public void Collapse(BridgeState bridge)
+    {
+        _bridges.Collapse(bridge);
+        _dirty = true;
+    }
+
     public void UpdateGround(RtsSimulation sim)
     {
         _dirty |= _bridges.Update();

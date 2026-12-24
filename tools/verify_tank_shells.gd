@@ -39,12 +39,20 @@ func start(at: Vector2):
     camera.zoom = Vector2.ONE * 1.8
     main.ProcessSimulation(DT)
 
-## Steps until the first shell lands. Returns the health everyone had just before.
+## Steps until the first shell lands. Returns the health everyone had just before they were hurt. The damage is
+## done when the gun fires, and the shell is only a moment behind it.
 func shell(units: Array) -> Array:
+    var before := []
+    var hurt := -1
     for i in 900:
-        var before := units.map(func(id): return main.Health(id))
+        var now := units.map(func(id): return main.Health(id))
         main.ProcessSimulation(DT)
-        if count() > 0: return before
+        if hurt < 0 and units.any(func(id): return main.Health(id) < now[units.find(id)]):
+            hurt = i
+            before = now
+        if count() > 0:
+            check(units.is_empty() or hurt >= 0 and i > hurt and i - hurt <= 24, "The shell landed %d frames after the damage" % (i - hurt))
+            return before
     check(false, "No shell landed")
     return []
 
@@ -98,7 +106,7 @@ func fight_back():
         print("return fire: burst on the near wall at ", spot)
     if capture: await film("return-fire", TARGET)
 
-## The camera comes back to a tower in the very frame a shell hits it. It was never drawn before.
+## The camera comes back to a tower in the very frame a shell is fired at it. It was never drawn before.
 func seen_late():
     if not rendered: return
     var hit := 0
@@ -108,10 +116,12 @@ func seen_late():
         main.AttackBuilding(main.Spawn("unit_medium_tank", false, TARGET - Vector2(170, 0)), tower)
         for i in 900:
             if watched and i == hit: camera.position = TARGET
+            var health: float = main.BuildingHealth(tower)
             main.ProcessSimulation(DT)
-            if count() > 0:
+            if not watched and main.BuildingHealth(tower) < health:
                 hit = i
                 break
+            if count() > 0: break
     check(count() == 1 and camera.position == TARGET, "No shell landed in the frame the tower came into view")
     var spot := fire().get_instance_transform(0).origin
     var data := fire().get_instance_custom_data(0)
@@ -125,8 +135,17 @@ func last_shell():
     main.ProcessSimulation(0.1)  # Two steps, so it is drawn before it falls.
     main.Damage(tower, main.BuildingHealth(tower) - 1)
     main.AttackBuilding(main.Spawn("unit_medium_tank", false, TARGET - Vector2(170, 0)), tower)
-    await shell([])
+    # It stands until the shell is there, and starts to go down in the same frame.
+    var waited := 0
+    for i in 900:
+        main.ProcessSimulation(DT)
+        if count() > 0: break
+        if main.BuildingHealth(tower) > 0: continue
+        waited += 1
+        check(models("Structure_%d_" % tower) == 1 and models("Rubble_") == 0, "The tower was down before the shell was there")
     check(main.BuildingHealth(tower) == 0, "The tower should fall to the first shell")
+    check(waited > 0 and waited <= 24, "The last shell took %d frames" % waited)
+    check(models("Rubble_") == 1, "The tower did not go down with the shell")
     if not rendered: return
     var spot := fire().get_instance_transform(0).origin
     var data := fire().get_instance_custom_data(0)
@@ -147,12 +166,72 @@ func dying_shot():
         main.ProcessSimulation(DT)
         if main.Health(tank) == 0: break
     check(main.Health(tank) == 0 and main.Health(victim) > 0, "The tank should die and its target live")
-    # One for the shell and one for the tank itself.
-    check(count() == before + 2, "The last shell of a dying tank did not explode")
-    for i in 12:
+    for i in 24:
         check(not main.DrawsFlatHit(victim), "The last shell of a dying tank shows two hits")
         main.ProcessSimulation(DT)
+    # One for the shell and two for the tank itself.
+    check(count() == before + 3, "The last shell of a dying tank did not explode")
     main.DiesFiring(0)
+
+func models(prefix: String) -> int:
+    return world.get_node("MissionUnits/UnitViewport").get_children().filter(func(node): return str(node.name).begins_with(prefix) and not node.is_queued_for_deletion()).size()
+
+## A tank in the black fog shoots at a Grunt, who does not see that far. The shell must not point back at the tank.
+func out_of_the_fog():
+    var at := Vector2(700, -500)
+    await start(at)
+    var grunt: int = main.Spawn("unit_grunt", false, at)
+    for i in 12: main.ProcessSimulation(DT)
+    var tank: int = main.Spawn("unit_tank", true, at - Vector2(186, 0))
+    main.Attack(tank, grunt)
+    var rounds: MeshInstance3D = world.get_node("MissionUnits/UnitViewport/TankRounds")
+    var seen := 0
+    for i in 400:
+        main.ProcessSimulation(DT)
+        if not rounds.visible or rounds.mesh.get_surface_count() == 0: continue
+        check(not main.IsKnown(main.Place(tank)), "The tank is not in the fog, so this shows nothing")
+        var edge: float = main.Place(grunt).x
+        while main.IsKnown(Vector2(edge - 2, main.Place(grunt).y)): edge -= 2
+        seen += 1
+        # The glow around the shell is about half a meter wide.
+        var from: float = rounds.mesh.get_aabb().position.x
+        check(from > edge / 24 - 0.7, "The shot is drawn %.1f m into the fog" % (edge / 24 - from))
+        if errors: return
+        if seen > 20: break
+    check(seen > 20, "The tank in the fog did not shoot")
+
+func hull(tank: int) -> Vector3:
+    for model in world.get_node("MissionUnits/UnitViewport").get_children():
+        if str(model.name).begins_with("Model_%d_" % tank): return model.basis.z
+    return Vector3.ZERO
+
+## It backs up over a short distance and turns round for a long one. It never spins on the spot.
+func steady():
+    # A stretch of the yard with nothing to drive around.
+    var at := Vector2(-440, 130)
+    await start(at)
+    var tank: int = main.Spawn("unit_medium_tank", false, at - Vector2(200, 0))
+    main.Move(tank, at)
+    for i in 180: main.ProcessSimulation(DT)
+    check(hull(tank).x > 0.97, "It does not look where it drove: %s" % hull(tank))
+    main.Move(tank, at - Vector2(80, 0))
+    for i in 120:
+        main.ProcessSimulation(DT)
+        check(hull(tank).x > 0.8, "It turned round for three meters: %s" % hull(tank))
+    # Off camera and back again, it still stands the way it was parked.
+    camera.position = at + Vector2(4000, 0)
+    for i in 10: main.ProcessSimulation(DT)
+    camera.position = at
+    main.ProcessSimulation(DT)
+    check(hull(tank).x > 0.97, "The parked tank turned round while nobody was looking: %s" % hull(tank))
+    # 5.4 meters are more than the 5 it drives backwards.
+    main.Move(tank, at - Vector2(210, 0))
+    var turned := 0.0
+    for i in 200:
+        var before := hull(tank)
+        main.ProcessSimulation(DT)
+        turned += before.angle_to(hull(tank))
+    check(hull(tank).x < -0.9 and turned < PI * 1.25, "Turning round took %d degrees and ended at %s" % [rad_to_deg(turned), hull(tank)])
 
 ## Three Heavy Tanks into a squad in formation, the busiest a small fight gets.
 func volley():
@@ -195,6 +274,8 @@ func run():
     await seen_late()
     await last_shell()
     await dying_shot()
+    await out_of_the_fog()
+    await steady()
     await volley()
     main.queue_free()
     await process_frame

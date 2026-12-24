@@ -16,6 +16,7 @@ public partial class VehicleRtsModel : Node3D
     private MeshInstance3D? _tracks;
     private Node3D? _barrel;
     private Vector3 _batteryPosition;
+    private Vector3 _barrelTip;
     private MultiMesh? _wheels;
 
     public override void _Ready()
@@ -27,6 +28,8 @@ public partial class VehicleRtsModel : Node3D
             _pivot = model.GetNode<Node3D>("Turret");
             _barrel = _pivot.GetNode<Node3D>("Barrel");
             _batteryPosition = _barrel.Position;
+            var barrel = ((MeshInstance3D)_barrel).GetAabb();
+            _barrelTip = barrel.GetCenter() with { Z = barrel.End.Z };
         }
         else
         {
@@ -52,6 +55,9 @@ public partial class VehicleRtsModel : Node3D
     }
 
     internal GeometryInstance3D[] Surfaces => _surfaces;
+
+    /// <summary>The end of the gun in world space. Without a gun, the middle.</summary>
+    internal Vector3 Muzzle => _barrel is { } barrel ? barrel.GlobalTransform * _barrelTip : GlobalPosition;
 
     public void SetEnemy(bool enemy)
     {
@@ -85,7 +91,7 @@ public partial class VehicleRtsModel : Node3D
         if (_tracks != null && _barrel != null)
         {
             _tracks.SetInstanceShaderParameter(Travel, meters);
-            _barrel.Position = _batteryPosition + Vector3.Forward * (0.18f * Mathf.Clamp(recoil, 0, 1));
+            _barrel.Position = _batteryPosition + Vector3.Forward * (0.34f * Mathf.Clamp(recoil, 0, 1));
         }
         if (_wheels == null)
             return;

@@ -109,6 +109,12 @@ internal sealed class InfantryCombatMotion
         _player.Seek(_readyOffset, true);
     }
 
+    // On return from fog or camera culling, show a fresh shot but not the tail of an older one.
+    private bool HasFired(UnitState unit) => _lastFlash is { } last ? unit.AttackFlashSeconds > last : unit.JustAttacked;
+
+    /// <summary>He has fired in the simulation, but nobody has seen or heard it yet.</summary>
+    public bool OwesShot(UnitState unit) => _act == Act.Raise || HasFired(unit);
+
     public float Apply(UnitState unit, float yaw, float facing, float distance, float delta, MissionUnitLayer layer)
     {
         _hold = Mathf.Max(0, _hold - delta);
@@ -125,8 +131,7 @@ internal sealed class InfantryCombatMotion
                 _player.Seek(_readyOffset, true);
             }
         }
-        // On return from fog or camera culling, show a fresh shot but not the tail of an older one.
-        var fired = _lastFlash is { } last ? unit.AttackFlashSeconds > last : unit.JustAttacked;
+        var fired = HasFired(unit);
         _lastFlash = unit.AttackFlashSeconds;
         if (fired && unit.LastAttackTargetPosition is { } hit)
         {
@@ -149,7 +154,10 @@ internal sealed class InfantryCombatMotion
             {
                 if (_act != Act.Run) Play(Act.Run, Kneeling ? 0.18 : 0.115);
                 Kneeling = false;
+                var before = _stride;
                 _stride = (_stride + distance / _kit.StrideMeters) % 1;
+                // One foot comes down at the start of the clip and the other in the middle.
+                if (_stride < before || before < 0.5f && _stride >= 0.5f) layer.Step(unit, _root.Position);
             }
             else if (_act is Act.KneelDown or Act.KneelDownAim)
             {
@@ -193,6 +201,7 @@ internal sealed class InfantryCombatMotion
             else if (_targetId is { } id) end = layer.BuildingImpact(id, muzzle, end);
             _shot ??= new InfantryShot(_root, _kit.Role);
             _shot.Start(muzzle, end, _root.Basis.Z, lands);
+            layer.Fired?.Invoke(unit);
         }
         else
         {

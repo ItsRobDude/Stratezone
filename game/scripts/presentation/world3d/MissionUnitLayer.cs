@@ -1,4 +1,5 @@
 using Godot;
+using Stratezone.Presentation.Sound;
 using Stratezone.Simulation;
 using Units = Stratezone.Simulation.ContentIds.Units;
 
@@ -14,12 +15,19 @@ public partial class MissionUnitLayer : Sprite2D
     private readonly List<FallenSoldier> _fallen = [];
     /// <summary>Whether a place on the map is the hole of a collapsed bridge. Nothing can lie there.</summary>
     public Func<Vector2, bool> IsOverGap { private get; set; } = _ => false;
+    /// <summary>Whether the player has discovered a place on the map.</summary>
+    public Func<Vector2, bool> IsKnown { private get; set; } = _ => true;
+    internal GameSounds? Sounds { get; init; }
+    /// <summary>A barrel flashed, a soldier's or a tank's.</summary>
+    internal Action<UnitState>? Fired { get; init; }
     private BloodStains _blood = null!;
     private MeshInstance3D _shadows = null!;
     private HeightField? _ground;
     // Ids are never used twice, so a dead tank stays in here and its last shell still explains the hit on its target.
     private readonly Dictionary<int, float> _shellFlashes = [];
-    private readonly List<(Vector3 Gun, Vector3 Center, int? TargetId, float Radius)> _landing = [];
+    private readonly List<Shell> _shells = [];
+    private readonly TankRounds _rounds = new();
+    private readonly List<BridgeState> _fallingBridges = [];
     private ShellBursts _bursts = null!;
     private readonly Dictionary<string, PackedScene?> _scenes = [];
     private readonly SubViewport _viewport = new()
@@ -66,6 +74,7 @@ public partial class MissionUnitLayer : Sprite2D
         });
         _viewport.AddChild(_blood = new BloodStains());
         _viewport.AddChild(_bursts = new ShellBursts());
+        _viewport.AddChild(_rounds);
         ReadyDamage();
     }
 
@@ -114,39 +123,41 @@ public partial class MissionUnitLayer : Sprite2D
     private InfantryCombatMotion? Shooter(int? sourceId) =>
         sourceId is { } id && _models.TryGetValue(id, out var shooter) ? shooter.VisibleShooter : null;
 
+    /// <summary>His model fires on screen, and is heard when it does.</summary>
+    internal bool ShowsShotsOf(int unitId) => Shooter(unitId) != null || VisibleTank(unitId) != null;
+
+    private MissionUnitModel? VisibleTank(int unitId) => ShotTarget(unitId) is { IsVehicle: true } tank ? tank : null;
+
+    internal void Hear(Sfx sfx, Vector3 at, float pitch = 1, float strength = 1) => Sounds?.Play(sfx, new Vector2(at.X, at.Z) * PixelsPerMeter, pitch, strength);
+
+    /// <summary>A foot touches the ground.</summary>
+    internal void Step(UnitState unit, Vector3 at)
+    {
+        var heavy = unit.Definition.Id == Units.Guardian;
+        // From high up nobody hears boots.
+        Hear(heavy ? Sfx.FootstepHeavy : Sfx.FootstepLight, at, unit.Definition.Id switch { Units.Cadet => 1.15f, Units.Grunt => 0.9f, _ => 1 }, IsFarZoom ? 0.35f : 1);
+    }
+
     // These attacks draw their own hit, so the flat hit marker stays off.
     private bool DrawsHits(int? sourceId) =>
         Shooter(sourceId) != null || (sourceId is { } id && _shellFlashes.ContainsKey(id));
 
-    /// <summary>Explode where the simulation centred the damage, even when the gun itself is off camera.</summary>
-    private void WatchShells(UnitState unit)
-    {
-        if (unit.Definition.AreaRadius <= 0) return;
-        var fired = unit.AttackFlashSeconds > _shellFlashes.GetValueOrDefault(unit.EntityId);
-        _shellFlashes[unit.EntityId] = unit.AttackFlashSeconds;
-        if (!fired || unit.LastAttackTargetPosition is not { } hit) return;
-        var gun = Ground(new Vector2(unit.Position.X, unit.Position.Y)) + Vector3.Up * 1.6f;
-        _landing.Add((gun, Ground(new Vector2(hit.X, hit.Y)), unit.LastAttackTargetId, unit.Definition.AreaRadius));
-    }
-
-    // Waits until this frame's buildings stand, or a shell would miss the walls of one that just came into view.
-    private void LandShells()
-    {
-        foreach (var (gun, center, targetId, radius) in _landing)
-        {
-            var chest = center + Vector3.Up;
-            // A building's damage is centred inside it and stays there, so show a smaller hit on the near wall.
-            var wall = targetId is { } id ? BuildingImpact(id, gun, chest) : chest;
-            if (wall != chest) _bursts.Burst(wall, radius * 0.6f, ground: false);
-            else _bursts.Burst(center, radius, ground: !OverGap(center));
-        }
-        _landing.Clear();
-    }
-
     private bool OverGap(Vector3 point) => IsOverGap(new Vector2(point.X, point.Z) * PixelsPerMeter);
 
-    /// <summary>It goes down in a row of explosions, with everything that lay on it. The ground pass swaps the model.</summary>
-    public void BridgeFell(BridgeState bridge, bool seen)
+    /// <summary>It goes down in a row of explosions, with everything that lay on it.</summary>
+    /// <param name="swapModel">Leaves the ruin in its place.</param>
+    public void BridgeFell(BridgeState bridge, bool seen, Action swapModel)
+    {
+        _fallingBridges.Add(bridge);
+        AfterTheShell(bridge.LastAttackerId, () =>
+        {
+            _fallingBridges.Remove(bridge);
+            swapModel();
+            CollapseBridge(bridge, seen);
+        });
+    }
+
+    private void CollapseBridge(BridgeState bridge, bool seen)
     {
         foreach (var body in _fallen.Where(body => OverGap(body.Position)).ToArray())
         {
@@ -163,6 +174,7 @@ public partial class MissionUnitLayer : Sprite2D
         if (!seen) return;
         var half = bridge.Definition.Shape == "circle" ? Vector2.One * bridge.Definition.Radius : new Vector2(bridge.Definition.Size.X, bridge.Definition.Size.Y) / 2;
         var middle = Ground(new Vector2(bridge.Center.X, bridge.Center.Y));
+        Hear(Sfx.BridgeFalls, middle);
         foreach (var spot in new Vector2[] { new(-0.5f, 0.3f), new(-0.2f, -0.5f), new(0, 0.2f), new(0.25f, -0.2f), new(0.5f, 0.5f) })
             _bursts.Burst(middle + new Vector3(spot.X * half.X, 0, spot.Y * half.Y) / PixelsPerMeter, 1.5f, ground: false);
     }
@@ -205,7 +217,8 @@ public partial class MissionUnitLayer : Sprite2D
             model = new MissionUnitModel(root, state);
             _models.Add(state.EntityId, model);
         }
-        view.HasOutgoingTracer = model.HasWeaponClips;
+        // Tanks draw their own shot as well.
+        view.HasOutgoingTracer = model.HasWeaponClips || state.Definition.AreaRadius > 0;
         model.Present(view, delta, this);
     }
 
@@ -214,6 +227,21 @@ public partial class MissionUnitLayer : Sprite2D
     {
         // He may have fired in the same step that killed him.
         WatchShells(unit);
+        if (!unit.IsDestroyed)
+        {
+            Bury(unit, known);
+            return;
+        }
+        // His barrel never got to flash, but the shot did its damage.
+        if (Shooter(unit.EntityId)?.OwesShot(unit) == true) Fired?.Invoke(unit);
+        // Whoever goes down with a bridge falls when it does.
+        var at = unit.Position;
+        var killer = _fallingBridges.Find(bridge => bridge.Contains(at))?.LastAttackerId ?? unit.LastIncomingAttackerId;
+        AfterTheShell(killer, () => Bury(unit, known));
+    }
+
+    private void Bury(UnitState unit, bool known)
+    {
         _models.Remove(unit.EntityId, out var model);
         if (unit.IsDestroyed && IsOverGap(new Vector2(unit.Position.X, unit.Position.Y)))
         {
@@ -244,7 +272,7 @@ public partial class MissionUnitLayer : Sprite2D
     /// <summary>After this frame's buildings and units.</summary>
     public void AdvanceEffects(float delta)
     {
-        LandShells();
+        FireShells(delta);
         AdvanceCollapsed(delta);
         _fallen.RemoveAll(body => !body.Advance(delta));
         _blood.Advance(delta);
@@ -260,7 +288,10 @@ public partial class MissionUnitLayer : Sprite2D
         _fallen.Clear();
         _blood.Clear();
         _shellFlashes.Clear();
-        _landing.Clear();
+        _shells.Clear();
+        _dying.Clear();
+        _fallingBridges.Clear();
+        _rounds.Clear();
         _bursts.Clear();
         ClearDamage();
         ClearBuildings();

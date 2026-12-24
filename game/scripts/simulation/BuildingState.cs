@@ -26,6 +26,8 @@ public sealed class BuildingState
     public float Health { get; private set; }
     public bool IsPowered { get; internal set; }
     public float AttackCooldownRemaining { get; internal set; }
+    /// <summary>Where its last shot went. Only for show.</summary>
+    public SimVector2? LastAttackTargetPosition { get; internal set; }
     public int? LastIncomingAttackerId { get; private set; }
     public SimVector2? LastIncomingAttackOrigin { get; private set; }
     public float HitFlashSeconds { get; private set; }

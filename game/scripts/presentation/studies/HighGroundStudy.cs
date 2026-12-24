@@ -2,7 +2,7 @@ using Godot;
 using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
 
-/// <summary>Any mission, for tools/verify_high_ground.gd, verify_bridges.gd and verify_damage.gd. The script works like the player does, on the picture.</summary>
+/// <summary>Any mission, for tools/verify_high_ground.gd, verify_bridges.gd, verify_damage.gd and verify_sounds.gd. The script works like the player does, on the picture.</summary>
 public partial class HighGroundStudy : Main
 {
     private void Open(string missionId)
@@ -17,6 +17,30 @@ public partial class HighGroundStudy : Main
         enemy ? ContentIds.Factions.PrivateMilitary : ContentIds.Factions.PlayerExpedition, Sim(at)).EntityId;
 
     private void Move(int id, Vector2 to) => Simulation!.CommandUnitMove(id, Sim(to));
+
+    private void Attack(int unit, int target) => Simulation!.CommandUnitAttackUnit(unit, target);
+
+    private void AttackBuilding(int unit, int target) => Simulation!.CommandUnitAttackBuilding(unit, target);
+
+    private (int Id, int Steps, bool Fired) _doomed;
+
+    /// <summary>This one is killed so many simulation steps after its next shot. With 0 it dies in the same step.</summary>
+    private void DiesFiring(int id, int steps) => _doomed = (id, steps, false);
+
+    protected override bool StepSimulation(RtsSimulation simulation)
+    {
+        var stepped = base.StepSimulation(simulation);
+        if (simulation.Units.FirstOrDefault(unit => unit.EntityId == _doomed.Id) is not { IsDestroyed: false } unit) return stepped;
+        _doomed.Fired |= unit.JustAttacked;
+        if (_doomed.Fired && _doomed.Steps-- == 0) unit.ApplyDamage(99999, "debug");
+        return stepped;
+    }
+
+    private void Repair(int unit, int building) => Simulation!.CommandUnitRepairBuilding(unit, building);
+
+    /// <summary>Seconds until it can fire again.</summary>
+    private float Cooldown(int id) => Simulation!.Units.FirstOrDefault(unit => unit.EntityId == id)?.AttackCooldownRemaining ??
+        Simulation.Buildings.FirstOrDefault(building => building.EntityId == id)?.AttackCooldownRemaining ?? 0;
 
     private Vector2 Place(int id)
     {
@@ -77,6 +101,15 @@ public partial class HighGroundStudy : Main
     private void HurtBridge(string id, float amount) => Simulation!.DebugDamageBridge(id, amount);
 
     private bool HasHills() => !GroundLift.IsFlat;
+
+    /// <summary>Everything that stands in a wood or on a rock. A script can put it there, the game's own rules never would.</summary>
+    private string[] Misplaced() =>
+    [
+        .. Simulation!.Buildings.Where(building => !building.IsDestroyed && Simulation.Map!.BlocksBuildingAt(building.Footprint))
+            .Select(building => $"{building.FactionId} {building.Definition.Id} at {building.Position.X:0}, {building.Position.Y:0}"),
+        .. Simulation.Units.Where(unit => !unit.IsDestroyed && Simulation.Map!.BlocksMovementAt(unit.Position, 0))
+            .Select(unit => $"{unit.FactionId} {unit.Definition.Id} at {unit.Position.X:0}, {unit.Position.Y:0}")
+    ];
 
     private float Height(Vector2 at) => GroundLift.HeightAt(at);
 

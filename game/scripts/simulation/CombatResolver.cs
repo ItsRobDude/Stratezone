@@ -94,6 +94,7 @@ internal static class CombatResolver
             null,
             units,
             buildings);
+        attacker.LastAttackTargetPosition = directTarget.Position;
         attacker.AttackCooldownRemaining = MathF.Max(0.05f, attacker.Definition.AttackCooldown);
         return destroyedBuilding;
     }
@@ -123,6 +124,7 @@ internal static class CombatResolver
             directTarget,
             units,
             buildings);
+        attacker.LastAttackTargetPosition = directTarget.Position;
         attacker.AttackCooldownRemaining = MathF.Max(0.05f, attacker.Definition.AttackCooldown);
         return destroyedBuilding;
     }

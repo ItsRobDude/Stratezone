@@ -5,20 +5,12 @@ namespace Stratezone.Presentation.World3D;
 /// <summary>One reusable, depth-tested effect per firing soldier. Positions stay in world space.</summary>
 internal sealed class InfantryShot
 {
-    private static readonly StandardMaterial3D Material = new()
-    {
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-        VertexColorUseAsAlbedo = true,
-        CullMode = BaseMaterial3D.CullModeEnum.Disabled
-    };
     private readonly Color _core;
     private readonly Color _edge;
     private readonly bool _energy;
     private readonly float _size;
     private readonly MeshInstance3D _node;
-    private readonly ImmediateMesh _mesh = new();
-    private Basis _camera;
+    private readonly GlowBrush _brush = new();
     private Vector3 _origin;
     private Vector3 _target;
     private Vector3 _forward;
@@ -36,7 +28,7 @@ internal sealed class InfantryShot
         _edge = _energy ? new Color(0.13f, 0.66f, 2.25f) : new Color(1.9f, 0.54f, 0.075f);
         _node = new MeshInstance3D
         {
-            Name = role == "rifleman" ? "RifleShot" : "InfantryShot", Mesh = _mesh, TopLevel = true,
+            Name = role == "rifleman" ? "RifleShot" : "InfantryShot", Mesh = _brush.Mesh, TopLevel = true,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         parent.AddChild(_node);
@@ -72,9 +64,7 @@ internal sealed class InfantryShot
             return;
         }
 
-        _camera = _node.GetViewport().GetCamera3D().GlobalBasis;
-        _mesh.ClearSurfaces();
-        _mesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, Material);
+        _brush.Begin(_node);
         if (_age < 0.074f)
         {
             var intensity = 1 - _age / 0.074f;
@@ -124,57 +114,11 @@ internal sealed class InfantryShot
                 Streak(end - velocity * 0.105f, end, 0.018f * (1 - t), new Color(_core, 1 - t));
             }
         }
-        _mesh.SurfaceEnd();
+        _brush.End();
     }
 
-    private void Flame(Vector3 start, Vector3 end, float size)
-    {
-        var width = (end - start).Cross(_camera.Z).Normalized() * (size * _size);
-        var center = start.Lerp(end, 0.34f);
-        var edge = new Color(_edge, 0);
-        for (var side = -1; side <= 1; side += 2)
-        {
-            _mesh.SurfaceSetColor(_core);
-            _mesh.SurfaceAddVertex(center);
-            _mesh.SurfaceSetColor(edge);
-            _mesh.SurfaceAddVertex(center + width * side);
-            _mesh.SurfaceSetColor(_edge);
-            _mesh.SurfaceAddVertex(start);
-            _mesh.SurfaceSetColor(_core);
-            _mesh.SurfaceAddVertex(center);
-            _mesh.SurfaceSetColor(edge);
-            _mesh.SurfaceAddVertex(center + width * side);
-            _mesh.SurfaceAddVertex(end);
-        }
-    }
-
-    private void Streak(Vector3 start, Vector3 end, float size, Color color)
-    {
-        var width = (end - start).Cross(_camera.Z).Normalized() * (size * _size);
-        var middle = start.Lerp(end, 0.43f);
-        _mesh.SurfaceSetColor(color);
-        _mesh.SurfaceAddVertex(start);
-        _mesh.SurfaceAddVertex(middle + width);
-        _mesh.SurfaceAddVertex(end);
-        _mesh.SurfaceAddVertex(start);
-        _mesh.SurfaceAddVertex(end);
-        _mesh.SurfaceAddVertex(middle - width);
-    }
-
-    private void Flare(Vector3 center, float radius, Color color)
-    {
-        radius *= _size;
-        var previous = _camera.X * radius;
-        for (var i = 1; i <= 8; i++)
-        {
-            var angle = i * Mathf.Tau / 8;
-            var next = (_camera.X * Mathf.Cos(angle) + _camera.Y * Mathf.Sin(angle)) * radius;
-            _mesh.SurfaceSetColor(color);
-            _mesh.SurfaceAddVertex(center);
-            _mesh.SurfaceSetColor(new Color(color, 0));
-            _mesh.SurfaceAddVertex(center + previous);
-            _mesh.SurfaceAddVertex(center + next);
-            previous = next;
-        }
-    }
+    // Everything is as big as the weapon.
+    private void Flame(Vector3 start, Vector3 end, float size) => _brush.Flame(start, end, size * _size, _core, _edge);
+    private void Streak(Vector3 start, Vector3 end, float size, Color color) => _brush.Streak(start, end, size * _size, color);
+    private void Flare(Vector3 center, float radius, Color color) => _brush.Flare(center, radius * _size, color);
 }

@@ -200,5 +200,6 @@ func run():
     if not "Steam Deck" in head.processor and not "0405" in head.processor and not "0932" in head.processor:
         print("CROWD This finds problems. Only a run on a real Steam Deck counts for the Deck targets.")
     crowd.queue_free()
-    await process_frame
+    # Godot calls it an error to quit in the middle of a sound.
+    await create_timer(0.3).timeout
     quit(0)

@@ -27,6 +27,8 @@ public partial class MissionUnitLayer
     private readonly List<MeshInstance3D> _beams = [];
     private readonly List<MeshInstance3D> _cables = [];
 
+    internal Vector3? MiddleOf(int buildingId) => _structures.TryGetValue(buildingId, out var building) ? building.Root.Position : null;
+
     internal Vector3 BuildingImpact(int id, Vector3 muzzle, Vector3 target) =>
         _structures.TryGetValue(id, out var building) && (building.Root.Visible || _collapsed.Exists(gone => gone.Id == id))
             ? SurfaceImpact(building.Meshes, muzzle, target) : target;
@@ -99,7 +101,8 @@ public partial class MissionUnitLayer
         if (!_structures.TryGetValue(state.EntityId, out var model) || !model.Root.Visible) return;
         var finish = new Finish(state.FactionId == ContentIds.Factions.PrivateMilitary,
             state.Definition.RequiresPower && !state.IsPowered,
-            state.HitFlashSeconds > 0 && (shooter == null || shooter.ImpactVisible), view.WellDepleted);
+            // A tank shell explodes on the wall, and nothing may cover that up.
+            shooter?.ImpactVisible ?? (state.HitFlashSeconds > 0 && !view.HasIncomingTracer), view.WellDepleted);
         if (model.Applied == finish) return;
         model.Applied = finish;
         foreach (var mesh in model.Meshes)
@@ -132,7 +135,8 @@ public partial class MissionUnitLayer
         {
             material.EmissionEnabled = true;
             material.Emission = new Color("ff8c51");
-            material.EmissionEnergyMultiplier = 0.45f;
+            // Only a hint, so the hits themselves stay visible.
+            material.EmissionEnergyMultiplier = 0.14f;
         }
         return _finishes[(source, finish)] = material;
     }
@@ -220,7 +224,10 @@ public partial class MissionUnitLayer
     /// It falls down and leaves rubble. The shot that did it, and any other on its way, still ends on its walls.
     /// </summary>
     /// <param name="known">Whether the player can see this ground, on camera or not.</param>
-    public void CollapseBuilding(BuildingState building, bool known)
+    public void CollapseBuilding(BuildingState building, bool known) =>
+        AfterTheShell(building.LastIncomingAttackerId, () => Collapse(building, known));
+
+    private void Collapse(BuildingState building, bool known)
     {
         var id = building.EntityId;
         _structures.TryGetValue(id, out var model);

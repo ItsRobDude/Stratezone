@@ -36,6 +36,17 @@ public partial class TankShellStudy : Main
     private int Spawn(string id, bool enemy, Vector2 at) => Simulation!.AddUnit(id,
         enemy ? ContentIds.Factions.PrivateMilitary : ContentIds.Factions.PlayerExpedition, new SimVector2(at.X, at.Y)).EntityId;
 
+    private void Move(int unit, Vector2 to) => Simulation!.CommandUnitMove(unit, new SimVector2(to.X, to.Y));
+
+    private Vector2 Place(int id)
+    {
+        var at = Simulation!.Units.First(u => u.EntityId == id).Position;
+        return new Vector2(at.X, at.Y);
+    }
+
+    /// <summary>Whether the player has discovered this place.</summary>
+    private bool IsKnown(Vector2 at) => Simulation!.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, new SimVector2(at.X, at.Y));
+
     private void Attack(int unit, int target) => Simulation!.CommandUnitAttackUnit(unit, target);
 
     private void AttackBuilding(int unit, int target) => Simulation!.CommandUnitAttackBuilding(unit, target);

@@ -107,6 +107,7 @@ public partial class Main : Node2D
 
         SetupSimulation(ResolveInitialMissionId());
         SetupCamera();
+        SetupSounds();
         SetupUnitLayer();
         SetupHud();
         BriefOverRadio();
@@ -183,23 +184,13 @@ public partial class Main : Node2D
                 return;
             }
 
-            if (HandleStanceHotkey(keyEvent.Keycode))
+            // A key sounds like the button it stands for.
+            if (HandleStanceHotkey(keyEvent.Keycode) ||
+                (upgradeHotkeysFirst && HandleUpgradeHotkey(keyEvent.Keycode)) ||
+                HandleProductionHotkey(keyEvent.Keycode) ||
+                (!upgradeHotkeysFirst && HandleUpgradeHotkey(keyEvent.Keycode)))
             {
-                return;
-            }
-
-            if (upgradeHotkeysFirst && HandleUpgradeHotkey(keyEvent.Keycode))
-            {
-                return;
-            }
-
-            if (HandleProductionHotkey(keyEvent.Keycode))
-            {
-                return;
-            }
-
-            if (!upgradeHotkeysFirst && HandleUpgradeHotkey(keyEvent.Keycode))
-            {
+                _sounds?.Click();
                 return;
             }
 
@@ -307,6 +298,7 @@ public partial class Main : Node2D
         ResetSimulationLoop();
         ResetAlerts();
         _simulation = runtime.Simulation;
+        ResetSounds();
         SetupTerrain();
         FollowGround();
         _mapRegionView?.UpdateFromMap(runtime.Map);
@@ -371,7 +363,8 @@ public partial class Main : Node2D
 
         _commandPanel = new CommandPanelView
         {
-            Name = "CommandPanel"
+            Name = "CommandPanel",
+            Pressed = () => _sounds?.Click()
         };
         _gameHudRoot.AddChild(_commandPanel);
 
@@ -415,6 +408,7 @@ public partial class Main : Node2D
             return;
         }
 
+        _sounds?.Click();
         EnterPlacementMode(availableBuildingIds[index]);
     }
 

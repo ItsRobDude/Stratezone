@@ -26,6 +26,7 @@ public partial class Main
             {
                 var stepped = StepSimulation(_simulation);
                 HandleCommandReceipts();
+                HearStep();
                 SyncWorldViews();
                 PollPlayerKnowledgeAlerts();
                 PrintEnemyDecisions();
@@ -37,6 +38,7 @@ public partial class Main
         HandleCommandReceipts();
         var alpha = _mapEditorEnabled || _simulation.MissionState.Status != MissionStatus.Active ? 1f : _frameClock.Alpha;
         foreach (var view in _simUnitViews.Values) view.RenderInterpolated(alpha);
+        HearFrame((float)delta);
         RefreshWorldPresentation((float)delta);
     }
 

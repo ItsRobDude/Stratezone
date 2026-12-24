@@ -13,11 +13,12 @@ internal sealed class BridgeModels
     // The same size as in tools/art/build_bridge.py.
     private static readonly Vector2 ModelSize = new Vector2(262, 176) / ScaleFactor;
     private readonly List<(BridgeState State, Node3D Whole, Node3D Broken)> _bridges = [];
+    private readonly HashSet<BridgeState> _falling = [];
 
     /// <summary>Where traffic wears the ground at both ends: the middle and half the size of each spot.</summary>
     public List<Vector4> Approaches { get; } = [];
 
-    /// <summary>The bridges that fell since the last update.</summary>
+    /// <summary>The bridges that fell since the last update. They look whole until somebody calls Collapse.</summary>
     public List<BridgeState> Fallen { get; } = [];
 
     /// <summary>False when the models are missing.</summary>
@@ -53,24 +54,38 @@ internal sealed class BridgeModels
             var half = along * 0.3f + along.Orthogonal().Abs() * size.Y * 0.32f;
             foreach (var end in new[] { at - along * (size.X / 2 - 0.5f), at + along * (size.X / 2 - 0.5f) })
                 Approaches.Add(new Vector4(end.X, end.Y, half.X, half.Y));
-            _bridges.Add((state, Place(whole, "Whole"), Place(broken, "Broken")));
+            var bridge = (state, Place(whole, "Whole"), Place(broken, "Broken"));
+            _bridges.Add(bridge);
+            Show(bridge);
         }
-        Update();
         return true;
     }
 
-    /// <summary>True when a bridge looks different from the last time.</summary>
+    /// <summary>True when a bridge was repaired and looks different now.</summary>
     public bool Update()
     {
         var changed = false;
         Fallen.Clear();
-        foreach (var (state, whole, broken) in _bridges)
+        foreach (var bridge in _bridges)
         {
-            if (whole.Visible && !state.IsIntact) Fallen.Add(state);
-            changed |= whole.Visible != state.IsIntact || broken.Visible == state.IsIntact;
-            whole.Visible = state.IsIntact;
-            broken.Visible = !state.IsIntact;
+            if (bridge.Whole.Visible == bridge.State.IsIntact) continue;
+            if (bridge.State.IsIntact)
+            {
+                Show(bridge);
+                changed = true;
+            }
+            else if (_falling.Add(bridge.State)) Fallen.Add(bridge.State);
         }
         return changed;
+    }
+
+    /// <summary>The shell has arrived.</summary>
+    public void Collapse(BridgeState state) => Show(_bridges.Find(bridge => bridge.State == state));
+
+    private void Show((BridgeState State, Node3D Whole, Node3D Broken) bridge)
+    {
+        _falling.Remove(bridge.State);
+        bridge.Whole.Visible = bridge.State.IsIntact;
+        bridge.Broken.Visible = !bridge.State.IsIntact;
     }
 }

@@ -15,10 +15,9 @@ internal sealed class MissionUnitModel
     private readonly GruntMotion? _worker;
     private readonly InfantryCombatMotion? _shooter;
     private bool _placed;
-    private float _travel;
+    private bool _everPlaced;
+    private readonly VehicleMotion? _motion;
     private float _yaw;
-    private float _turret;
-    private float _radar;
     private float _untilPose;
     private readonly Blaze? _blaze;
     private float _dustOwed;
@@ -35,8 +34,8 @@ internal sealed class MissionUnitModel
         {
             _vehicle = vehicle;
             _vehicle.SetEnemy(enemy);
+            _motion = new VehicleMotion(root, vehicle, unit);
             _blaze = MissionUnitLayer.VehicleFires(unit.Definition.Id);
-            _radar = unit.EntityId;
             Girth = unit.Definition.CollisionRadius;
         }
         else
@@ -53,6 +52,7 @@ internal sealed class MissionUnitModel
     /// <summary>Half as wide as this vehicle, in meters. Nothing for a soldier.</summary>
     public float Girth { get; }
     public bool HasWeaponClips => _shooter != null;
+    public bool IsVehicle => _vehicle != null;
     public InfantryCombatMotion? VisibleShooter => _placed ? _shooter : null;
     public Vector3? VisiblePosition => _placed ? _root.Position : null;
     public float ChestHeight => _shooter is { Kneeling: true } ? KneelingChest : StandingChest;
@@ -72,6 +72,12 @@ internal sealed class MissionUnitModel
         _owedTime = _owedDistance = 0;
         _placed = false;
     }
+
+    /// <summary>Turns the gun to a shot. True once it points there.</summary>
+    public bool Swing(Vector3 target, float delta) => _motion!.Swing(target, delta);
+
+    /// <returns>The end of the barrel and the direction it points.</returns>
+    public (Vector3 Muzzle, Vector3 Forward) Fire(Vector3 target, int? targetId) => _motion!.Fire(target, targetId);
 
     /// <summary>Hands the model over to a body when the soldier died in view.</summary>
     public FallenSoldier? Fall(UnitState unit, BloodStains blood)
@@ -114,23 +120,16 @@ internal sealed class MissionUnitModel
         if (appeared)
         {
             _root.Show();
-            _yaw = _turret = facing;
+            _yaw = facing;
+            // One that stood still meanwhile stands as it was left. It may have backed into its place.
+            if (!_everPlaced || _root.Position.DistanceTo(anchor) > 0.1f) _motion?.Appear(facing);
+            _everPlaced = true;
             _placed = true;
         }
-        var kick = Mathf.Clamp(unit.AttackFlashSeconds / 0.22f, 0, 1);
-        kick *= kick;
         if (_vehicle != null)
         {
-            _travel += distance;
-            var bearing = distance > 0.0001f ? Mathf.Atan2(movement.X, movement.Z) : _yaw;
-            var steer = Mathf.AngleDifference(_yaw, bearing);
-            _yaw = Mathf.RotateToward(_yaw, bearing, 5.2f * delta);
-            _radar = Mathf.PosMod(_radar + delta * 1.65f, Mathf.Tau);
-            _turret = Mathf.RotateToward(_turret, facing, 9f * delta);
-            var pivot = unit.Definition.Id == ContentIds.Units.Rover ? _radar : _turret - _yaw;
-            _vehicle.SetPose(_travel, pivot, steer, kick);
             _root.Position = anchor;
-            _root.Rotation = Vector3.Up * _yaw;
+            _motion!.Advance(movement, delta, layer);
             if (_blaze!.Advance(layer.Puffs, _root.Transform, Blaze.Stage(unit.Health, unit.Definition.Health), delta, appeared))
                 _vehicle.SetHurt(_blaze.Soot, unit.EntityId * 0.37f % 1);
             Dust(layer.Puffs, distance);
@@ -148,7 +147,7 @@ internal sealed class MissionUnitModel
             _untilPose = Mathf.PosMod(_untilPose, FarPoseSeconds);
             (delta, distance, _owedTime, _owedDistance) = (_owedTime, _owedDistance, 0, 0);
             if (_shooter != null) _yaw = _shooter.Apply(unit, _yaw, facing, distance, delta, layer);
-            else if (_worker != null) _yaw = _worker.Apply(unit, _yaw, facing, distance, delta);
+            else if (_worker != null) _yaw = _worker.Apply(unit, _yaw, facing, distance, delta, layer);
         }
     }
 

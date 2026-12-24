@@ -37,9 +37,11 @@ public partial class Main
         _unitLayer?.UseGround(ground);
     }
 
+    private bool IsKnownToPlayer(Vector2 at) => _simulation?.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, ToSim(at)) == true;
+
     private void SetupUnitLayer()
     {
-        _unitLayer = new MissionUnitLayer { Name = "MissionUnits", IsOverGap = at => _simulation?.IsOverGap(ToSim(at)) == true };
+        _unitLayer = new MissionUnitLayer { Name = "MissionUnits", Sounds = _sounds, Fired = HearFlash, IsOverGap = at => _simulation?.IsOverGap(ToSim(at)) == true, IsKnown = IsKnownToPlayer };
         _worldRoot!.AddChild(_unitLayer);
     }
 
@@ -182,8 +184,9 @@ public partial class Main
         }
 
         _terrain?.UpdateGround(_simulation);
-        foreach (var bridge in _terrain?.FallenBridges ?? [])
-            _unitLayer?.BridgeFell(bridge, _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center));
+        if (_terrain is { } terrain)
+            foreach (var bridge in terrain.FallenBridges)
+                _unitLayer?.BridgeFell(bridge, _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center), () => terrain.Collapse(bridge));
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
         var liveBuildingIds = new HashSet<int>();

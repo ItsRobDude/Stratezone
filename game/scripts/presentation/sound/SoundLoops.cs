@@ -1,0 +1,118 @@
+using Godot;
+using Stratezone.Presentation.World3D;
+
+namespace Stratezone.Presentation.Sound;
+
+/// <summary>Engines, fires and the background: sounds that go on, and swell and fade instead of starting and stopping.</summary>
+internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
+{
+    // From silent to full in about a third of a second. The background takes its time.
+    private const float SwellPerSecond = 3.2f;
+    private const float BackgroundPerSecond = 0.5f;
+
+    private sealed class Loop
+    {
+        public required Hum Hum { get; init; }
+        /// <summary>One of the two. The background comes from everywhere.</summary>
+        public AudioStreamPlayer2D? Near { get; init; }
+        public AudioStreamPlayer? Around { get; init; }
+        public int Source { get; set; }
+        public float Strength { get; set; }
+        public float Wanted { get; set; }
+        public float Pitch { get; set; } = 1;
+    }
+
+    private readonly List<Loop> _loops = [];
+    private readonly List<(Hum Hum, int Source, Vector2 Canvas, float Strength, float Pitch)> _sources = [];
+
+    public override void _Ready()
+    {
+        foreach (var hum in Enum.GetValues<Hum>())
+        {
+            var sound = SoundBank.Of(hum);
+            if (SoundBank.LoadLoop(sound.File) is not { } stream) continue;
+            for (var i = 0; i < sound.AtOnce; i++)
+            {
+                var near = hum < Hum.Meadow ? GameSounds.Speaker() : null;
+                var around = near == null ? new AudioStreamPlayer { Bus = GameSounds.BusName } : null;
+                if (near != null) near.Stream = stream;
+                if (around != null) around.Stream = stream;
+                AddChild((Node?)near ?? around);
+                _loops.Add(new Loop { Hum = hum, Near = near, Around = around });
+            }
+        }
+    }
+
+    /// <summary>Has to be said again every frame, or it fades.</summary>
+    /// <param name="source">Which vehicle or building it is, so its sound stays with it.</param>
+    /// <param name="at">On the map.</param>
+    /// <param name="pitch">Lower is bigger.</param>
+    public void Hold(Hum hum, int source, Vector2 at, bool known, float pitch = 1)
+    {
+        var canvas = GroundLift.ToCanvas(at);
+        var strength = known && !sounds.Muted ? sounds.Nearness(canvas, SoundBank.Of(hum).Reach) : 0;
+        if (strength > 0) _sources.Add((hum, source, canvas, strength, pitch));
+    }
+
+    public void Background(Hum hum, float strength) => _sources.Add((hum, 0, Vector2.Zero, sounds.Muted ? 0 : strength, 1));
+
+    public void Advance(float delta)
+    {
+        foreach (var loop in _loops) loop.Wanted = 0;
+        foreach (var kind in _sources.GroupBy(source => source.Hum))
+        {
+            var loops = _loops.Where(loop => loop.Hum == kind.Key).ToList();
+            var nearest = kind.OrderByDescending(source => source.Strength).Take(loops.Count).ToList();
+            // First the ones that are already heard, then the new ones on whatever has gone quiet.
+            foreach (var source in nearest.OrderBy(source => loops.Exists(loop => loop.Source == source.Source && loop.Strength > 0) ? 0 : 1).ToList())
+            {
+                var loop = loops.Find(loop => loop.Source == source.Source && loop.Strength > 0) ?? loops.Find(loop => loop.Strength <= 0);
+                if (loop == null) continue;
+                loops.Remove(loop);
+                loop.Source = source.Source;
+                loop.Wanted = source.Strength;
+                loop.Pitch = source.Pitch;
+                if (loop.Near != null) loop.Near.Position = source.Canvas;
+            }
+        }
+        _sources.Clear();
+        foreach (var loop in _loops)
+        {
+            var silent = loop.Strength <= 0;
+            loop.Strength = Mathf.MoveToward(loop.Strength, loop.Wanted, delta * (loop.Around != null ? BackgroundPerSecond : SwellPerSecond));
+            if (silent && loop.Strength <= 0) continue;
+            var decibels = loop.Around != null ? SoundBank.Of(loop.Hum).Decibels + Mathf.LinearToDb(loop.Strength) : sounds.Decibels(SoundBank.Of(loop.Hum), loop.Strength);
+            if (loop.Near != null)
+            {
+                loop.Near.VolumeDb = decibels;
+                // An engine revs up as it swells and dies down as it fades.
+                loop.Near.PitchScale = loop.Pitch * (loop.Hum is Hum.TankEngine or Hum.TankTracks or Hum.RoverEngine ? Mathf.Lerp(0.78f, 1, loop.Strength) : 1);
+            }
+            if (loop.Around != null) loop.Around.VolumeDb = decibels;
+            if (loop.Strength <= 0) Stop(loop);
+            else if (silent && MissionRadio.Audible)
+            {
+                // Two of the same must not run in step, or they sound like one loud one.
+                var from = GD.Randf() * (float)(loop.Near?.Stream ?? loop.Around!.Stream).GetLength();
+                loop.Near?.Play(from);
+                loop.Around?.Play(from);
+            }
+        }
+    }
+
+    private static void Stop(Loop loop)
+    {
+        loop.Near?.Stop();
+        loop.Around?.Stop();
+        loop.Strength = 0;
+    }
+
+    public void Clear()
+    {
+        _sources.Clear();
+        foreach (var loop in _loops) Stop(loop);
+    }
+
+    /// <summary>How strong the strongest one is, from 0 to 1. For tools/verify_sounds.gd.</summary>
+    public float Strength(string hum) => _loops.Where(loop => loop.Hum == Enum.Parse<Hum>(hum)).Select(loop => loop.Strength).DefaultIfEmpty().Max();
+}

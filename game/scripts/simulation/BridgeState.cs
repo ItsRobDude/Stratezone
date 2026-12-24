@@ -36,13 +36,17 @@ public sealed class BridgeState
         return Definition.DistanceTo(position);
     }
 
-    public float ApplyDamage(float amount)
+    /// <summary>Whose shot hurt it last. Only for show.</summary>
+    public int? LastAttackerId { get; private set; }
+
+    public float ApplyDamage(float amount, int? attackerId = null)
     {
         if (amount <= 0.0f || CurrentHealth <= 0.0f)
         {
             return 0.0f;
         }
 
+        LastAttackerId = attackerId;
         var previous = CurrentHealth;
         CurrentHealth = MathF.Max(0.0f, CurrentHealth - amount);
         IsIntact &= CurrentHealth > 0.0f;

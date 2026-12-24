@@ -308,6 +308,14 @@ It photographs any mission as the game draws it, without fog: the whole map, the
 
 `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_high_ground.gd` checks hills the way a player uses them: clicking on them, walking up, selecting on top and building there. `verify_bridges.gd` does the same for the bridges: crossing one, shooting it down and repairing it. `verify_damage.gd` checks the damage stages, repair, rubble, wrecks and dust, and that nothing in the black fog gives itself away. With `--capture` it takes pictures of every stage. They need the runtime GLBs, so the full validator does not run them.
 
+The map photo tool freezes the waves for repeatable comparisons. Run the live check with the 3D models present and a renderer available.
+
+```powershell
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_daylight.gd
+```
+
+It switches from the meadow to the Ridge and back, compares lighting in both viewports, and checks the lake at near and far zoom and after a bridge collapse. It hides the ground from its 3D camera while idle to catch unnecessary redraws. The pan check compares two instants at the same world positions before and after a 48-pixel camera move.
+
 ### Sound Checks
 
 `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_sounds.gd` counts the sounds the game asks for: every weapon once per shot, blasts, engines and tracks, steps, fire, welding, walls and buttons, and nothing from the black fog. It cannot judge how they sound. For that, film a battle with its sound:

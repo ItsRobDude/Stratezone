@@ -6,5 +6,5 @@ void fragment() {
 }
 
 void light() {
-    ALPHA = max(ALPHA, 0.66 * (1.0 - ATTENUATION));
+    ALPHA = max(ALPHA, 0.53 * (1.0 - ATTENUATION));
 }

@@ -16,11 +16,13 @@ public partial class Main
             _terrain = null;
         }
         if (_simulation?.Map is not { } map || _worldRoot == null) return;
+        var daylight = MissionDaylight.For(_activeMissionId);
+        _unitLayer?.UseDaylight(daylight);
         _terrain = _activeMissionId == ContentIds.Missions.FirstLanding ? new MissionMeadow() : MissionLand.Fits(map) ? new MissionLand() : null;
         if (_terrain == null) return;
         _terrain.Name = "MissionTerrain";
         _worldRoot.AddChild(_terrain);
-        if (!_terrain.Build(_simulation, _markersById))
+        if (!_terrain.Build(_simulation, _markersById, daylight))
         {
             // Source-only checkouts can run the game with the map's 2D regions.
             _worldRoot.RemoveChild(_terrain);

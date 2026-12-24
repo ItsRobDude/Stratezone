@@ -20,12 +20,7 @@ public abstract partial class MissionTerrain : Sprite2D
     private readonly Camera3D _camera = new()
     {
         Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 300,
-        Rotation = new(-Mathf.Pi / 4, 0, 0),
-        Environment = new Godot.Environment
-        {
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new("e3edff"), AmbientLightEnergy = 0.62f
-        }
+        Rotation = new(-Mathf.Pi / 4, 0, 0)
     };
     /// <summary>A shader that includes ground.gdshaderinc.</summary>
     protected readonly ShaderMaterial Surface = new();
@@ -42,23 +37,13 @@ public abstract partial class MissionTerrain : Sprite2D
     internal static Vector2 Meters(SimVector2 value) => new(value.X / ScaleFactor, value.Y / ScaleFactor);
 
     /// <summary>False when the models are missing. Source-only checkouts can run the game with the map's 2D regions.</summary>
-    public bool Build(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers)
+    internal bool Build(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers, MissionDaylight.Profile daylight)
     {
         ZIndex = -9;
         AddChild(View);
         Texture = View.GetTexture();
         View.AddChild(_camera);
-        var sun = new DirectionalLight3D
-        {
-            LightColor = new("fff1db"), LightEnergy = 1.55f, ShadowEnabled = true,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            DirectionalShadowMaxDistance = 230, ShadowBias = 0.025f, ShadowNormalBias = 0.6f
-        };
-        View.AddChild(sun);
-        sun.LookAt(new Vector3(0.84f, -1, -0.44f));
-        var fill = new DirectionalLight3D { LightColor = new("bedbff"), LightEnergy = 0.65f };
-        View.AddChild(fill);
-        fill.LookAt(new Vector3(-0.66f, -0.44f, 0.4f));
+        _ = new MissionDaylight(View, _camera, daylight, terrain: true);
 
         foreach (var well in sim.ResourceWells.Take(MaxWells))
         {

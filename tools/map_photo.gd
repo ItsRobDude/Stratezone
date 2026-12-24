@@ -25,6 +25,10 @@ func run():
     root.add_child(stage)
     await process_frame
     stage.Open(mission)
+    # Keep the lake at the same instant for before/after comparisons.
+    var terrain := stage.get_node_or_null("WorldRoot/MissionTerrain") as Sprite2D
+    if terrain and terrain.material is ShaderMaterial:
+        terrain.material.set_shader_parameter("photo_time", 0.)
     if broken: stage.BreakBridges()
     var folder := ProjectSettings.globalize_path("res://../artifacts/map-photos/%s/" % mission)
     DirAccess.make_dir_recursive_absolute(folder)

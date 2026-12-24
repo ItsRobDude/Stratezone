@@ -776,11 +776,17 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 1. **Damage, explosions, smoke and dust** as one job. It helps both levels. The first pass is built, see [Damage and destruction](#damage-and-destruction).
 2. **Sound.** The [effects](sound-effects.md) are built. Music is still missing. Rob makes it with Adobe Firefly, whose terms for games are not checked yet.
 3. **Level 2's enemy.** Both missions share [scouting, defense and recovery](system-contracts.md#campaign-decisions), [independent construction and power routing](system-contracts.md#enemy-construction-and-power) and [learning from attack losses](system-contracts.md#learning-from-attack-losses). Wells at the Ridge also allows expansion to other scouted wells and [Grunt repairs at useful crossings](system-contracts.md#bridge--map-object-system). The [first difficulty pass](wells-at-the-ridge-playtest-notes.md#campaign-pressure-comparison) has scripted comparisons on both missions. Hands-on feedback is still open.
-4. **Lighting and water.** Each level gets its own daylight, and the lake gets some movement. The ground is a still picture that is redrawn only when the camera or the map changes, so ripples need a layer of their own.
+4. **Lighting and water.** The [first pass](#mission-daylight-and-water) is built on both maps. Review the daylight at playing distance and the ripples at the crossings.
 
 Rob plays when he feels like it, and what he says goes into whatever is being worked on. None of these steps waits for a playtest.
 
 Not placed in the order yet: minimap, pause and main menu, height changing range and sight, and freely rotating the camera. Level 2 is finished before new sceneries start. Snow comes with Level 5, and desert is not in the five-level demo.
+
+### Mission daylight and water
+
+[MissionDaylight](../game/scripts/presentation/world3d/MissionDaylight.cs) gives the terrain and the moving models the same world-space sun, sky and fill. First Landing has a high warm sun. Light comes across Wells at the Ridge from the other side, with longer shadows and cooler fill. Mission changes reapply the profile to the persistent unit layer. The lineup and new missions default to the meadow. Adjust the profiles together with a view of the Commander, both factions and a hillside. The terrain caches contact shading under rocks and trees.
+
+The 3D pass still draws the lake bed, shallows, shadows and submerged debris. A second pass over the water mesh marks visible water in the cached texture's alpha channel, with less strength along the banks. The [terrain sprite](../game/scripts/presentation/world3d/ripples.gdshader) adds moving crests and glints in world coordinates below the fog. Rocks, lilies and intact spans hide the water. A bridge changing state updates the cache. A wave does not. Dry maps skip both water passes. See [Map Photos](engineering-standards.md#map-photos) for the rendered checks.
 
 ## Docs And Tools To Update
 

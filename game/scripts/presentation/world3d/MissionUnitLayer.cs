@@ -39,12 +39,11 @@ public partial class MissionUnitLayer : Sprite2D
     private readonly Camera3D _camera = new()
     {
         Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 300,
-        Rotation = new(-Tilt, 0, 0), Environment = new Godot.Environment
-        {
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new("e3edff"), AmbientLightEnergy = 0.62f
-        }
+        Rotation = new(-Tilt, 0, 0)
     };
+    private MissionDaylight _daylight = null!;
+
+    internal void UseDaylight(MissionDaylight.Profile profile) => _daylight.Apply(profile);
 
     public override void _Ready()
     {
@@ -52,17 +51,7 @@ public partial class MissionUnitLayer : Sprite2D
         AddChild(_viewport);
         Texture = _viewport.GetTexture();
         _viewport.AddChild(_camera);
-        var sun = new DirectionalLight3D
-        {
-            LightColor = new("fff1db"), LightEnergy = 1.55f, ShadowEnabled = true,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            DirectionalShadowMaxDistance = 230, ShadowBias = 0.025f, ShadowNormalBias = 0.6f
-        };
-        _viewport.AddChild(sun);
-        sun.LookAt(new Vector3(0.55f, -1, -0.65f));
-        var fill = new DirectionalLight3D { LightColor = new("bedbff"), LightEnergy = 0.84f };
-        _viewport.AddChild(fill);
-        fill.LookAt(new Vector3(-0.66f, -0.44f, 0.4f));
+        _daylight = new MissionDaylight(_viewport, _camera, MissionDaylight.Meadow, terrain: false);
         _viewport.AddChild(_shadows = new MeshInstance3D
         {
             Name = "Shadows", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,

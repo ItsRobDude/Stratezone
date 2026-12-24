@@ -232,7 +232,7 @@ public partial class Main
         }
 
         _uiScaleIndicator.Text = _showingLighting
-            ? L(HighLighting ? "ui.hud.lighting_high" : "ui.hud.lighting_standard")
+            ? LightingLabel()
             : L("ui.hud.scale_indicator", SimulationMessage.Args(("percent", $"{Mathf.RoundToInt(_uiScale * 100.0f)}")));
         _uiScaleIndicator.TooltipText = L("ui.tooltip.ui_scale");
     }

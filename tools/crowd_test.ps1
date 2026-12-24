@@ -13,13 +13,15 @@ pwsh -NoProfile -File tools/crowd_test.ps1
 pwsh -NoProfile -File tools/crowd_test.ps1 -Gpu 1
 pwsh -NoProfile -File tools/crowd_test.ps1 -Quick
 pwsh -NoProfile -File tools/crowd_test.ps1 -HighLighting
+pwsh -NoProfile -File tools/crowd_test.ps1 -UltraLighting
 #>
 param(
     # A second graphics chip, such as the one built into the processor. Godot lists them from 0.
     [int]$Gpu = -1,
     # A few frames per row, to check the test itself. The numbers mean nothing.
     [switch]$Quick,
-    [switch]$HighLighting
+    [switch]$HighLighting,
+    [switch]$UltraLighting
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,7 +36,9 @@ function Invoke-Build([string[]]$Options) {
 $launch = @{ Check = $true; TimeoutSeconds = 900; Script = "res://../tools/crowd_test.gd" }
 $options = @()
 if ($Quick) { $options += "--quick" }
+if ($HighLighting -and $UltraLighting) { throw "Choose either High or Ultra." }
 if ($HighLighting) { $options += "--high-lighting" }
+if ($UltraLighting) { $options += "--ultra-lighting" }
 if ($options.Count) { $launch.UserArgsJson = ConvertTo-Json -InputObject $options -Compress }
 if ($Gpu -ge 0) { $launch.GodotArgs = @("--gpu-index", "$Gpu") }
 

@@ -209,6 +209,8 @@
     "ui.hud.scale_indicator": "UI: {percent}%",
     "ui.hud.lighting_standard": "Lighting quality · Standard",
     "ui.hud.lighting_high": "Lighting quality · High",
+    "ui.hud.lighting_ultra": "Lighting · Ultra (RT)",
+    "ui.hud.lighting_no_rt": "High · RT unavailable",
     "ui.tooltip.ui_scale": "F9 smaller | F10 larger | F8 reset | F11 TV scale | Ctrl+F8 lighting",
     "ui.selection.units_with_builders": "{count} selected | {builders} builder | {combat} combat | build with number keys.",
     "ui.selection.units_combat": "{count} selected | {combat} combat | right click ground/enemy.",

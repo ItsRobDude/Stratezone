@@ -1,7 +1,7 @@
 extends SceneTree
 ## Photographs a mission's map as the game draws it: the whole map, then every place worth a look. Run it with
 ##   pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/map_photo.gd -UserArgsJson '["mission_wells_at_the_ridge"]'
-## More arguments: a zoom ("zoom=0.55"), "bridges=broken", "lighting=high" and your own spots ("ford=-560,-120").
+## More arguments: a zoom ("zoom=0.55"), "bridges=broken", "lighting=high" or "lighting=ultra" and spots ("ford=-560,-120").
 ## The pictures land in artifacts/map-photos/<mission>/.
 
 const SIZE := Vector2i(1600, 900)
@@ -22,8 +22,8 @@ func run():
         elif parts[0] == "bridges": broken = parts[1] == "broken"
         elif parts[0] == "lighting": lighting = parts[1].to_lower()
         else: spots[parts[0]] = Vector2(parts[1].split(",")[0].to_float(), parts[1].split(",")[1].to_float())
-    if lighting not in ["standard", "high"]:
-        push_error("Use lighting=standard or lighting=high")
+    if lighting not in ["standard", "high", "ultra"]:
+        push_error("Use lighting=standard, lighting=high or lighting=ultra")
         quit(1)
         return
     root.size = SIZE
@@ -31,14 +31,21 @@ func run():
     root.add_child(stage)
     await process_frame
     stage.Open(mission)
-    stage.SetHighLighting(lighting == "high")
+    if lighting == "ultra":
+        stage.SetUltraLighting(true)
+        if not stage.get("UltraLighting"):
+            push_error("Ultra requires a 3D mission and a ray tracing pipeline in Forward+")
+            quit(1)
+            return
+    else:
+        stage.SetHighLighting(lighting == "high")
     # Keep the lake at the same instant for before/after comparisons.
     var terrain := stage.get_node_or_null("WorldRoot/MissionTerrain") as Sprite2D
     if terrain and terrain.material is ShaderMaterial:
         terrain.material.set_shader_parameter("photo_time", 0.)
     if broken: stage.BreakBridges()
     var folder := ProjectSettings.globalize_path("res://../artifacts/map-photos/%s/" % mission)
-    if lighting == "high": folder += "high/"
+    if lighting != "standard": folder += lighting + "/"
     DirAccess.make_dir_recursive_absolute(folder)
     if spots.is_empty():
         await shoot(stage, Vector2.ZERO, 0.0, folder + "whole.png")
@@ -54,4 +61,10 @@ func shoot(stage: Node, at: Vector2, zoom: float, path: String):
         stage.Look(at, zoom)
         await process_frame
     await RenderingServer.frame_post_draw
+    if stage.get("UltraLighting"):
+        var ground := stage.get_node("WorldRoot/MissionTerrain")
+        if ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1:
+            push_error("No ray dispatch for " + path)
+            quit(1)
+            return
     root.get_texture().get_image().save_png(path)

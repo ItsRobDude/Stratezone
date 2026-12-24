@@ -40,7 +40,7 @@ func receipt() -> Dictionary:
     return {
         "taken_utc": Time.get_datetime_string_from_system(true),
         "workload": crowd.WorkloadVersion(), "quick": quick,
-        "lighting": "High" if crowd.get("HighLighting") else "Standard",
+        "lighting": "Ultra" if crowd.get("UltraLighting") else ("High" if crowd.get("HighLighting") else "Standard"),
         "commit": git(["rev-parse", "HEAD"]), "dirty": git(["status", "--porcelain"]) != "",
         "os": "%s %s" % [OS.get_distribution_name(), OS.get_version()],
         "processor": OS.get_processor_name(), "graphics": RenderingServer.get_video_adapter_name(),
@@ -157,7 +157,9 @@ func run():
     Engine.max_fps = 0
     crowd = load("res://scenes/studies/CrowdStudy.tscn").instantiate()
     root.add_child(crowd)
-    crowd.SetHighLighting("--high-lighting" in OS.get_cmdline_user_args())
+    var ultra := "--ultra-lighting" in OS.get_cmdline_user_args()
+    if ultra: crowd.SetUltraLighting(true)
+    else: crowd.SetHighLighting("--high-lighting" in OS.get_cmdline_user_args())
     crowd.UseTestPointer = true
     camera = crowd.get_node("GreyboxCamera")
     await process_frame
@@ -177,6 +179,12 @@ func run():
     var name := Time.get_datetime_string_from_system(true).replace(":", "").replace("-", "")
     for row in ROWS:
         var result: Dictionary = await measure(row)
+        if ultra:
+            var ground: Node = crowd.get_node("WorldRoot/MissionTerrain")
+            if not crowd.get("UltraLighting") or ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1:
+                push_error("The requested Ultra pass did not run on " + row[0])
+                quit(1)
+                return
         rows.append(result)
         var change := ""
         for old in (before.rows if before else []):

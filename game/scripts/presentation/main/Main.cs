@@ -135,6 +135,7 @@ public partial class Main : Node2D
         HandleCameraPan(delta);
         HandleMapEditorEdgePan(deltaSeconds);
         ApplyUiScaleIfViewportChanged();
+        CheckLighting();
         UpdateUiScaleIndicator(deltaSeconds);
 
         ProcessSimulation(delta);
@@ -175,7 +176,7 @@ public partial class Main : Node2D
 
             if (keyEvent.Keycode == Key.F8 && keyEvent.CtrlPressed)
             {
-                ToggleLighting();
+                ToggleLighting(keyEvent.ShiftPressed);
                 return;
             }
 

@@ -7,14 +7,23 @@ public partial class Main
     private MissionUnitLayer? _unitLayer;
     private MissionTerrain? _terrain;
     internal bool HighLighting { get; private set; }
+    internal bool UltraLighting { get; private set; }
 
-    internal void SetHighLighting(bool high)
+    internal void SetHighLighting(bool high) => SetLighting(high, false);
+
+    internal void SetUltraLighting(bool ultra) => SetLighting(true, ultra);
+
+    private void SetLighting(bool high, bool ultra)
     {
-        if (HighLighting == high) return;
+        _rayTracingUnavailable = ultra && (_terrain == null || !TerrainRayEffect.Supported);
+        ultra &= !_rayTracingUnavailable;
+        if (HighLighting == high && UltraLighting == ultra) return;
         HighLighting = high;
+        UltraLighting = ultra;
         var daylight = MissionDaylight.For(_activeMissionId);
         _unitLayer?.UseDaylight(daylight, high);
         _terrain?.UseDaylight(daylight, high);
+        _terrain?.TraceDaylight(ultra ? daylight : null);
     }
 
     private void SetupTerrain()
@@ -39,6 +48,7 @@ public partial class Main
             _terrain.QueueFree();
             _terrain = null;
         }
+        else if (UltraLighting) _terrain.TraceDaylight(daylight);
     }
 
     // Everything is drawn at the height of its ground. The editor and the plain 2D map show the map from straight above.

@@ -16,10 +16,11 @@ func wait(seconds: float):
     var until := Time.get_ticks_msec() + seconds * 1000
     while Time.get_ticks_msec() < until: await process_frame
 
-func press(key: Key, ctrl := false):
+func press(key: Key, ctrl := false, shift := false):
     var event := InputEventKey.new()
     event.keycode = key
     event.ctrl_pressed = ctrl
+    event.shift_pressed = shift
     event.pressed = true
     root.push_input(event)
 
@@ -106,6 +107,19 @@ func run():
     main.SetHighLighting(false)
     main.call("RestoreLighting", path)
     check(main.get("HighLighting") == true, "High lighting did not reload from disk")
+    press(KEY_F8, true, true)
+    await process_frame
+    var rd := RenderingServer.get_rendering_device()
+    var supported := rd != null and RenderingServer.get_current_rendering_method() == "forward_plus" and rd.has_feature(RenderingDevice.SUPPORTS_RAYTRACING_PIPELINE)
+    check(main.get("UltraLighting") == supported and main.get("HighLighting"), "Unexpected tier after Ctrl+Shift+F8")
+    check(indicator.visible and ("Ultra" if supported else "unavailable") in indicator.text, "Incorrect RT indicator")
+    main.SetHighLighting(false)
+    main.call("RestoreLighting", path)
+    check(main.get("UltraLighting") == supported and main.get("HighLighting"), "RT preference did not reload")
+    if supported:
+        press(KEY_F8, true, true)
+        await process_frame
+        check(not main.get("UltraLighting") and main.get("HighLighting") and "High" in indicator.text, "Could not return to High")
     # A key that lays out the interface in the same moment must not hide a new size from the camera.
     press(KEY_F8)
     check(main.get("HighLighting") == true and "%" in indicator.text, "Plain F8 did not return to the scale indicator")

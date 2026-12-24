@@ -32,6 +32,11 @@ public abstract partial class MissionTerrain : Sprite2D
     private int _padCount;
     private bool _dirty = true;
     private MissionDaylight _daylight = null!;
+    private TerrainRayScene? _rayScene;
+    private TerrainRayEffect? _rays;
+    private ArrayMesh? _spentOre;
+    internal int RayDispatches => _rays?.Dispatches ?? 0;
+    internal bool RayTracingFailed => _rays?.Failed == true;
 
     public IReadOnlyList<BridgeState> FallenBridges => _bridges.Fallen;
 
@@ -46,13 +51,14 @@ public abstract partial class MissionTerrain : Sprite2D
         View.AddChild(_camera);
         _daylight = new MissionDaylight(View, _camera, terrain: true);
 
+        ArrayMesh? ore = null;
         foreach (var well in sim.ResourceWells.Take(MaxWells))
         {
             var at = Meters(well.Position);
             var seam = new MeshInstance3D
             {
                 Name = $"Bore_{well.Definition.Id}", Position = new Vector3(at.X, sim.Ground?.HeightAt(well.Position) ?? 0, at.Y),
-                Mesh = OreSeam.Build(false), MaterialOverride = MeadowScatter.Matte()
+                Mesh = ore ??= OreSeam.Build(false), MaterialOverride = MeadowScatter.Matte()
             };
             View.AddChild(seam);
             _wellMarks[_wells.Count] = new Vector3(at.X, at.Y, 0);
@@ -82,23 +88,51 @@ public abstract partial class MissionTerrain : Sprite2D
         _dirty = true;
     }
 
+    internal void TraceDaylight(MissionDaylight.Profile? profile)
+    {
+        if (_rays != null)
+        {
+            _camera.Compositor = null;
+            _rays.Release();
+            _rays = null;
+            _rayScene = null;
+        }
+        if (profile != null)
+        {
+            if (_wells.Count > 0) _spentOre ??= OreSeam.Build(true);
+            _rayScene = new TerrainRayScene(View, Surface, _spentOre);
+            _rays = new TerrainRayEffect();
+            _rays.Prepare(_rayScene, profile);
+            _camera.Compositor = new Compositor { CompositorEffects = [_rays] };
+        }
+        _dirty = true;
+    }
+
+    public override void _ExitTree() => TraceDaylight(null);
+
     protected virtual void AlignWater(Camera3D camera) { }
 
     public void Collapse(BridgeState bridge)
     {
         _bridges.Collapse(bridge);
+        _rays?.Refresh(_rayScene!);
         _dirty = true;
     }
 
     public void UpdateGround(RtsSimulation sim)
     {
-        _dirty |= _bridges.Update();
+        var geometryChanged = _bridges.Update();
         for (var i = 0; i < _wells.Count; i++)
         {
             if (!_wells[i].Well.IsDepleted || _wellMarks[i].Z != 0) continue;
-            _wells[i].Seam.Mesh = OreSeam.Build(true);
+            _wells[i].Seam.Mesh = _spentOre ??= OreSeam.Build(true);
             _wellMarks[i].Z = 1;
             Surface.SetShaderParameter("wells", _wellMarks);
+            geometryChanged = true;
+        }
+        if (geometryChanged)
+        {
+            _rays?.Refresh(_rayScene!);
             _dirty = true;
         }
 

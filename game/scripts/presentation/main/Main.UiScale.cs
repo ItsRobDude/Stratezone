@@ -21,6 +21,7 @@ public partial class Main
     private Theme? _plainTheme;
     private Label? _uiScaleIndicator;
     private float _uiScaleIndicatorSecondsRemaining;
+    private bool _showingLighting;
 
     // The project's 1280x720 window is a postage stamp on a 4K television. Scripts and the editor size their own.
     private void FillScreen()
@@ -85,7 +86,7 @@ public partial class Main
             Visible = false
         };
         _uiLayoutRoot.AddChild(_uiScaleIndicator);
-        RefreshUiScaleIndicator();
+        RefreshSettingsIndicator();
     }
 
     private bool HandleUiScaleHotkey(Key keycode)
@@ -126,8 +127,7 @@ public partial class Main
         _uiScaleByHand = byHand;
         ChooseUiScale();
         ApplyUiScale();
-        RefreshUiScaleIndicator();
-        ShowUiScaleIndicator();
+        ShowSettingsIndicator(lighting: false);
         _lastActionMessage = L("ui.action.ui_scale_set", SimulationMessage.Args(("scale", $"{_uiScale:0.0}")));
     }
 
@@ -202,7 +202,7 @@ public partial class Main
         _autoUiScale = ResolveDefaultUiScale();
         ChooseUiScale();
         ApplyUiScale();
-        RefreshUiScaleIndicator();
+        RefreshSettingsIndicator();
     }
 
     private void ApplyUiScaleIndicatorLayout(Vector2 viewportSize)
@@ -224,24 +224,28 @@ public partial class Main
         _uiScaleIndicator.OffsetBottom = margin + (24.0f * _uiScale);
     }
 
-    private void RefreshUiScaleIndicator()
+    private void RefreshSettingsIndicator()
     {
         if (_uiScaleIndicator is null)
         {
             return;
         }
 
-        _uiScaleIndicator.Text = L("ui.hud.scale_indicator", SimulationMessage.Args(("percent", $"{Mathf.RoundToInt(_uiScale * 100.0f)}")));
+        _uiScaleIndicator.Text = _showingLighting
+            ? L(HighLighting ? "ui.hud.lighting_high" : "ui.hud.lighting_standard")
+            : L("ui.hud.scale_indicator", SimulationMessage.Args(("percent", $"{Mathf.RoundToInt(_uiScale * 100.0f)}")));
         _uiScaleIndicator.TooltipText = L("ui.tooltip.ui_scale");
     }
 
-    private void ShowUiScaleIndicator()
+    private void ShowSettingsIndicator(bool lighting)
     {
         if (_uiScaleIndicator is null)
         {
             return;
         }
 
+        _showingLighting = lighting;
+        RefreshSettingsIndicator();
         _uiScaleIndicatorSecondsRemaining = ScaleIndicatorVisibleSeconds;
         _uiScaleIndicator.Visible = true;
     }

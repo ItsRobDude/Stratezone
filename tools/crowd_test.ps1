@@ -12,12 +12,14 @@ A desktop run finds problems. Only a real Steam Deck can pass or fail the Steam 
 pwsh -NoProfile -File tools/crowd_test.ps1
 pwsh -NoProfile -File tools/crowd_test.ps1 -Gpu 1
 pwsh -NoProfile -File tools/crowd_test.ps1 -Quick
+pwsh -NoProfile -File tools/crowd_test.ps1 -HighLighting
 #>
 param(
     # A second graphics chip, such as the one built into the processor. Godot lists them from 0.
     [int]$Gpu = -1,
     # A few frames per row, to check the test itself. The numbers mean nothing.
-    [switch]$Quick
+    [switch]$Quick,
+    [switch]$HighLighting
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +32,10 @@ function Invoke-Build([string[]]$Options) {
 }
 
 $launch = @{ Check = $true; TimeoutSeconds = 900; Script = "res://../tools/crowd_test.gd" }
-if ($Quick) { $launch.UserArgsJson = '["--quick"]' }
+$options = @()
+if ($Quick) { $options += "--quick" }
+if ($HighLighting) { $options += "--high-lighting" }
+if ($options.Count) { $launch.UserArgsJson = ConvertTo-Json -InputObject $options -Compress }
 if ($Gpu -ge 0) { $launch.GodotArgs = @("--gpu-index", "$Gpu") }
 
 $code = 1

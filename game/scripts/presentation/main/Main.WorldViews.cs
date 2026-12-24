@@ -6,6 +6,16 @@ public partial class Main
 {
     private MissionUnitLayer? _unitLayer;
     private MissionTerrain? _terrain;
+    internal bool HighLighting { get; private set; }
+
+    internal void SetHighLighting(bool high)
+    {
+        if (HighLighting == high) return;
+        HighLighting = high;
+        var daylight = MissionDaylight.For(_activeMissionId);
+        _unitLayer?.UseDaylight(daylight, high);
+        _terrain?.UseDaylight(daylight, high);
+    }
 
     private void SetupTerrain()
     {
@@ -17,12 +27,12 @@ public partial class Main
         }
         if (_simulation?.Map is not { } map || _worldRoot == null) return;
         var daylight = MissionDaylight.For(_activeMissionId);
-        _unitLayer?.UseDaylight(daylight);
+        _unitLayer?.UseDaylight(daylight, HighLighting);
         _terrain = _activeMissionId == ContentIds.Missions.FirstLanding ? new MissionMeadow() : MissionLand.Fits(map) ? new MissionLand() : null;
         if (_terrain == null) return;
         _terrain.Name = "MissionTerrain";
         _worldRoot.AddChild(_terrain);
-        if (!_terrain.Build(_simulation, _markersById, daylight))
+        if (!_terrain.Build(_simulation, _markersById, daylight, HighLighting))
         {
             // Source-only checkouts can run the game with the map's 2D regions.
             _worldRoot.RemoveChild(_terrain);
@@ -45,6 +55,9 @@ public partial class Main
     {
         _unitLayer = new MissionUnitLayer { Name = "MissionUnits", Sounds = _sounds, Fired = HearFlash, IsOverGap = at => _simulation?.IsOverGap(ToSim(at)) == true, IsKnown = IsKnownToPlayer };
         _worldRoot!.AddChild(_unitLayer);
+        // Initial mission setup precedes this layer. Direct launches into the Ridge need its sun and slopes too.
+        _unitLayer.UseDaylight(MissionDaylight.For(_activeMissionId), HighLighting);
+        _unitLayer.UseGround(_terrain == null ? null : _simulation?.Ground);
     }
 
     private void SetupPlacementGhost()

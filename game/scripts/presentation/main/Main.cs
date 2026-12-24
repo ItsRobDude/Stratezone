@@ -109,6 +109,7 @@ public partial class Main : Node2D
         SetupCamera();
         SetupSounds();
         SetupUnitLayer();
+        LoadLightingPreference();
         SetupHud();
         BriefOverRadio();
         SetupMissionResultOverlay();
@@ -169,6 +170,12 @@ public partial class Main : Node2D
 
             if (HandleBriefingHotkey(keyEvent.Keycode))
             {
+                return;
+            }
+
+            if (keyEvent.Keycode == Key.F8 && keyEvent.CtrlPressed)
+            {
+                ToggleLighting();
                 return;
             }
 

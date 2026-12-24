@@ -308,13 +308,14 @@ It photographs any mission as the game draws it, without fog: the whole map, the
 
 `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -Script res://../tools/verify_high_ground.gd` checks hills the way a player uses them: clicking on them, walking up, selecting on top and building there. `verify_bridges.gd` does the same for the bridges: crossing one, shooting it down and repairing it. `verify_damage.gd` checks the damage stages, repair, rubble, wrecks and dust, and that nothing in the black fog gives itself away. With `--capture` it takes pictures of every stage. They need the runtime GLBs, so the full validator does not run them.
 
-The map photo tool freezes the waves for repeatable comparisons. Run the live check with the 3D models present and a renderer available.
+The map photo tool freezes the waves for repeatable comparisons. The default captures Standard. Add `"lighting=high"` to the argument array to write the matching High views under the mission's `high/` folder. Run the live checks with the 3D models present and a renderer available.
 
 ```powershell
 pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_daylight.gd
+pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_hud.gd
 ```
 
-It switches from the meadow to the Ridge and back, compares lighting in both viewports, and checks the lake at near and far zoom and after a bridge collapse. It hides the ground from its 3D camera while idle to catch unnecessary redraws. The pan check compares two instants at the same world positions before and after a 48-pixel camera move.
+The daylight check opens the Ridge directly and then switches maps at both quality settings. It compares lighting in both viewports and checks the lake at near and far zoom and after a bridge collapse. It hides the ground and its reflection from their cameras while idle to catch unnecessary redraws. The pan check compares two instants at the same world positions before and after a 48-pixel camera move. The HUD check exercises Ctrl+F8, plain F8 and the saved preference using a temporary file.
 
 ### Sound Checks
 
@@ -339,7 +340,7 @@ It takes about a minute. It stages First Landing with up to 300 infantry, 30 veh
 
 - The table shows the change against the newest run with the same hardware, driver, engine and settings. Two runs in a row usually agree within 10%, so treat smaller changes as noise. The whole PC can also be slower than it was hours ago. If a row looks worse, run the last commit again right away and compare with that. Look at the 99% and worst columns for stutter.
 - `script` is what `Main` does each frame, `sim` is the simulation's part of it, and `gpu` is measured drawing time. What is left of `frame` is mostly the engine posing skeletons and preparing draws, plus smaller scripts such as the HUD's.
-- `-Gpu 1` uses a second graphics chip. `-Quick` only proves that the test works.
+- `-Gpu 1` uses a second graphics chip. `-Quick` only proves that the test works. `-HighLighting` runs the same crowd with High lighting. Each quality setting compares with earlier runs at that setting. The crowd fights on First Landing, so this check does not measure lake reflections.
 - It builds optimized C#, like a shipped game, and restores the normal build afterwards. Playing from the editor is slower than these numbers.
 - Results stay local in the ignored `artifacts/crowd-test/`: every frame time, the hardware, the commit and a screenshot.
 - It stops if the 3D models are missing, because the flat fallback pictures are a different test.

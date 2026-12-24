@@ -5,6 +5,9 @@ render_mode unshaded;
 uniform float pixels_per_meter;
 uniform float water_level;
 uniform float photo_time=-1.;
+uniform bool reflect_scenery=false;
+uniform sampler2D scenery : filter_linear, repeat_disable;
+uniform vec2 lake_span=vec2(1.);
 varying vec2 lake;
 
 void vertex(){
@@ -25,6 +28,17 @@ void fragment(){
         float crest=.61*swell+.39*chop;
         float glint=smoothstep(.68,.92,crest)*smoothstep(.34,.84,breeze);
         float wave=(crest-.49)*.18+glint*.42;
+        if(reflect_scenery){
+            // The second camera looks up. Break up the inverted silhouettes with the same wind as the glints.
+            vec2 bend=vec2(.11*(chop-.5),.46*(swell-.5)+.23*(chop-.5));
+            vec2 uv=vec2(UV.x,1.-UV.y)+bend*vec2(1.,.707107)/lake_span;
+            vec4 reflected=texture(scenery,uv);
+            vec3 sky=mix(vec3(.43,.71,.86),vec3(.88,.92,.95),smoothstep(.44,.82,breeze));
+            vec3 light=mix(sky,reflected.rgb,reflected.a);
+            float amount=mix(.12,.43,reflected.a)*(.65+.35*strength);
+            map.rgb=mix(map.rgb,light,amount);
+            wave+=.15*glint;
+        }
         map.rgb+=vec3(.78,.92,1.)*wave*strength;
         map.a=1.;
     }

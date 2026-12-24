@@ -31,19 +31,20 @@ public abstract partial class MissionTerrain : Sprite2D
     private readonly BuildingFootprint?[] _foundations = new BuildingFootprint?[40];
     private int _padCount;
     private bool _dirty = true;
+    private MissionDaylight _daylight = null!;
 
     public IReadOnlyList<BridgeState> FallenBridges => _bridges.Fallen;
 
     internal static Vector2 Meters(SimVector2 value) => new(value.X / ScaleFactor, value.Y / ScaleFactor);
 
     /// <summary>False when the models are missing. Source-only checkouts can run the game with the map's 2D regions.</summary>
-    internal bool Build(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers, MissionDaylight.Profile daylight)
+    internal bool Build(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers, MissionDaylight.Profile daylight, bool high)
     {
         ZIndex = -9;
         AddChild(View);
         Texture = View.GetTexture();
         View.AddChild(_camera);
-        _ = new MissionDaylight(View, _camera, daylight, terrain: true);
+        _daylight = new MissionDaylight(View, _camera, terrain: true);
 
         foreach (var well in sim.ResourceWells.Take(MaxWells))
         {
@@ -62,11 +63,26 @@ public abstract partial class MissionTerrain : Sprite2D
         BuildLand(sim, markers);
         if (!_bridges.Build(View, sim)) return false;
         _bridges.Approaches.CopyTo(_pads);
-        return new MeadowScatter(sim.Ground).Build(View, sim.Map!, markers.Values.Select(m => Meters(m.Position)).ToArray(),
-            sim.ResourceWells.Select(well => Meters(well.Position)));
+        if (!new MeadowScatter(sim.Ground).Build(View, sim.Map!, markers.Values.Select(m => Meters(m.Position)).ToArray(),
+            sim.ResourceWells.Select(well => Meters(well.Position)))) return false;
+        UseDaylight(daylight, high);
+        return true;
     }
 
     protected abstract void BuildLand(RtsSimulation sim, IReadOnlyDictionary<string, MissionMarkerDefinition> markers);
+
+    internal virtual void UseDaylight(MissionDaylight.Profile daylight, bool high)
+    {
+        _daylight.Apply(daylight, high);
+        View.Msaa3D = high ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Msaa2X;
+        // Coarse shadow LODs lose entire pine canopies. Keep detail on the batches that cast shadows.
+        foreach (var batch in View.GetChildren().OfType<MultiMeshInstance3D>())
+            if (batch.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off)
+                batch.LodBias = high ? 24 : 1;
+        _dirty = true;
+    }
+
+    protected virtual void AlignWater(Camera3D camera) { }
 
     public void Collapse(BridgeState bridge)
     {
@@ -142,8 +158,8 @@ public abstract partial class MissionTerrain : Sprite2D
         View.Size = size;
         GlobalPosition = units.GlobalPosition;
         Scale = units.Scale;
-        _camera.Size = size.Y * Scale.X / ScaleFactor;
-        _camera.Position = MissionUnitLayer.Flat(GlobalPosition) + new Vector3(0, 100, 100);
+        _daylight.Align(GlobalPosition, size.Y * Scale.X / ScaleFactor);
+        AlignWater(_camera);
         View.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         _dirty = false;
     }

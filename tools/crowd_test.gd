@@ -40,6 +40,7 @@ func receipt() -> Dictionary:
     return {
         "taken_utc": Time.get_datetime_string_from_system(true),
         "workload": crowd.WorkloadVersion(), "quick": quick,
+        "lighting": "High" if crowd.get("HighLighting") else "Standard",
         "commit": git(["rev-parse", "HEAD"]), "dirty": git(["status", "--porcelain"]) != "",
         "os": "%s %s" % [OS.get_distribution_name(), OS.get_version()],
         "processor": OS.get_processor_name(), "graphics": RenderingServer.get_video_adapter_name(),
@@ -139,6 +140,7 @@ func previous(now: Dictionary) -> Dictionary:
     for file in files:
         var old = JSON.parse_string(FileAccess.get_file_as_string(out + file))
         if not old is Dictionary or not old.has("receipt"): continue
+        if old.receipt.get("lighting", "Standard") != now.lighting: continue
         var same := true
         for key in ["workload", "quick", "processor", "graphics", "driver", "api", "engine", "build", "optimized_csharp", "renderer", "size", "vsync"]:
             if str(old.receipt.get(key)) != str(JSON.parse_string(JSON.stringify(now[key]))): same = false
@@ -155,6 +157,7 @@ func run():
     Engine.max_fps = 0
     crowd = load("res://scenes/studies/CrowdStudy.tscn").instantiate()
     root.add_child(crowd)
+    crowd.SetHighLighting("--high-lighting" in OS.get_cmdline_user_args())
     crowd.UseTestPointer = true
     camera = crowd.get_node("GreyboxCamera")
     await process_frame
@@ -164,6 +167,7 @@ func run():
         return
     DirAccess.make_dir_recursive_absolute(out)
     var head := receipt()
+    print("CROWD Lighting: ", head.lighting)
     var before := previous(head)
     print("CROWD %s, %s, %s, %s C#, commit %s%s" % [head.graphics, head.processor, head.renderer,
         "optimized" if head.optimized_csharp else "UNOPTIMIZED", head.commit.left(7), " plus uncommitted work" if head.dirty else ""])

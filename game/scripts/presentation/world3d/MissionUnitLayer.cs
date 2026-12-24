@@ -43,7 +43,14 @@ public partial class MissionUnitLayer : Sprite2D
     };
     private MissionDaylight _daylight = null!;
 
-    internal void UseDaylight(MissionDaylight.Profile profile) => _daylight.Apply(profile);
+    internal void UseDaylight(MissionDaylight.Profile profile, bool high)
+    {
+        _daylight.Apply(profile, high);
+        _viewport.MeshLodThreshold = high ? 0.25f : 1;
+        var material = (ShaderMaterial)_shadows.MaterialOverride;
+        material.Shader = GD.Load<Shader>(high ? "res://scripts/presentation/world3d/unit_contact.gdshader"
+            : "res://scripts/presentation/world3d/unit_shadows.gdshader");
+    }
 
     public override void _Ready()
     {
@@ -51,16 +58,14 @@ public partial class MissionUnitLayer : Sprite2D
         AddChild(_viewport);
         Texture = _viewport.GetTexture();
         _viewport.AddChild(_camera);
-        _daylight = new MissionDaylight(_viewport, _camera, MissionDaylight.Meadow, terrain: false);
+        _daylight = new MissionDaylight(_viewport, _camera, terrain: false);
         _viewport.AddChild(_shadows = new MeshInstance3D
         {
             Name = "Shadows", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Mesh = new PlaneMesh { Size = new(800, 800) },
-            MaterialOverride = new ShaderMaterial
-            {
-                Shader = GD.Load<Shader>("res://scripts/presentation/world3d/unit_shadows.gdshader")
-            }
+            MaterialOverride = new ShaderMaterial()
         });
+        UseDaylight(MissionDaylight.Meadow, high: false);
         _viewport.AddChild(_blood = new BloodStains());
         _viewport.AddChild(_bursts = new ShellBursts());
         _viewport.AddChild(_rounds);
@@ -103,8 +108,7 @@ public partial class MissionUnitLayer : Sprite2D
         if (_viewport.Size != size) _viewport.Size = size;
         GlobalPosition = camera.GlobalPosition;
         Scale = Vector2.One / camera.Zoom;
-        _camera.Size = size.Y * Scale.X / PixelsPerMeter;
-        _camera.Position = Flat(GlobalPosition) + new Vector3(0, 100, 100);
+        _daylight.Align(GlobalPosition, size.Y * Scale.X / PixelsPerMeter);
     }
 
     public bool Supports(string unitId) => SceneFor(unitId) != null;

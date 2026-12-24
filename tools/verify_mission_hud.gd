@@ -16,9 +16,10 @@ func wait(seconds: float):
     var until := Time.get_ticks_msec() + seconds * 1000
     while Time.get_ticks_msec() < until: await process_frame
 
-func press(key: Key):
+func press(key: Key, ctrl := false):
     var event := InputEventKey.new()
     event.keycode = key
+    event.ctrl_pressed = ctrl
     event.pressed = true
     root.push_input(event)
 
@@ -62,6 +63,8 @@ func run():
     main = load("res://scenes/main/Main.tscn").instantiate()
     root.add_child(main)
     await wait(1.5)
+    check(not main.get("_lightingConfigPath"), "The HUD test can access the player's lighting preference")
+    check(main.get("HighLighting") == false, "Study scenes must start on Standard lighting")
     for size in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1440), Vector2i(1920, 1080)]:
         root.size = size
         await wait(0.3)
@@ -90,8 +93,22 @@ func run():
     root.size = Vector2i(3840, 2160)
     await wait(0.3)
     check(main.get("_uiScale") == 3.0, "The television size is forgotten")
+    var indicator := hud("UiScaleIndicator") as Label
+    # Round-trip through a temporary file. Never open the player's preferences from a study.
+    var temp := FileAccess.create_temp(FileAccess.WRITE, "stratezone-lighting", "cfg", true)
+    var path := temp.get_path_absolute()
+    temp.close()
+    main.call("RestoreLighting", path)
+    press(KEY_F8, true)
+    await process_frame
+    check(main.get("HighLighting") == true and indicator.visible and "High" in indicator.text, "Ctrl+F8 did not show High lighting")
+    check(main.get("_uiScale") == 3.0, "Ctrl+F8 reset the television size")
+    main.SetHighLighting(false)
+    main.call("RestoreLighting", path)
+    check(main.get("HighLighting") == true, "High lighting did not reload from disk")
     # A key that lays out the interface in the same moment must not hide a new size from the camera.
     press(KEY_F8)
+    check(main.get("HighLighting") == true and "%" in indicator.text, "Plain F8 did not return to the scale indicator")
     for i in 12: main.call("AdjustZoom", -0.1)
     for i in 4: main.call("AdjustZoom", 0.1)
     var zoom: float = main.get_node("GreyboxCamera").zoom.x / 3
@@ -107,6 +124,14 @@ func run():
     await wait(1.5)
     check_top("Mission 2")
     check_commander("Mission 2")
+    check(main.get("HighLighting") == true, "Switching missions lost the chosen lighting")
+    press(KEY_F8, true)
+    await process_frame
+    check(main.get("HighLighting") == false and indicator.visible and "Standard" in indicator.text, "Ctrl+F8 did not restore Standard lighting")
+    main.SetHighLighting(true)
+    main.call("RestoreLighting", path)
+    check(main.get("HighLighting") == false, "Standard lighting did not reload from disk")
+    DirAccess.remove_absolute(path)
     check(main.get("_nextUnderAttackAlertSeconds") == 0.0 and main.get("_nextCommanderAlertSeconds") == 0.0, "Mission 2 starts with a false attack warning")
     check(hud("MissionRadio").visible, "No briefing to interrupt")
     press(KEY_F7)

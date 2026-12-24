@@ -776,13 +776,17 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 1. **Damage, explosions, smoke and dust** as one job. It helps both levels. The first pass is built, see [Damage and destruction](#damage-and-destruction).
 2. **Sound.** The [effects](sound-effects.md) are built. Music is still missing. Rob makes it with Adobe Firefly, whose terms for games are not checked yet.
 3. **Level 2's enemy.** Both missions share [scouting, defense and recovery](system-contracts.md#campaign-decisions), [independent construction and power routing](system-contracts.md#enemy-construction-and-power) and [learning from attack losses](system-contracts.md#learning-from-attack-losses). Wells at the Ridge also allows expansion to other scouted wells and [Grunt repairs at useful crossings](system-contracts.md#bridge--map-object-system). The [first difficulty pass](wells-at-the-ridge-playtest-notes.md#campaign-pressure-comparison) has scripted comparisons on both missions. Hands-on feedback is still open.
-4. **Lighting and water.** The [first pass](#mission-daylight-and-water) is built on both maps. Review the daylight at playing distance and the ripples at the crossings.
+4. **Lighting and water.** Both maps have [Standard and High lighting](#mission-daylight-and-water). Compare them at playing distance with Ctrl+F8.
 
 Rob plays when he feels like it, and what he says goes into whatever is being worked on. None of these steps waits for a playtest.
 
 Not placed in the order yet: minimap, pause and main menu, height changing range and sight, and freely rotating the camera. Level 2 is finished before new sceneries start. Snow comes with Level 5, and desert is not in the five-level demo.
 
 ### Mission daylight and water
+
+**Standard** is the default. **Ctrl+F8** switches between Standard and High without restarting the mission. Normal play remembers the choice in `user://lighting.cfg`. The plain F8 key still resets UI scale. Studies and automated runs start on Standard and leave the player's file alone.
+
+**High** keeps the same sun direction. It fits the shadow map more tightly around the part of the world on screen and keeps the canopy and vehicle detail that otherwise disappears from shadows. It adds contact shading around boots, wheels and foundations, shades creases on the models and uses four terrain antialiasing samples per pixel. Over water a half-resolution camera looks up at the banks from beneath the lake. It shares only the scenery world, so units and buildings never appear in the reflection. The camera redraws with the ground, and the ripples distort that image each frame. Switching back to Standard releases the reflection viewport.
 
 [MissionDaylight](../game/scripts/presentation/world3d/MissionDaylight.cs) gives the terrain and the moving models the same world-space sun, sky and fill. First Landing has a high warm sun. Light comes across Wells at the Ridge from the other side, with longer shadows and cooler fill. Mission changes reapply the profile to the persistent unit layer. The lineup and new missions default to the meadow. Adjust the profiles together with a view of the Commander, both factions and a hillside. The terrain caches contact shading under rocks and trees.
 

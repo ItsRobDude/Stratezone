@@ -21,6 +21,12 @@ func look(at: Vector2, zoom: float):
 func lighting() -> Vector3:
     var terrain := stage.get_node("WorldRoot/MissionTerrain/TerrainViewport") as SubViewport
     var units := stage.get_node("WorldRoot/MissionUnits/UnitViewport") as SubViewport
+    var high: bool = stage.get("HighLighting")
+    check(units.get_camera_3d().environment.ssao_enabled == high, "Unexpected unit occlusion setting")
+    check(terrain.msaa_3d == (Viewport.MSAA_4X if high else Viewport.MSAA_2X), "Unexpected terrain sampling")
+    check(terrain.get_camera_3d().near == units.get_camera_3d().near, "Shadow ranges disagree")
+    var lake := terrain.get_parent().material != null
+    check(terrain.has_node("LakeReflection") == (lake and high), "Unexpected reflection viewport")
     for light in ["Sun", "SkyFill"]:
         var a := terrain.get_node(light) as DirectionalLight3D
         var b := units.get_node(light) as DirectionalLight3D
@@ -37,12 +43,22 @@ func motion(label: String, at: Vector2, zoom: float, intact: bool):
     var camera := terrain.get_camera_3d()
     var layers := camera.cull_mask
     camera.cull_mask = 0
+    var mirror := terrain.get_node_or_null("LakeReflection") as SubViewport
+    var reflection: Image
+    if mirror:
+        check(mirror.find_world_3d() == terrain.find_world_3d(), "Lake sees the wrong world")
+        reflection = mirror.get_texture().get_image()
+        check(reflection.get_used_rect().has_area(), "Reflection is empty")
+        mirror.get_camera_3d().cull_mask = 0
     await look(at, zoom)
     await create_timer(.65).timeout
     await RenderingServer.frame_post_draw
     var second := root.get_texture().get_image()
     check(mask.get_data() == terrain.get_texture().get_image().get_data(), "Water changed the cached 3D terrain")
     camera.cull_mask = layers
+    if mirror:
+        check(reflection.get_data() == mirror.get_texture().get_image().get_data(), "An idle lake redrew its reflection")
+        mirror.get_camera_3d().cull_mask = 1
     var moving := 0
     var dry := 0
     var deck := 0
@@ -85,11 +101,9 @@ func pan(at: Vector2):
     print("Pan: %d of %d moving samples stayed on the lake" % [aligned, moving])
     check(moving > 100 and aligned > .95 * moving, "Ripples moved with the camera")
 
-func run():
-    root.size = Vector2i(1280, 800)
-    stage = load("res://scenes/studies/MapPhoto.tscn").instantiate()
-    root.add_child(stage)
-    await process_frame
+func missions(high: bool):
+    print("High lighting: ", high)
+    stage.SetHighLighting(high)
     stage.Open("mission_first_landing")
     await look(stage.Places()["landing"], 1.)
     var meadow := lighting()
@@ -105,4 +119,20 @@ func run():
     stage.Open("mission_first_landing")
     await look(stage.Places()["landing"], 1.)
     check(meadow.is_equal_approx(lighting()), "Loading the meadow again kept the Ridge sun")
+
+func run():
+    root.size = Vector2i(1280, 800)
+    OS.set_environment("STRATEZONE_MISSION_ID", "mission_wells_at_the_ridge")
+    stage = load("res://scenes/studies/MapPhoto.tscn").instantiate()
+    root.add_child(stage)
+    await process_frame
+    lighting() # Both viewports should start with the Ridge sun even before the first reload.
+    await missions(false)
+    await missions(true)
+    stage.Open("mission_wells_at_the_ridge")
+    var at: Vector2 = stage.Places()["bridge_central_isle_west"]
+    for high in [true, false, true, false]:
+        stage.SetHighLighting(high)
+        await look(at, 1.)
+        lighting()
     quit(1 if failures else 0)

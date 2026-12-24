@@ -4,9 +4,12 @@ render_mode cull_disabled;
 #include "res://scripts/presentation/world3d/noise.gdshaderinc"
 varying vec3 w;
 varying vec3 up;
+uniform float water_level;
 void vertex(){w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;up=NORMAL;}
 
 void fragment(){
+    // The reflection camera looks up from below the lake. Hide buried rock faces from it.
+    if(CAMERA_POSITION_WORLD.y<water_level && w.y<water_level)discard;
     vec3 rock=stone(w*vec3(1.,.7,1.))*1.7+vec3(.016,.018,.02);
     rock*=.74+.5*COLOR.g;
     // Long upright cracks, and dark where a block sinks between its neighbors.

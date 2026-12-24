@@ -232,6 +232,14 @@ def check_shared_mission_rules(mission: dict[str, Any], content: Content, requir
         f"{mission_id} offers buildings cut from the first demo: {sorted(available_buildings & CUT_FROM_FIRST_DEMO)}",
     )
 
+    if profile := mission.get("enemy_ai_profile"):
+        settings = content.doctrines.get(profile.get("doctrine_id", "ai_doctrine_basic"), {})
+        doctrine = {**settings, **profile.get("doctrine_overrides", {})}
+        require(
+            doctrine.get("home_alarm_needs_sight") is True,
+            f"{mission_id}: the enemy needs sight or a shot to detect an intruder at home.",
+        )
+
     # AGENTS.md: base-building pressure triggers need grace, cooldown, or coalescing.
     for trigger in mission.get("mission_triggers", []):
         has_damping = any(

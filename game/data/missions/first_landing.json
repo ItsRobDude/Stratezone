@@ -34,6 +34,7 @@
         { "id": "player_start_well", "position": { "x": -350, "y": 170 } },
         { "id": "central_well", "position": { "x": 838, "y": 30 }, "tags": ["contested_well"] },
         { "id": "central_choke", "position": { "x": 578, "y": 0 } },
+        { "id": "enemy_west_approach", "position": { "x": -160, "y": -80 } },
         { "id": "enemy_base", "position": { "x": 1644, "y": 140 }, "tags": ["enemy_edge_of_fog"] },
         { "id": "enemy_power", "position": { "x": 1444, "y": -220 } },
         { "id": "enemy_base_pylon", "position": { "x": 1244, "y": -190 } },
@@ -169,6 +170,7 @@
         "id": "ai_profile_level_1_private_military_demo",
         "doctrine_id": "ai_doctrine_standard",
         "doctrine_overrides": {
+            "attack_focus": ["building_colony_hub", "any_known_building", "any_known_unit", "enemy_west_approach"],
           "regroup_seconds": 75,
           "defend_buildings": [
             ["building_colony_hub"],

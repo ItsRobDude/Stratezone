@@ -59,9 +59,8 @@ internal static class EnemyKnowledgeSmoke
             {
                 foreach (var attacker in EnemyCommandSmoke.Troops(sim).Where(unit => unit.IsEnemyAttackCommitted && unit.TargetBuildingEntityId is not null))
                 {
-                    // The Hub is what the mission sends them to. Everything else they have to find.
                     var target = sim.Buildings.Single(building => building.EntityId == attacker.TargetBuildingEntityId);
-                    Assert(target == hub || sim.IsVisibleToFaction(Enemy, target.Position), $"attackers only aim at buildings they have seen, not {target.Definition.Id} at {target.Position}");
+                    Assert(sim.IsVisibleToFaction(Enemy, target.Position), $"attackers only aim at buildings they have seen, not {target.Definition.Id} at {target.Position}");
                 }
             }
 

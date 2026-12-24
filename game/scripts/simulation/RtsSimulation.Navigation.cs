@@ -44,7 +44,8 @@ public sealed partial class RtsSimulation
     }
 
     // Attackers take the road they know about, and walk up to whatever turns out to be in the way.
-    private bool PlansWithWhatItHasSeen(UnitState unit) => unit.IsEnemyAttackCommitted && EnemyDoctrine.AttackInWaves;
+    private static bool PlansWithWhatItHasSeen(UnitState unit) =>
+        unit.IsEnemyAttackCommitted || unit.IsEnemyRoaming || unit.SquadSite is not null;
 
     // Changes when the map does, or for an attacker when he learns something about it. A path is good until then.
     private int MapRevisionFor(UnitState unit) =>

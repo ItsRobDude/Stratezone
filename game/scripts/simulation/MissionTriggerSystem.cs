@@ -13,11 +13,11 @@ internal sealed class MissionTriggerSystem
             .ToArray() ?? [];
     }
 
-    public void RecordPlayerBuildingPlaced(string buildingId, float elapsedSeconds)
+    public void RecordPlayerBuildingPlaced(BuildingState building)
     {
         foreach (var state in _states)
         {
-            state.RecordPlayerBuildingPlaced(buildingId, elapsedSeconds);
+            state.Watch(building);
         }
     }
 
@@ -25,7 +25,7 @@ internal sealed class MissionTriggerSystem
     {
         foreach (var state in _states)
         {
-            if (!state.ShouldFire(elapsedSeconds))
+            if (!state.ShouldFire(simulation, elapsedSeconds))
             {
                 continue;
             }
@@ -41,6 +41,7 @@ internal sealed class MissionTriggerSystem
 
 internal sealed class MissionTriggerState
 {
+    private readonly List<BuildingState> _undiscovered = [];
     private float? _pendingFireSeconds;
     private float _lastFireSeconds = float.NegativeInfinity;
     private int _fireCount;
@@ -52,29 +53,26 @@ internal sealed class MissionTriggerState
 
     public MissionTriggerDefinition Definition { get; }
 
-    public void RecordPlayerBuildingPlaced(string buildingId, float elapsedSeconds)
+    public void Watch(BuildingState building)
     {
-        if (_fireCount >= Definition.MaxFireCount ||
-            !Definition.WatchedPlayerBuildingIds.Contains(buildingId, StringComparer.Ordinal))
+        if (_fireCount < Definition.MaxFireCount &&
+            Definition.WatchedPlayerBuildingIds.Contains(building.Definition.Id, StringComparer.Ordinal))
         {
-            return;
+            _undiscovered.Add(building);
         }
-
-        if (elapsedSeconds < _lastFireSeconds + Definition.CooldownSeconds)
-        {
-            return;
-        }
-
-        var requestedFireSeconds = MathF.Max(
-            Definition.MinElapsedSeconds,
-            elapsedSeconds + MathF.Max(0.0f, Definition.CoalesceWindowSeconds));
-        _pendingFireSeconds = _pendingFireSeconds is null
-            ? requestedFireSeconds
-            : MathF.Min(_pendingFireSeconds.Value, requestedFireSeconds);
     }
 
-    public bool ShouldFire(float elapsedSeconds)
+    public bool ShouldFire(RtsSimulation simulation, float elapsedSeconds)
     {
+        // Start the clock on discovery. The enemy cannot infer how long a hidden building stood.
+        for (var i = _undiscovered.Count - 1; i >= 0; i--)
+        {
+            var building = _undiscovered[i];
+            if (!building.IsDestroyed && !simulation.IsVisibleToFaction(ContentIds.Factions.PrivateMilitary, building.Position)) continue;
+            _undiscovered.RemoveAt(i);
+            if (!building.IsDestroyed && elapsedSeconds >= _lastFireSeconds + Definition.CooldownSeconds)
+                _pendingFireSeconds ??= MathF.Max(Definition.MinElapsedSeconds, elapsedSeconds + Definition.CoalesceWindowSeconds);
+        }
         return _pendingFireSeconds is not null &&
             elapsedSeconds >= _pendingFireSeconds.Value &&
             _fireCount < Definition.MaxFireCount &&
@@ -86,5 +84,6 @@ internal sealed class MissionTriggerState
         _pendingFireSeconds = null;
         _lastFireSeconds = elapsedSeconds;
         _fireCount++;
+        if (_fireCount >= Definition.MaxFireCount) _undiscovered.Clear();
     }
 }

@@ -679,20 +679,20 @@ Prototype rules:
 
 - A mission that starts with enemies on the map needs a profile. Without one it does not load.
 - `id` names the profile and is required. Leave an optional field out to get its default. `null` is refused.
-- `doctrine_id` picks the shared record. First Landing uses `ai_doctrine_standard`. Wells at the Ridge still uses the older `ai_doctrine_basic` while its enemy awaits the [campaign AI changes](system-contracts.md#enemy-production-and-ai). Both use the same rules for idle retaliation, keeping power connections when rebuilding and spacing emergency training orders.
+- `doctrine_id` picks the shared record. First Landing and Wells at the Ridge use `ai_doctrine_standard`. The simpler `ai_doctrine_basic` remains available to bare simulation fixtures.
 - `doctrine_overrides` lists only the fields this mission changes. A misspelled field is refused.
 - `attack_group_sizes` is the size of each attack in turn. The last number repeats.
 - `rebuild_sites` lists what the enemy rebuilds and where, in order: `building_id`, `marker`, and optional `only_for_well` for a building that only serves the contested well. Leave it out and the enemy rebuilds what it started with, plus the contested Extractor.
 - `hub_marker`, `extractor_marker` and `rally_marker` default to `enemy_base`, `enemy_extractor` and `enemy_rally`. Every marker a profile uses has to exist in the mission. A missing one stops the mission from loading.
 
-Mission objectives are separate from `attack_focus`, `hunt_unit_ids` and `defend_buildings`. A profile can name targets other than a Hub. The current Level 2 profile names only the Hub in `attack_focus`, so it has no fallback there when the Hub is gone.
+Mission objectives are separate from `attack_focus`, `hunt_unit_ids` and `defend_buildings`. Both missions can switch to other known targets if the Hub is missing. The Level 2 `central_island_attack_via_bridge_id` gates the island mining route. Attacks can still use open land routes.
 
 Distances are content units (1 is 1 m). Priority lists are lists of groups: earlier groups matter more, and buildings in one group matter equally.
 
 Home and troops:
 
 - `home_radius`: armed player troops this close to the enemy Hub make everyone at home fight. `recall_attackers` decides about troops who are out attacking
-- `home_alarm_needs_sight`: that alarm needs somebody to see them
+- `home_alarm_needs_sight`: true for campaign missions. An intruder must be seen or give their position away by shooting
 - `pursuit_range`: how far attackers and helpers turn aside for a player unit
 - `retreat_health_ratio`, `recover_health_ratio`: hurt troops go home at the first, and are sent out again only above the second
 - `scout_delay_seconds`: when the first scout leaves
@@ -712,11 +712,11 @@ Money:
 
 Attacking:
 
-- `attack_in_waves`: send whole groups, wait for the last one to finish, and rest in between. These groups also plan their routes and targets from what the enemy has seen, not from the full map
+- `attack_in_waves`: send whole groups, wait for the last one to finish, and rest in between. Scouts and attackers plan on the ground they know in either mode
 - `regroup_seconds`: that rest
 - `home_defenders`: how many always stay home
 - `recall_attackers`: `never`, `home` (when home is attacked) or `always` (when anything is attacked)
-- `attack_focus`: where attacks go. The first entry that exists wins: a building ID, a unit ID (only while seen), a mission marker ID, `any_known_building` or `any_known_unit`. No entry twice. Anything else stops the mission from loading
+- `attack_focus` lists priorities in order. A building ID or `any_known_building` needs explored ground. A unit ID or `any_known_unit` needs current sight. A marker gives a place to investigate once. After an empty search, a mission with markers and `any_known_building` can send a spare scout to unexplored ground around its first search marker. Each entry must be valid and unique
 - `attack_targets`: priority list for which known player building to hit on the way
 - `remembers_buildings`: buildings seen once stay known
 - `hunt_unit_ids`: units worth chasing wherever they are seen
@@ -757,7 +757,7 @@ Prototype rules:
 - Level 1 pressure should be tame but active
 - event warnings should appear before danger when practical
 - `mission_triggers` now support first-pass pacing guards through watched player building IDs, minimum elapsed time, coalescing window, cooldown, max fire count, and enemy attack group size
-- early base-building triggers such as Barracks built and first Extractor built should coalesce into one pressure beat instead of firing back-to-back raids
+- the coalescing window starts when the enemy first discovers a watched building. A Barracks or Extractor destroyed before discovery never starts the clock. The minimum elapsed time still runs from mission start
 - new warning text should use localization keys; current `warning_text` fields are English prototype fallbacks until older event records are migrated to the keyed presentation path
 
 ## Objective Definition

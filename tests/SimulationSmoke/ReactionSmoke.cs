@@ -248,6 +248,7 @@ internal static class ReactionSmoke
         var profile = context.FirstLandingMission.EnemyAiProfile!;
         var sim = new RtsSimulation(context.Catalog, 1000, [], 0, null, profile);
         sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-700, 0));
+        ScoutPlayerHub(sim);
         sim.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, Enemy);
         TickFor(sim, profile.FirstAttackDelaySeconds + 1);
         var grunt = sim.AddUnit(ContentIds.Units.Grunt, Player, new SimVector2(-100, 0));

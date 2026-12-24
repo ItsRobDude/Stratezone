@@ -51,6 +51,7 @@
         { "id": "enemy_defense", "position": { "x": 610, "y": -80 } },
         { "id": "enemy_defense_south", "position": { "x": 610, "y": 80 } },
         { "id": "enemy_rally", "position": { "x": 600, "y": 0 } },
+        { "id": "enemy_west_approach", "position": { "x": -960, "y": 0 } },
         { "id": "enemy_patrol_north_overlook", "position": { "x": 0, "y": -700 } },
         { "id": "enemy_patrol_south_forest", "position": { "x": 0, "y": 700 } },
         { "id": "enemy_patrol_west_probe", "position": { "x": -800, "y": -500 } }
@@ -190,7 +191,20 @@
       ],
       "enemy_ai_profile": {
         "id": "ai_profile_level_2_private_military_island",
-        "doctrine_id": "ai_doctrine_basic",
+        "doctrine_id": "ai_doctrine_standard",
+        "doctrine_overrides": {
+          "attack_focus": ["building_colony_hub", "any_known_building", "any_known_unit", "enemy_west_approach", "player_start_well"],
+          "attack_targets": [
+            ["building_extractor_refinery"],
+            ["building_power_plant", "building_pylon"],
+            ["building_barracks"],
+            ["building_colony_hub"]
+          ],
+          "regroup_seconds": 18,
+          "troop_mix": {},
+          "emergency_production_cooldown_seconds": 8,
+          "raid_memory_seconds": 0
+        },
         "first_rebuild_delay_seconds": 60,
         "first_central_well_rebuild_delay_seconds": 185,
         "first_attack_delay_seconds": 180,
@@ -214,12 +228,15 @@
         "patrol_markers": ["enemy_patrol_north_overlook", "enemy_patrol_south_forest", "enemy_patrol_west_probe"],
         "rebuild_sites": [
           { "building_id": "building_power_plant", "marker": "enemy_power" },
+          { "building_id": "building_pylon", "marker": "enemy_well_pylon" },
           { "building_id": "building_barracks", "marker": "enemy_barracks" },
-          { "building_id": "building_pylon", "marker": "enemy_wall_power_pylon" },
+          { "building_id": "building_extractor_refinery", "marker": "enemy_well" },
           { "building_id": "building_pylon", "marker": "enemy_base_pylon" },
+          { "building_id": "building_pylon", "marker": "enemy_wall_power_pylon" },
+          { "building_id": "building_defense_tower", "marker": "enemy_defense" },
+          { "building_id": "building_defense_tower", "marker": "enemy_defense_south" },
           { "building_id": "building_pylon", "marker": "enemy_pylon_weak_point", "only_for_well": true },
-          { "building_id": "building_extractor_refinery", "marker": "enemy_extractor" },
-          { "building_id": "building_defense_tower", "marker": "enemy_defense" }
+          { "building_id": "building_extractor_refinery", "marker": "enemy_extractor" }
         ]
       },
       "mission_triggers": [

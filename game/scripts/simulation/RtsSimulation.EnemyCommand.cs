@@ -28,7 +28,6 @@ public sealed partial class RtsSimulation
         WatchRaiders();
         if (EnemyProductionOnline) _enemyProductionLostAt = null;
         else _enemyProductionLostAt ??= _elapsedSeconds;
-        if (!EnemyDoctrine.AttackInWaves) CommitSteadyEnemyAttack();
         EnemyCallsForTroops = false;
 
         var plan = DefendEnemyHome();
@@ -81,7 +80,7 @@ public sealed partial class RtsSimulation
             _enemyLostSince.ContainsKey(site) &&
             !_enemyGaveUpSites.Contains(site.Position) &&
             (IsGroundHeldByPlayer(site.Position) || FindPlayerExtractorOn(site) is not null) &&
-            IsReachableForFaction(ContentIds.Factions.PrivateMilitary, _enemyAi.HubPosition, site.Position));
+            EnemyKnowsRoadTo(site.Position));
         if (lost is null) return null;
 
         var name = _catalog.GetBuilding(lost.BuildingId).DisplayName;
@@ -112,9 +111,10 @@ public sealed partial class RtsSimulation
 
     private EnemyPlan? PressEnemyAttack()
     {
+        if (!EnemyDoctrine.AttackInWaves) CommitSteadyEnemyAttack();
         if (EnemyAttackers().Any())
         {
-            if (!EnemyDoctrine.AttackInWaves || _elapsedSeconds <= _enemyAttackGivesUpAt) return new EnemyPlan(EnemyGoal.Attack, "attack under way");
+            if (_elapsedSeconds <= _enemyAttackGivesUpAt) return new EnemyPlan(EnemyGoal.Attack, "attack under way");
             RecallEnemyAttackers();
             StartEnemyRegroup();
             return new EnemyPlan(EnemyGoal.Recover, "attack got nowhere, going home");
@@ -122,7 +122,12 @@ public sealed partial class RtsSimulation
 
         if (!EnemyDoctrine.AttackInWaves || _elapsedSeconds < _enemyAi.Profile.FirstAttackDelaySeconds) return null;
         if (EnemyIsLosingRaid && CanEnemyTrainMore()) return new EnemyPlan(EnemyGoal.BuildUp, $"raided by {_raiders.Count}, everyone stays home");
-        if (!IsEnemyAttackRouteAvailable()) return new EnemyPlan(EnemyGoal.BuildUp, "nothing it can reach to attack");
+        if (ResolveEnemyFocus(_enemyAi.HubPosition) is not { } goal)
+        {
+            return SearchBeyondEnemyApproaches()
+                ? new EnemyPlan(EnemyGoal.BuildUp, "scouting unexplored ground")
+                : new EnemyPlan(EnemyGoal.BuildUp, "nothing it can reach to attack");
+        }
 
         var size = EnemyAttackSize();
         var spare = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true);
@@ -139,7 +144,7 @@ public sealed partial class RtsSimulation
 
         // The last man left over does more good at home than walking into the player's base alone.
         if (spare.Length < Math.Min(size, 2)) return new EnemyPlan(EnemyGoal.BuildUp, $"{spare.Length} to spare and nobody else coming, staying home");
-        var sent = CommitIdleEnemyAttackers(size, requireFullGroup: false);
+        var sent = CommitIdleEnemyAttackers(goal, size, requireFullGroup: false);
         if (sent == 0) return null;
         _enemyAttacksLaunched++;
         return new EnemyPlan(EnemyGoal.Attack, $"sent {sent}");
@@ -172,15 +177,16 @@ public sealed partial class RtsSimulation
     private UnitState[] SpareEnemyTroops(SimVector2 destination, bool forAttack)
     {
         var idle = _units.Where(unit => IsIdleEnemyTroop(unit) && (!forAttack || (unit.Reaction == UnitReaction.None && FindNearestEnemyUnitInRange(unit) is null))).ToArray();
-        var canLeave = idle.Count(unit => !unit.IsEnemyRoaming) - EnemyDoctrine.HomeDefenders;
-        var spare = new List<UnitState>();
-        foreach (var unit in idle.Where(IsFitEnemyTroop).OrderBy(unit => unit.Position.DistanceTo(destination)))
-        {
-            if (!unit.IsEnemyRoaming && EnemyDoctrine.HomeDefenders > 0 && canLeave-- <= 0) continue;
-            spare.Add(unit);
-        }
-
-        return spare.ToArray();
+        // A guard at the far well is a poor substitute for someone already beside the Hub.
+        var home = _enemyAi.HubPosition;
+        var radius = ToWorldRadius(EnemyDoctrine.HomeRadius);
+        var reserve = idle.Where(unit => !unit.IsEnemyRoaming)
+            .OrderBy(unit => unit.Position.DistanceTo(home) > radius)
+            .ThenBy(IsFitEnemyTroop)
+            .ThenByDescending(unit => unit.Position.DistanceTo(destination))
+            .Take(EnemyDoctrine.HomeDefenders).ToArray();
+        return idle.Where(unit => IsFitEnemyTroop(unit) && !reserve.Contains(unit))
+            .OrderBy(unit => unit.Position.DistanceTo(destination)).ToArray();
     }
 
     // Wall guards are not counted. They are paid for once and never join an attack.

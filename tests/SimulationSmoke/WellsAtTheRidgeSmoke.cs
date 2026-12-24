@@ -71,6 +71,9 @@ internal static class WellsAtTheRidgeSmoke
             building.ResourceWellId == "well_wells_ridge_contested"), "Level 2 enemy AI can race for the island well when the bridge route is intact");
 
         ValidateEnemyBridgeAwareDeferral(context);
+        ValidateRecovery(context);
+        ValidateSearchAndRetarget(context);
+        ValidateOffRouteBase(context);
         ValidateBaseBreachRebuildPriority(context);
         ValidateEnemyBaseDefenseResponse(context);
         ValidateEnemyPatrolsExploreFlanks(context);
@@ -171,18 +174,93 @@ internal static class WellsAtTheRidgeSmoke
         var enemyBridge = simulation.FindBridge("bridge_central_isle_east")!;
         simulation.DebugDamageBridge(enemyBridge.Id, enemyBridge.MaxHealth + 1.0f);
 
-        TickFor(simulation, runtime.Mission.EnemyAiProfile.FirstCentralWellRebuildDelaySeconds + runtime.Mission.EnemyAiProfile.CentralWellRebuildCooldownSeconds + 0.2f);
+        Assert(simulation.IsReachableForFaction(ContentIds.Factions.PrivateMilitary, runtime.Markers["enemy_base"], runtime.Markers["player_landing_zone"]),
+            "setup: the mainland is still connected");
+        var attacked = false;
+        var flanked = false;
+        var hub = simulation.Buildings.Single(b => b.FactionId == ContentIds.Factions.PlayerExpedition);
+        var end = runtime.Mission.EnemyAiProfile.FirstCentralWellRebuildDelaySeconds + runtime.Mission.EnemyAiProfile.CentralWellRebuildCooldownSeconds + 0.2f;
+        while (simulation.ElapsedSeconds < end && simulation.Step())
+        {
+            foreach (var unit in EnemyCommandSmoke.Troops(simulation).Where(u => u.IsEnemyAttackCommitted))
+            {
+                flanked |= MathF.Abs(unit.Position.X) < 100 && MathF.Abs(unit.Position.Y) > 360;
+                if (unit.TargetBuildingEntityId == hub.EntityId)
+                    Assert(simulation.IsExploredByFaction(unit.FactionId, hub.Position), "the attack must discover the Hub");
+                attacked |= unit.Position.X < -600;
+            }
+        }
         Assert(!simulation.Buildings.Any(building =>
             building.FactionId == ContentIds.Factions.PrivateMilitary &&
             building.Definition.Id == ContentIds.Buildings.ExtractorRefinery &&
             building.ResourceWellId == "well_wells_ridge_contested" &&
             !building.IsDestroyed), "Level 2 enemy defers island-well rebuilds while its required bridge is broken");
 
-        TickFor(simulation, runtime.Mission.EnemyAiProfile.FirstAttackDelaySeconds + 0.2f);
-        Assert(!simulation.Units.Any(unit =>
-            unit.FactionId == ContentIds.Factions.PrivateMilitary &&
-            !unit.IsDestroyed &&
-            unit.IsEnemyAttackCommitted), "Level 2 enemy defers committed attacks when the bridge route is unreachable");
+        Assert(attacked && flanked, "losing the island crossing leaves a usable attack route around the lake");
+    }
+
+    private static void ValidateRecovery(SmokeTestContext context)
+    {
+        const string red = ContentIds.Factions.PrivateMilitary;
+        foreach (var marker in new[] { "enemy_well_pylon", "enemy_well", "enemy_defense_south" })
+        {
+            var run = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
+            var sim = run.Simulation;
+            var old = sim.Buildings.Single(b => b.Position == run.Markers[marker]);
+            old.ApplyDamage(9999, "debug");
+            sim.Step();
+            if (marker == "enemy_well_pylon") Assert(!sim.EnemyEarns && !sim.EnemyProductionOnline, "losing the link hurts");
+            TickFor(sim, run.Mission.EnemyAiProfile.FirstRebuildDelaySeconds - 0.1f);
+            var before = sim.EnemyMaterials;
+            sim.Step();
+            Assert(sim.Buildings.Any(b => !b.IsDestroyed && b.FactionId == red && b.Position == old.Position && b.IsPowered) &&
+                sim.EnemyProductionOnline && sim.EnemyEarns && sim.EnergyWalls.Count == 1, $"the enemy restores {marker} and its function");
+            Assert(Math.Abs(before - sim.EnemyMaterials - old.Definition.Cost) < 1, $"the enemy pays for {marker} within one income tick");
+        }
+    }
+
+    private static void ValidateSearchAndRetarget(SmokeTestContext context)
+    {
+        const string red = ContentIds.Factions.PrivateMilitary;
+        var run = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
+        var sim = run.Simulation;
+        var hub = sim.TryPlaceBuilding(ContentIds.Buildings.ColonyHub, run.Markers["player_landing_zone"]).Building!;
+        TickFor(sim, run.Mission.EnemyAiProfile.FirstAttackDelaySeconds + 0.1f);
+        var attackers = EnemyCommandSmoke.Troops(sim).Where(u => u.IsEnemyAttackCommitted).ToArray();
+        Assert(!sim.IsVisibleToFaction(red, hub.Position) && attackers.Length > 0, "a group scouts west before it knows the base");
+        Assert(attackers.All(u => u.TargetBuildingEntityId is null && u.MoveTarget is not null), "advance without targeting an unseen Hub");
+        var other = sim.AddStartingBuilding(ContentIds.Buildings.PowerPlant, new SimVector2(-1300, -120));
+        var scout = sim.AddUnit(ContentIds.Units.Grunt, red, new SimVector2(-1200, -110));
+        sim.Step();
+        Assert(attackers.Any(u => u.TargetBuildingEntityId == other.EntityId), "the attackers pick up a discovered power source");
+        scout.ApplyDamage(9999, "debug");
+        other.ApplyDamage(9999, "debug");
+        sim.Step();
+        Assert(attackers.Any(u => u.TargetBuildingEntityId == hub.EntityId), "the known Hub is the next target");
+        hub.ApplyDamage(9999, "debug");
+        TickFor(sim, 2);
+        Assert(sim.MissionState.Status == MissionStatus.Active && attackers.All(u => !u.IsEnemyAttackCommitted ||
+            u.MoveTarget is not null || u.TargetUnitEntityId is not null), "no idle commitments after losing the target");
+    }
+
+    private static void ValidateOffRouteBase(SmokeTestContext context)
+    {
+        const string enemy = ContentIds.Factions.PrivateMilitary;
+        var run = MissionRuntimeFactory.Create(context.Catalog, ContentIds.Missions.WellsAtTheRidge);
+        var sim = run.Simulation;
+        var site = new SimVector2(-1300, -450);
+        var hub = sim.TryPlaceBuilding(ContentIds.Buildings.ColonyHub, site).Building!;
+        foreach (var unit in sim.Units.Where(u => u.FactionId != enemy)) sim.CommandUnitMove(unit.EntityId, site);
+        TickFor(sim, run.Mission.EnemyAiProfile.FirstAttackDelaySeconds + 40);
+        Assert(!sim.IsExploredByFaction(enemy, site), "setup: the player settled away from the opening patrol and attack");
+        while (!sim.IsExploredByFaction(enemy, site) && sim.ElapsedSeconds < 600 && sim.Step())
+        {
+            Assert(sim.Units.All(u => u.TargetBuildingEntityId != hub.EntityId), "a hidden base draws no fire");
+        }
+        Assert(sim.IsExploredByFaction(enemy, site), "the enemy keeps looking after the usual approaches turn up empty");
+        while (sim.ElapsedSeconds < 700 && sim.Step() && hub.Health == hub.Definition.Health) { }
+        Assert(hub.Health < hub.Definition.Health || sim.MissionState.Status == MissionStatus.Lost,
+            "enemy pressure resumes after finding the base");
     }
 
     private static void ValidateBaseBreachRebuildPriority(SmokeTestContext context)
@@ -213,9 +291,15 @@ internal static class WellsAtTheRidgeSmoke
         wallPowerPylon.ApplyDamage(9999, "explosive");
         forwardPylon.ApplyDamage(9999, "explosive");
         defenseTower.ApplyDamage(9999, "explosive");
-        simulation.AddUnit(ContentIds.Units.Tank, ContentIds.Factions.PlayerExpedition, runtime.Markers["enemy_base"] + new SimVector2(-90, 0));
+        var tank = simulation.AddUnit(ContentIds.Units.Tank, ContentIds.Factions.PlayerExpedition, runtime.Markers["enemy_base"] + new SimVector2(-90, 0));
 
         TickFor(simulation, runtime.Mission.EnemyAiProfile.FirstRebuildDelaySeconds + 0.2f);
+        Assert(simulation.IsGroundHeldByPlayer(basePylon.Position) && !simulation.Buildings.Any(b =>
+            b.Position == basePylon.Position && !b.IsDestroyed), "a tank covering the link denies rebuilding there");
+        // Still inside the home alarm, but no longer covering the Pylon.
+        tank.Position = runtime.Markers["enemy_base"] + new SimVector2(150, 0);
+        TickFor(simulation, runtime.Mission.EnemyAiProfile.RebuildCooldownSeconds);
+        Assert(simulation.IsEnemyBaseUnderThreat(), "the breach is still in progress");
 
         Assert(simulation.Buildings.Any(building =>
             building.FactionId == ContentIds.Factions.PrivateMilitary &&
@@ -273,7 +357,16 @@ internal static class WellsAtTheRidgeSmoke
         Assert(simulation.EnemyAiTelemetry.PatrolDispatches == 2, "Level 2 sends a second early patrol instead of collapsing all pressure into the bridge lane");
         TickFor(simulation, runtime.Mission.EnemyAiProfile.PatrolIntervalSeconds + 0.2f);
         Assert(simulation.EnemyAiTelemetry.PatrolDispatches == 3, "Level 2 sends a third early patrol before normal attack pressure starts");
-        Assert(simulation.EnemyAiTelemetry.PatrolAreasVisited == 3, "Level 2 patrols fan out across all three authored exploration areas");
+        Assert(EnemyCommandSmoke.Troops(simulation).Any(unit => unit.Definition.CanAttack && !unit.IsEnemyRoaming &&
+            !unit.IsEnemyAttackCommitted && unit.Position.DistanceTo(runtime.Markers["enemy_base"]) <= RtsSimulation.ToWorldRadius(simulation.EnemyDoctrine.HomeRadius)),
+            "scouts leave a defender near the Hub");
+        Assert(simulation.EnemyAiTelemetry.PatrolAreasVisited == 2, "an order to scout the third area is not a visit");
+        TickFor(simulation, runtime.Mission.EnemyAiProfile.FirstAttackDelaySeconds - simulation.ElapsedSeconds + 0.1f);
+        Assert(simulation.EnemyAiTelemetry.PatrolAreasVisited == 3 && patrolPositions.All(p =>
+            simulation.IsExploredByFaction(ContentIds.Factions.PrivateMilitary, p)), "Level 2 patrols scout all three authored areas");
+        Assert(EnemyCommandSmoke.Troops(simulation).Any(unit => unit.Definition.CanAttack && !unit.IsEnemyRoaming &&
+            !unit.IsEnemyAttackCommitted && unit.Position.DistanceTo(runtime.Markers["enemy_base"]) <= RtsSimulation.ToWorldRadius(simulation.EnemyDoctrine.HomeRadius)),
+            "the opening attack also leaves a defender near the Hub");
     }
 
     private static void ValidateWallDoesNotBlockFire(SmokeTestContext context)

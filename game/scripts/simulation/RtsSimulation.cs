@@ -315,7 +315,7 @@ public sealed partial class RtsSimulation
             return new PlacementValidation(false, "Resource wells are reserved for Extractors.", null, "sim.placement.resource_well_reserved");
         }
 
-        if (factionId == ContentIds.Factions.PlayerExpedition && !CanPlayerTroopsReach(footprint))
+        if (!CanTroopsReachSite(factionId, footprint))
         {
             return new PlacementValidation(false, "Your troops can't get there.", null, OutOfReachKey);
         }
@@ -364,7 +364,7 @@ public sealed partial class RtsSimulation
             SimulationMessage.Args(("buildingId", definition.Id), ("building", definition.DisplayName))));
         if (factionId == ContentIds.Factions.PlayerExpedition)
         {
-            _missionTriggers.RecordPlayerBuildingPlaced(definition.Id, _elapsedSeconds);
+            _missionTriggers.RecordPlayerBuildingPlaced(building);
         }
 
         return new PlacementResult(

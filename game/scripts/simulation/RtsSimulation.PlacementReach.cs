@@ -9,15 +9,14 @@ public sealed partial class RtsSimulation
     private const string ScoutFirstKey = "ui.placement.blocked_unexplored";
 
     // Power passes over a wall, builders do not. Ground counts once his Hub's exit or any of his units can walk to it.
-    private bool CanPlayerTroopsReach(BuildingFootprint site)
+    private bool CanTroopsReachSite(string factionId, BuildingFootprint site)
     {
-        const string player = ContentIds.Factions.PlayerExpedition;
-        var starts = _units.Where(unit => unit.FactionId == player && !unit.IsDestroyed).Select(unit => unit.Position)
-            .Concat(_buildings.Where(building => building.FactionId == player && !building.IsDestroyed)
+        var starts = _units.Where(unit => unit.FactionId == factionId && !unit.IsDestroyed).Select(unit => unit.Position)
+            .Concat(_buildings.Where(building => building.FactionId == factionId && !building.IsDestroyed)
                 .Select(building => building.ExitPoint).OfType<SimVector2>())
             .ToArray();
         // A mission may start him with nothing on the map yet.
-        return starts.Length == 0 || PathfindingSystem.CanWalkToSite(GetNavigationGrid(), starts, site, SmallestUnitRadius, player);
+        return starts.Length == 0 || PathfindingSystem.CanWalkToSite(GetNavigationGrid(), starts, site, SmallestUnitRadius, factionId);
     }
 
     // What he may be told about a refusal: the reason he could work out from what he has seen. When that gives no reason,

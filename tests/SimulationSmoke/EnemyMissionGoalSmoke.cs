@@ -163,7 +163,9 @@ internal static class EnemyMissionGoalSmoke
         var shared = context.Catalog.GetEnemyDoctrine("ai_doctrine_standard");
         var level1 = context.FirstLandingMission.EnemyAiProfile.Doctrine!;
         Assert(level1.RegroupSeconds != shared.RegroupSeconds && level1.HelpSize == shared.HelpSize, "a mission changes only the settings it lists");
-        Assert(context.WellsAtTheRidgeMission.EnemyAiProfile.Doctrine!.Id == EnemyDoctrineDefinition.BasicId, "Level 2 keeps the old behavior until its layout is reworked");
+        var ridge = context.WellsAtTheRidgeMission.EnemyAiProfile.Doctrine!;
+        Assert(ridge.Id == shared.Id && ridge.HomeAlarmNeedsSight && ridge.HomeDefenders > 0 &&
+            ridge.HelpSize > 0 && ridge.RetakeSize > 0, "Level 2 shares sight, defense and recovery rules with First Landing");
 
         using var record = JsonDocument.Parse(File.ReadAllText(Path.Combine(context.GameRoot, "data", "ai", "enemy_doctrines.json")));
         using var typo = JsonDocument.Parse("""{ "help_sise": 3 }""");

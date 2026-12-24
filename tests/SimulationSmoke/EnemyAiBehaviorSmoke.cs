@@ -84,6 +84,7 @@ internal static class EnemyAiBehaviorSmoke
     {
         var simulation = new RtsSimulation(context.Catalog, 1000, [], 0);
         var playerHub = simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, 0));
+        ScoutPlayerHub(simulation);
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
         var commander = simulation.AddUnit(ContentIds.Units.Commander, ContentIds.Factions.PlayerExpedition, new SimVector2(120, 0));
         var observer = simulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, new SimVector2(150, 0));

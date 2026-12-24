@@ -66,6 +66,16 @@ internal static class SmokeTestSupport
         simulation.Advance(seconds);
     }
 
+    // Small combat fixtures have no opening patrol. Give them a sighting through normal fog updates.
+    public static void ScoutPlayerHub(RtsSimulation simulation)
+    {
+        var hub = simulation.Buildings.Single(b => b.FactionId == ContentIds.Factions.PlayerExpedition &&
+            b.Definition.Id == ContentIds.Buildings.ColonyHub);
+        var scout = simulation.AddUnit(ContentIds.Units.Grunt, ContentIds.Factions.PrivateMilitary, hub.ExitPoint!.Value);
+        Assert(simulation.IsExploredByFaction(scout.FactionId, hub.Position), "setup: the enemy has seen the Hub");
+        scout.ApplyDamage(9999, "debug");
+    }
+
     private static float EffectiveDamage(float rawDamage, string damageType, IReadOnlyDictionary<string, float> resistances)
     {
         var resistance = resistances.TryGetValue(damageType, out var value)

@@ -252,6 +252,7 @@ internal static class FootprintSmoke
     {
         var simulation = new RtsSimulation(context.Catalog, 4000, [], 450);
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
+        ScoutPlayerHub(simulation);
         var hubPosition = EnemyAiMarkers.FirstLanding.HubPosition;
         simulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, hubPosition, ContentIds.Factions.PrivateMilitary);
         var enemy = simulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, hubPosition + new SimVector2(-180, 0));

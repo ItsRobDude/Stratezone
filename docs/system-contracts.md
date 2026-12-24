@@ -93,7 +93,7 @@ Owns:
 Prototype behavior:
 
 - placement should feel freeform, with no visible grid
-- **Construction needs access.** The Hub's exit or a living friendly unit has to be able to reach the outline of the new building, by the smallest unit's radius. Power can cross a wall. A builder needs a way around it or a foothold on the other side. Today only the player gets this check. Enemy construction needs it too, including when rebuilding at a marker.
+- **Construction needs access.** On either side, the Hub's exit or a living friendly unit has to be able to reach the outline of the new building, by the smallest unit's radius. Power can cross a wall. A builder needs a way around it or a foothold on the other side. Rebuilding at a marker follows the same rule.
 - **Footprint shape.** Each building's footprint follows its real ground outline (convex polygons plus circles for round parts) plus a small uniform buffer that keeps models from touching. Generic circles or squares are not acceptable stand-ins.
 - **One shape everywhere.** Placement, pathing, the placement ghost, click-picking, and weapon/repair ranges to buildings all use the same footprint. Range to a building is measured to the nearest point on its outline.
   - The same applies to splash damage, a tower's own reach, power fields (a building is powered when a power field reaches any part of its outline), resource-well reservation, and add-on adjacency.
@@ -572,23 +572,19 @@ Owns:
 - basic pressure timing
 - competition for resource wells
 
-### Campaign rules and current gaps
+### Campaign decisions
 
-See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for the difficulty curve. These rules apply across missions. The gaps below were checked against Wells at the Ridge on 2026-12-24.
+See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for the difficulty curve. Both missions share scouting, defense and recovery. Wells at the Ridge keeps its pair attacks, 18-second regroup and preference for known Extractors. Its one-soldier probe waits for discovery of a Barracks or Extractor, then the coalescing window and opening grace.
 
-| Situation | Expected response | Current gap |
-| --- | --- | --- |
-| The player builds outside explored ground | Scout likely areas. A target priority gives no coordinates. An unseen construction event must not tip off the enemy. | An explicit building ID in `attack_focus` reveals the Hub. Building a hidden Barracks can bring the first attack forward. The Level 2 home alarm can also react without sight. |
-| The target disappears while play continues | Choose another known target, scout, or release the group for other orders. | After destroying the player Hub, two attackers can stay committed at home without a target. |
-| A crossing collapses | Recheck the route to each goal. Use an open flank, secure and repair a valuable crossing, or do other work and reassess. | Losing the east bridge stops all new committed attacks even when both bases remain connected by land. Enemy Grunt repair is missing. |
-| The enemy loses a power link | Restore production or income when affordable and feasible. A legal alternative connection can do the job. | The home well Pylon powers both the Barracks and Extractor. It, the home Extractor and the south wall tower are absent from the rebuild list. |
-| The player keeps beating the same approach | Use observed losses to reconsider route, target or troop mix within mission limits. Keep a defense at home. | The older Level 2 doctrine can send all starting troops on patrol and has no organized response to losing an outlying site. |
+- A building priority gives no coordinates. An attack group can investigate a likely approach, switch to a discovered target, or stand down when it runs out of leads. If the opening search comes up empty, a spare soldier explores reachable ground around the approach. Patrols and attacks leave a defender at home. Patrol telemetry counts an area once it has been explored.
+- Closing a crossing removes that route. Attackers can use the mainland flanks. The east bridge still gates the island mining route. The enemy can pay to restore the home well Pylon, home Extractor and both wall towers once the sites are clear.
+- Independent power layouts, enemy Grunt bridge repair, responses to repeated losses and difficulty tuning remain open.
 
 ### Prototype behavior
 
 - every mission uses the same enemy brain. It follows one goal at a time: build up, contest lost ground, attack, defend or recover. `RtsSimulation.EnemyCommand.cs` is the only place that picks the goal, and all its numbers and priorities come from the mission's doctrine (`docs/content-data-spec.md`)
 - the enemy acts on what its own troops and buildings see, or on who shot them. It can remember buildings and who was holding a lost site, as healthy as they were when it last saw them, until somebody looks again or sees them somewhere else
-- attackers should plan routes and choose targets using the map as the enemy has seen it, each end of a wall included. If something unseen is in the way, they walk up to it and then go around it or attack it. The current route planner does this for attack waves only
+- scouts, attackers and relief squads plan using the buildings their side has discovered. If something unseen is in the way, they walk up to it and then go around it or attack it. Only known wall anchors can be targeted
 - a shot gives away who fired it for 4.5 seconds, longer than any weapon takes to reload. After that, helpers drop a raider they cannot see, and the enemy no longer counts him when it decides whom to send or train
 - first enemy faction is private military
 - enemy uses player-like tech with different color/skin

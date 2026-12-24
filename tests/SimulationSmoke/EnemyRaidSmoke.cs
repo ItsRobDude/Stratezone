@@ -280,7 +280,7 @@ internal static class EnemyRaidSmoke
     {
         var mission = context.WellsAtTheRidgeMission;
         var doctrine = mission.EnemyAiProfile.Doctrine!;
-        Assert(doctrine.RaidMemorySeconds == 0 && doctrine.EmergencyProductionCooldownSeconds == 8, "Level 2 keeps its older enemy for now");
+        Assert(doctrine.RaidMemorySeconds == 0 && doctrine.EmergencyProductionCooldownSeconds == 8, "Level 2 retains its emergency training pace and has no prolonged raid memory");
         var sim = MissionRuntimeFactory.Create(context.Catalog, mission, context.Catalog.GetMap(mission.MapId)).Simulation;
         var target = sim.Buildings.First(building => building.FactionId == Enemy);
         var raider = sim.AddUnit(ContentIds.Units.Tank, Player, target.Position + new SimVector2(-150, 0));

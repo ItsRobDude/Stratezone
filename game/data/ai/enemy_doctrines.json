@@ -58,7 +58,7 @@
     {
       "id": "ai_doctrine_basic",
       "home_radius": 18,
-      "home_alarm_needs_sight": false,
+      "home_alarm_needs_sight": true,
       "pursuit_range": 9,
       "retreat_health_ratio": 0.32,
       "recover_health_ratio": 0.58,
@@ -78,7 +78,7 @@
       "regroup_seconds": 18,
       "home_defenders": 0,
       "recall_attackers": "never",
-      "attack_focus": ["building_colony_hub"],
+      "attack_focus": ["building_colony_hub", "any_known_building", "any_known_unit"],
       "attack_targets": [
         ["building_extractor_refinery"],
         ["building_power_plant", "building_pylon"],

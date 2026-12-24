@@ -101,6 +101,7 @@ Assert(wallSimulation.EnergyWalls.Count == 1, "two nearby powered wall anchors c
 Assert(wallSimulation.IsLineBlockedByEnergyWall(new SimVector2(0, 0), new SimVector2(260, 0)), "energy wall blocks a crossing line");
 var wallBlockedPlacement = wallSimulation.ValidatePlacement(ContentIds.Buildings.Pylon, new SimVector2(150, 0));
 Assert(!wallBlockedPlacement.IsLegal, "building placement cannot cut through an active energy wall gap");
+ScoutPlayerHub(wallSimulation);
 var blockedEnemy = wallSimulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, new SimVector2(520, 70));
 TickFor(wallSimulation, 5.0f);
 Assert(blockedEnemy.IsBlockedByEnergyWall, "enemy pressure recognizes a blocking energy wall");
@@ -111,6 +112,7 @@ Assert(wallSimulation.EnergyWalls.Count == 0, "destroying a wall anchor drops th
 
 var openPressureSimulation = new RtsSimulation(catalog, startingMaterials, []);
 var openHub = openPressureSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
+ScoutPlayerHub(openPressureSimulation);
 openPressureSimulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, new SimVector2(520, 70));
 TickFor(openPressureSimulation, 20.0f);
 Assert(openHub.Health < openHub.Definition.Health, "enemy pressure damages the Colony Hub when no wall blocks the route");
@@ -473,6 +475,7 @@ Assert(commanderHunter.TargetUnitEntityId == exposedCommander.EntityId, "enemy t
 
 var retreatSimulation = new RtsSimulation(catalog, startingMaterials, [], 450);
 retreatSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
+ScoutPlayerHub(retreatSimulation);
 retreatSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
 var retreatingEnemy = retreatSimulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, EnemyAiMarkers.FirstLanding.HubPosition + new SimVector2(-180, 0));
 TickFor(retreatSimulation, 0.2f);
@@ -488,6 +491,7 @@ Assert(!retreatingEnemy.IsEnemyAttackCommitted, "badly damaged enemies are not i
 
 var regroupSimulation = new RtsSimulation(catalog, startingMaterials, [], 450);
 regroupSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, new SimVector2(-300, -140));
+ScoutPlayerHub(regroupSimulation);
 regroupSimulation.AddStartingBuilding(ContentIds.Buildings.ColonyHub, EnemyAiMarkers.FirstLanding.HubPosition, ContentIds.Factions.PrivateMilitary);
 var doomedAttacker = regroupSimulation.AddUnit(ContentIds.Units.Rifleman, ContentIds.Factions.PrivateMilitary, EnemyAiMarkers.FirstLanding.HubPosition + new SimVector2(-180, 0));
 TickFor(regroupSimulation, 0.2f);

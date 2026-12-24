@@ -1,8 +1,46 @@
+using Stratezone.Simulation.Content;
+
 namespace Stratezone.Simulation;
 
-// Early looks at the map, before the first attack.
+// Opening patrols and the search for an opponent who settled elsewhere.
 public sealed partial class RtsSimulation
 {
+    private UnitState? _searchScout;
+    private float _nextSearchAt;
+
+    // A mission that asks for any known building can run out of leads. Keep one spare soldier
+    // looking around the approaches. The only inputs are the mission, our own fog and known roads.
+    private bool SearchBeyondEnemyApproaches()
+    {
+        if (_enemyAi.FocusPositions.Count == 0 ||
+            !EnemyDoctrine.AttackFocus.Contains(EnemyDoctrineDefinition.AnyKnownBuilding)) return false;
+        if (_searchScout is { IsDestroyed: false, IsEnemyRoaming: true, IsPathBlocked: false, MoveTarget: not null }) return true;
+        if (_elapsedSeconds < _nextSearchAt) return false;
+        _nextSearchAt = _elapsedSeconds + EnemyDoctrine.ScoutDelaySeconds;
+        var scout = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true)
+            .OrderByDescending(unit => unit == _searchScout)
+            .ThenByDescending(unit => unit.Definition.MovementSpeed)
+            .FirstOrDefault();
+        if (scout is null) return false;
+
+        var grid = GetEnemyKnownGrid();
+        var radius = UnitRadius(scout);
+        var origin = _enemyAi.FocusPositions[EnemyDoctrine.AttackFocus.First(_enemyAi.FocusPositions.ContainsKey)];
+        var spots = _enemyFog.GetUnexploredCells().Select(cell => cell.Center)
+            .OrderBy(spot => spot.DistanceTo(origin) + spot.DistanceTo(scout.Position));
+        foreach (var spot in spots)
+        {
+            if (!grid.IsPassableAt(spot, radius, scout.FactionId) ||
+                !PathfindingSystem.CanReach(grid, scout.Position, spot, radius, scout.FactionId)) continue;
+            _searchScout = scout;
+            scout.IsEnemyRoaming = true;
+            SetUnitPathTo(scout, spot);
+            if (!scout.IsPathBlocked) _nextSearchAt = _elapsedSeconds;
+            return true;
+        }
+        return false;
+    }
+
     private void DispatchEnemyScout()
     {
         if (_enemyAi.PatrolPositions.Count > 0)
@@ -17,8 +55,7 @@ public sealed partial class RtsSimulation
             return;
         }
 
-        var scout = _units
-            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit) && unit.Reaction == UnitReaction.None)
+        var scout = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true)
             .OrderByDescending(unit => unit.Definition.MovementSpeed)
             .ThenBy(unit => unit.Position.DistanceTo(_enemyAi.HubPosition))
             .FirstOrDefault();
@@ -34,6 +71,12 @@ public sealed partial class RtsSimulation
 
     private void DispatchEnemyPatrol()
     {
+        if (_enemyTelemetry.PatrolAreasVisited < _enemyPatrolDestinationIndexes.Count)
+        {
+            _enemyTelemetry.PatrolAreasVisited = _enemyPatrolDestinationIndexes.Count(index =>
+                IsExploredByFaction(ContentIds.Factions.PrivateMilitary, _enemyAi.PatrolPositions[index]));
+        }
+
         if (_enemyAi.PatrolPositions.Count == 0 ||
             _enemyAi.Profile.MaxPatrolDispatches <= 0 ||
             _enemyPatrolDispatches >= _enemyAi.Profile.MaxPatrolDispatches ||
@@ -44,9 +87,10 @@ public sealed partial class RtsSimulation
         }
 
         var patrolGroupSize = Math.Max(1, _enemyAi.Profile.PatrolGroupSize);
-        var idleCombatUnits = _units
-            .Where(unit => IsIdleEnemyTroop(unit) && IsFitEnemyTroop(unit) && !unit.IsEnemyRoaming && unit.Reaction == UnitReaction.None)
-            .OrderBy(unit => unit.Position.DistanceTo(_enemyAi.HubPosition))
+        // Reuse a scout who has returned to the rally point before taking another defender.
+        var idleCombatUnits = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true)
+            .Where(unit => !unit.IsEnemyRoaming || unit.MoveTarget is null)
+            .OrderByDescending(unit => unit.IsEnemyRoaming)
             .Take(patrolGroupSize)
             .ToArray();
         if (idleCombatUnits.Length == 0)
@@ -56,13 +100,13 @@ public sealed partial class RtsSimulation
         }
 
         var destinationIndex = SelectEnemyPatrolDestinationIndex();
-        var destination = _enemyAi.PatrolPositions[destinationIndex];
-        if (!IsReachableForFaction(ContentIds.Factions.PrivateMilitary, _enemyAi.HubPosition, destination))
+        if (destinationIndex < 0)
         {
             _nextEnemyPatrolDispatchSeconds = _elapsedSeconds + Math.Max(1.0f, _enemyAi.Profile.PatrolIntervalSeconds);
             return;
         }
 
+        var destination = _enemyAi.PatrolPositions[destinationIndex];
         foreach (var unit in idleCombatUnits)
         {
             unit.IsEnemyRoaming = true;
@@ -76,7 +120,6 @@ public sealed partial class RtsSimulation
         _enemyPatrolDestinationIndexes.Add(destinationIndex);
         _enemyPatrolDispatches++;
         _enemyTelemetry.PatrolDispatches = _enemyPatrolDispatches;
-        _enemyTelemetry.PatrolAreasVisited = _enemyPatrolDestinationIndexes.Count;
         _nextEnemyPatrolDispatchSeconds = _elapsedSeconds + Math.Max(1.0f, _enemyAi.Profile.PatrolIntervalSeconds);
     }
 
@@ -93,11 +136,33 @@ public sealed partial class RtsSimulation
             _enemyPatrolDestinationOffset = _enemyPatrolRandom.Next(positions.Count);
         }
 
-        return (_enemyPatrolDispatches + _enemyPatrolDestinationOffset) % positions.Count;
+        var first = (_enemyPatrolDispatches + _enemyPatrolDestinationOffset) % positions.Count;
+        var repeat = -1;
+        for (var offset = 0; offset < positions.Count; offset++)
+        {
+            var index = (first + offset) % positions.Count;
+            if (!EnemyKnowsRoadTo(positions[index])) continue;
+            if (!_enemyPatrolDestinationIndexes.Contains(index)) return index;
+            if (repeat < 0) repeat = index;
+        }
+        return repeat;
     }
 
     private void TickEnemyScout(UnitState unit, float deltaSeconds)
     {
+        if (unit == _searchScout)
+        {
+            // Let the next search start here, without a round trip to the rally point.
+            if (!unit.IsPathBlocked && unit.RequestedMoveTarget is { } spot)
+                MoveUnitToward(unit, spot, deltaSeconds);
+            else
+            {
+                unit.IsEnemyRoaming = false;
+                StandDownEnemy(unit);
+                _searchScout = null;
+            }
+            return;
+        }
         var isAlmostThere = unit.MoveTarget is not { } next || unit.Position.DistanceTo(next) < 24.0f;
         MoveUnitToward(unit, isAlmostThere ? _enemyAi.RallyPosition : unit.MoveTarget!.Value, deltaSeconds);
     }

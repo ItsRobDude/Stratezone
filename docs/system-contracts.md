@@ -462,6 +462,9 @@ Prototype behavior:
 - bridge repair chooses a reachable work point within 1.5 content units of that geometry. It may use the other bank when the nearest bank is sealed; if no work point is reachable, it drops the order rather than retrying every tick.
 - bridge repair spends materials based on missing health percentage, matching the existing building repair cost shape
 - until bridges have authored build costs or per-bridge repair overrides, full bridge repair costs 60% of bridge max health in materials
+- Enemy attacks use an open detour straight away. On a rebuild round, consider a collapsed crossing if reopening it restores a profitable mission well route or reconnects an otherwise unreachable known target. Leave a redundant or unexplored crossing alone. The island claim timer, attempt limit and ownership checks still apply.
+- Use one healthy Grunt at a time. Train one through ordinary production if needed. Budget the outstanding repair and any new Grunt, protect rebuilding funds and keep the Pylon reserve. The worker uses the same path, range, rate, material cost and full reopening threshold as the player's Grunt.
+- If the bank is defended, spare troops can secure it when the odds support that fight. Keep the home defense and leave other routes available to attacks. Pull the worker back under fire or when the base is threatened. Reconsider on later rounds if the worker dies, the route changes or the bank clears. Either side can finish the work.
 - the first pass must avoid bridge soft-locks: Mission 2 needs at least one player-repairable route to the enemy island/base objective
 - the enemy should compare a detour with holding the approaches and sending a Grunt. It pays and works under the same rules as the player. This decision is still to be implemented
 
@@ -578,7 +581,7 @@ See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for 
 
 - A building priority gives no coordinates. An attack group can investigate a likely approach, switch to a discovered target, or stand down when it runs out of leads. If the opening search comes up empty, a spare soldier explores reachable ground around the approach. Patrols and attacks leave a defender at home. Patrol telemetry counts an area once it has been explored.
 - Closing a crossing removes that route. Attackers can use the mainland flanks. The east bridge still gates the island mining route. The enemy can pay to restore the home well Pylon, home Extractor and both wall towers once the sites are clear.
-- Enemy Grunt bridge repair, responses to repeated losses and difficulty tuning remain open.
+- A paid Grunt can [restore a useful crossing](#bridge--map-object-system). Responses to repeated losses and difficulty tuning remain open.
 
 ### Enemy construction and power
 

@@ -34,7 +34,10 @@ public sealed partial class RtsSimulation
         if (plan is null)
         {
             var squadPlan = TickEnemySquad();
-            plan = AnswerEnemyAlarm() ?? squadPlan ?? RecoverEnemy() ?? ContestLostGround() ?? PressEnemyAttack();
+            // A detail covering the work bank leaves the rest of the army free to take a detour.
+            var coveringBridge = _enemySquad is { CoversBridge: true };
+            plan = AnswerEnemyAlarm() ?? (coveringBridge ? null : squadPlan) ?? RecoverEnemy() ??
+                (coveringBridge ? null : ContestLostGround()) ?? PressEnemyAttack() ?? squadPlan;
         }
 
         var (goal, reason) = plan ?? new EnemyPlan(EnemyGoal.BuildUp, "saving and training");

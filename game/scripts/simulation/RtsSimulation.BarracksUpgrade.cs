@@ -45,7 +45,8 @@ public sealed partial class RtsSimulation
 
     internal bool TryStartEnemyGuardianRetrofitIfReady()
     {
-        return TryGetEnemyGuardianRetrofitTarget(out var barracks, out _) &&
+        return TryGetEnemyGuardianRetrofitTarget(out var barracks, out var upgrade) &&
+            (EnemyBridgeSavings <= 0 || EnemyMaterials >= _enemyAi.SavingsForBuildings(this) + upgrade!.Cost) &&
             TryStartBarracksUpgradeForFaction(
                 ContentIds.Factions.PrivateMilitary,
                 ContentIds.BarracksUpgrades.GuardianRetrofit,
@@ -60,7 +61,8 @@ public sealed partial class RtsSimulation
             return false;
         }
 
-        if (CountBarracksUpgradeGrunts(ContentIds.Factions.PrivateMilitary, barracks!, upgrade!) >= upgrade!.RequiredGruntCount)
+        // A Grunt walking home can spare the training expense. The upgrade still waits for his arrival.
+        if (CountBarracksUpgradeGrunts(ContentIds.Factions.PrivateMilitary, barracks!, upgrade!, includeReturning: true) >= upgrade!.RequiredGruntCount)
         {
             return false;
         }
@@ -242,7 +244,8 @@ public sealed partial class RtsSimulation
         return upgrade.UnlockUnitIds.FirstOrDefault(unitId => !_trainableUnitIds.Contains(unitId));
     }
 
-    private int CountBarracksUpgradeGrunts(string factionId, BuildingState barracks, BarracksUpgradeDefinition upgrade)
+    private int CountBarracksUpgradeGrunts(string factionId, BuildingState barracks, BarracksUpgradeDefinition upgrade,
+        bool includeReturning = false)
     {
         var range = ToWorldRadius(upgrade.RequiredGruntRange);
         var hub = _buildings.FirstOrDefault(building =>
@@ -254,7 +257,8 @@ public sealed partial class RtsSimulation
             unit.FactionId == factionId &&
             unit.Definition.Id == ContentIds.Units.Grunt &&
             !unit.IsDestroyed &&
-            (unit.Position.DistanceTo(barracks.Position) <= range ||
+            ((includeReturning && unit.IsEnemyRetreating && !unit.IsPathBlocked) ||
+                unit.Position.DistanceTo(barracks.Position) <= range ||
                 hub is not null && unit.Position.DistanceTo(hub.Position) <= range));
     }
 

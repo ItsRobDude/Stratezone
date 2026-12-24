@@ -61,6 +61,7 @@ internal sealed partial class EnemyAiSystem
         _elapsedSeconds = simulation.ElapsedSeconds;
         if (!simulation.HasLiveBuilding(ContentIds.Factions.PrivateMilitary, ContentIds.Buildings.ColonyHub))
         {
+            simulation.CancelEnemyBridgeWork();
             return;
         }
 
@@ -71,7 +72,8 @@ internal sealed partial class EnemyAiSystem
             _nextProductionSeconds = MathF.Min(_nextProductionSeconds, MathF.Max(_elapsedSeconds, _nextEmergencySeconds));
         }
 
-        if (_elapsedSeconds >= _nextRebuildSeconds)
+        var rebuildRound = _elapsedSeconds >= _nextRebuildSeconds;
+        if (rebuildRound)
         {
             RebuildMissingSites(simulation, baseUnderThreat);
             // In a raid there is no time to wait for the next round, so try again wherever power just came back.
@@ -84,6 +86,7 @@ internal sealed partial class EnemyAiSystem
             TryEnsureCentralWellExtractor(simulation, baseUnderThreat);
         }
 
+        simulation.UpdateEnemyBridgeWork(rebuildRound, baseUnderThreat || simulation.EnemyIsRaided);
         simulation.TryStartEnemyGuardianRetrofitIfReady();
         TryStartProduction(simulation, baseUnderThreat, needsTroopsNow);
     }
@@ -181,11 +184,13 @@ internal sealed partial class EnemyAiSystem
         _nextCentralWellRebuildSeconds = _elapsedSeconds + cooldown;
     }
 
-    private bool ShouldMaintainCentralWellRoute(RtsSimulation simulation)
+    private bool ShouldMaintainCentralWellRoute(RtsSimulation simulation) =>
+        simulation.IsBridgeIntact(_profile.CentralIslandAttackViaBridgeId) && WantsCentralWell(simulation);
+
+    internal bool WantsCentralWell(RtsSimulation simulation)
     {
         if (_profile.CentralWellInterest <= 0.0f ||
-            !simulation.EnemyCanUseWell(_markers.ExtractorPosition) ||
-            !simulation.IsBridgeIntact(_profile.CentralIslandAttackViaBridgeId))
+            !simulation.EnemyCanUseWell(_markers.ExtractorPosition))
         {
             return false;
         }
@@ -223,17 +228,18 @@ internal sealed partial class EnemyAiSystem
 
     private void TryStartProduction(RtsSimulation simulation, bool baseUnderThreat, bool needsTroopsNow)
     {
+        var recruitWorker = !needsTroopsNow && simulation.NeedsEnemyBridgeGrunt;
         if (_elapsedSeconds < _nextProductionSeconds ||
             simulation.ProductionOrders.Any(order => order.FactionId == ContentIds.Factions.PrivateMilitary) ||
             !simulation.EnemyProductionOnline ||
-            (!baseUnderThreat && simulation.IsEnemyArmyFull))
+            (!baseUnderThreat && simulation.IsEnemyArmyFull && !recruitWorker))
         {
             return;
         }
 
         var selectedUnitId = needsTroopsNow
             ? simulation.SelectEnemyProductionUnit(isEmergency: true)?.Id
-            : simulation.ShouldEnemyTrainGuardianRetrofitGrunt()
+            : recruitWorker || simulation.ShouldEnemyTrainGuardianRetrofitGrunt()
                 ? ContentIds.Units.Grunt
                 : simulation.ShouldEnemyHoldProductionForGuardianRetrofit()
                     ? null
@@ -261,7 +267,10 @@ internal sealed partial class EnemyAiSystem
     }
 
     // Buildings it is missing and could put up now, if only it had the materials.
-    internal float SavingsForBuildings(RtsSimulation simulation)
+    internal float SavingsForBuildings(RtsSimulation simulation) =>
+        BuildingReserve(simulation) + simulation.EnemyBridgeSavings;
+
+    internal float BuildingReserve(RtsSimulation simulation)
     {
         if (!Doctrine.SaveForRebuilds) return PylonReserve(simulation);
         var missing = _sites

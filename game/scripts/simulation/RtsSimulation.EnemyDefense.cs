@@ -237,6 +237,8 @@ public sealed partial class RtsSimulation
 
     private void TickEnemyDefenderUnit(UnitState unit, float deltaSeconds)
     {
+        if (unit.RepairTargetBridgeId is not null && TickUnitRepairBridge(unit, deltaSeconds)) return;
+
         var baseIntruder = FindEnemyBaseIntruder(unit);
         if (baseIntruder is not null)
         {

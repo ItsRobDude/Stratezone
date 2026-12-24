@@ -410,7 +410,7 @@ Early requirements:
 
 Do not build skirmish-grade AI before the authored mission loop works. Level 1 should run slow and readable: small groups attack, some units defend the enemy base, and all enemy construction/production spends resources. Level 2 may use a small deterministic-random patrol dispatcher over authored markers so top/bottom exploration feels active without becoming hidden-plan alert spam or a general-purpose skirmish AI.
 
-One brain serves every mission. `RtsSimulation.EnemyCommand.cs` picks one goal at a time, `EnemyAttack`, `EnemyDefense`, `EnemyGuards` and `EnemyScouts` carry it out, and `EnemyAiSystem` spends the money. Missions change its behavior through doctrine data, never through mission-specific code.
+One brain serves every mission. `RtsSimulation.EnemyCommand.cs` picks a goal for the army, `EnemyAttack`, `EnemyDefense`, `EnemyGuards` and `EnemyScouts` carry it out, and `EnemyAiSystem` budgets construction and training. `EnemyBridges` considers crossings on rebuild rounds and can send a Grunt while attackers take a detour. Both factions use the same repair order and work loop. Missions change behavior through profile and doctrine data.
 
 The rival-officer layer is not a full character simulation. It should track a few mission-local facts, such as power strikes, wall blocks, wiped attack groups, exposed Commander sightings, scouting, and retreats. It may adjust target choice, regroup timing, or production weights, but it must not announce hidden enemy strategic changes to the player. The player should infer adaptation from visible enemy actions and scouted battlefield state.
 

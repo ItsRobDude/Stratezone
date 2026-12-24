@@ -52,6 +52,7 @@ internal sealed class EnemySquad(string name, SimVector2 site, bool isRetake, fl
     public string Name => name;
     public SimVector2 Site => site;
     public bool IsRetake => isRetake;
+    public bool CoversBridge { get; init; }
     public HashSet<int> SentIds { get; } = [];
     public float MarchSpeed { get; set; }
     public bool HasFought { get; set; }

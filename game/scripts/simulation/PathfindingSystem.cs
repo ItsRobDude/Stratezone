@@ -152,13 +152,17 @@ internal static class PathfindingSystem
     }
 
     // Is there anywhere this unit can walk to that is within range of the target?
-    public static bool CanReachRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId)
+    public static bool CanReachRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId) =>
+        ReachablePointInRange(grid, start, target, range, radius, factionId) is not null;
+
+    public static SimVector2? ReachablePointInRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId)
     {
-        if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out _, out _)) return false;
+        if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out _, out _)) return null;
         var component = grid.ComponentOf(startCell, radius, factionId);
         var rings = (int)MathF.Ceiling(((target.Radius * 2.0f) + range) / NavigationGrid.CellSize) + 1;
-        return grid.FindNearestCell(target.ClosestPoint(start), rings, cell =>
-            grid.ComponentOf(cell, radius, factionId) == component && target.DistanceTo(grid.CellCenter(cell)) <= range) >= 0;
+        var cell = grid.FindNearestCell(target.ClosestPoint(start), rings, candidate =>
+            grid.ComponentOf(candidate, radius, factionId) == component && target.DistanceTo(grid.CellCenter(candidate)) <= range);
+        return cell < 0 ? null : grid.CellCenter(cell);
     }
 
     // The nearest place he can walk to and have the target in range. distanceTo measures to its real outline.
@@ -175,16 +179,9 @@ internal static class PathfindingSystem
 
     public static PathResult FindPathToRange(NavigationGrid grid, SimVector2 start, ConvexShape target, float range, float radius, string factionId)
     {
-        var nearest = target.ClosestPoint(start);
-        if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out _, out _))
-            return new PathResult(false, "No reachable path.", [], nearest);
-        var component = grid.ComponentOf(startCell, radius, factionId);
-        var rings = (int)MathF.Ceiling(((target.Radius * 2.0f) + range) / NavigationGrid.CellSize) + 1;
-        var cell = grid.FindNearestCell(nearest, rings, candidate =>
-            grid.ComponentOf(candidate, radius, factionId) == component && target.DistanceTo(grid.CellCenter(candidate)) <= range);
-        return cell < 0
-            ? new PathResult(false, "No reachable path.", [], nearest)
-            : FindPath(grid, start, grid.CellCenter(cell), radius, factionId);
+        return ReachablePointInRange(grid, start, target, range, radius, factionId) is { } point
+            ? FindPath(grid, start, point, radius, factionId)
+            : new PathResult(false, "No reachable path.", [], target.ClosestPoint(start));
     }
 
     private static bool TryResolveStart(NavigationGrid grid, SimVector2 start, float radius, string factionId, out int cell, out SimVector2 origin, out bool escaping)

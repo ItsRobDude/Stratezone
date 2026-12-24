@@ -43,9 +43,10 @@ public sealed partial class RtsSimulation
         return _enemyKnownGrid;
     }
 
-    // Attackers take the road they know about, and walk up to whatever turns out to be in the way.
+    // Expeditions take the road they know about and walk up to whatever turns out to be in the way.
     private static bool PlansWithWhatItHasSeen(UnitState unit) =>
-        unit.IsEnemyAttackCommitted || unit.IsEnemyRoaming || unit.SquadSite is not null;
+        unit.IsEnemyAttackCommitted || unit.IsEnemyRoaming || unit.SquadSite is not null ||
+        (unit.FactionId == ContentIds.Factions.PrivateMilitary && unit.RepairTargetBridgeId is not null);
 
     // Changes when the map does, or for an attacker when he learns something about it. A path is good until then.
     private int MapRevisionFor(UnitState unit) =>

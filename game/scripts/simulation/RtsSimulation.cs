@@ -624,13 +624,15 @@ public sealed partial class RtsSimulation
             !building.IsDestroyed);
     }
 
-    internal bool EnemyCanUseWell(SimVector2 extractorPosition)
-    {
-        var targetWell = _resourceWells
+    private ResourceWellState? ExploredWellAt(SimVector2 extractorPosition) =>
+        _resourceWells
             .Where(well => _enemyFog.IsExplored(well.Position) && !well.IsDepleted)
             .Where(well => well.Position.DistanceTo(extractorPosition) <= ResourceWellCoreRadius + ToWorldRadius(2.0f))
-            .OrderBy(well => well.Position.DistanceTo(extractorPosition))
-            .FirstOrDefault();
+            .MinBy(well => well.Position.DistanceTo(extractorPosition));
+
+    internal bool EnemyCanUseWell(SimVector2 extractorPosition)
+    {
+        var targetWell = ExploredWellAt(extractorPosition);
         if (targetWell is null)
         {
             return false;

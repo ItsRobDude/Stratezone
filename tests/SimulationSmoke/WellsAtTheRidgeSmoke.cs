@@ -178,25 +178,45 @@ internal static class WellsAtTheRidgeSmoke
             "setup: the mainland is still connected");
         var attacked = false;
         var flanked = false;
+        var sawWorker = false;
+        var sawTraining = false;
+        var well = simulation.ResourceWells.Single(item => item.Definition.Id == "well_wells_ridge_contested");
         var hub = simulation.Buildings.Single(b => b.FactionId == ContentIds.Factions.PlayerExpedition);
         var end = runtime.Mission.EnemyAiProfile.FirstCentralWellRebuildDelaySeconds + runtime.Mission.EnemyAiProfile.CentralWellRebuildCooldownSeconds + 0.2f;
         while (simulation.ElapsedSeconds < end && simulation.Step())
         {
+            sawTraining |= simulation.ProductionOrders.Any(order =>
+                order.FactionId == ContentIds.Factions.PrivateMilitary && order.UnitId == ContentIds.Units.Grunt);
+            if (!enemyBridge.IsIntact)
+            {
+                Assert(well.ExtractorEntityId is null, "the island well stays unclaimed throughout the collapse and partial repair");
+                if (enemyBridge.CurrentHealth > 0)
+                {
+                    var worker = EnemyCommandSmoke.Troops(simulation).Single(unit => unit.RepairTargetBridgeId == enemyBridge.Id);
+                    Assert(sawTraining && worker.Definition.Id == ContentIds.Units.Grunt &&
+                        enemyBridge.DistanceTo(worker.Position) <= RtsSimulation.ToWorldRadius(1.5f),
+                        "a trained enemy Grunt works on the bank");
+                    sawWorker = true;
+                }
+            }
             foreach (var unit in EnemyCommandSmoke.Troops(simulation).Where(u => u.IsEnemyAttackCommitted))
             {
-                flanked |= MathF.Abs(unit.Position.X) < 100 && MathF.Abs(unit.Position.Y) > 360;
+                flanked |= !enemyBridge.IsIntact && MathF.Abs(unit.Position.X) < 100 && MathF.Abs(unit.Position.Y) > 360;
                 if (unit.TargetBuildingEntityId == hub.EntityId)
                     Assert(simulation.IsExploredByFaction(unit.FactionId, hub.Position), "the attack must discover the Hub");
                 attacked |= unit.Position.X < -600;
             }
         }
-        Assert(!simulation.Buildings.Any(building =>
+        Assert(sawWorker && enemyBridge.IsIntact && simulation.Buildings.Any(building =>
             building.FactionId == ContentIds.Factions.PrivateMilitary &&
             building.Definition.Id == ContentIds.Buildings.ExtractorRefinery &&
             building.ResourceWellId == "well_wells_ridge_contested" &&
-            !building.IsDestroyed), "Level 2 enemy defers island-well rebuilds while its required bridge is broken");
+            !building.IsDestroyed), "the enemy restores access and mines the island after reopening the bridge");
 
         Assert(attacked && flanked, "losing the island crossing leaves a usable attack route around the lake");
+        Assert(EnemyCommandSmoke.Troops(simulation).Count(unit => unit.Definition.Id == ContentIds.Units.Grunt) == 2 &&
+            EnemyCommandSmoke.Troops(simulation).Any(unit => unit.Definition.Id == ContentIds.Units.Guardian),
+            "the returning worker helps unlock the Guardian without training a redundant third Grunt");
     }
 
     private static void ValidateRecovery(SmokeTestContext context)

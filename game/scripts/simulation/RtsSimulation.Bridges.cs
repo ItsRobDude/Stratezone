@@ -83,6 +83,14 @@ public sealed partial class RtsSimulation
                 .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
     }
 
+    private static ConvexShape BridgeWorkShape(BridgeState bridge)
+    {
+        var definition = bridge.Definition;
+        return definition.Shape == "circle"
+            ? ConvexShape.Circle(definition.Center, definition.Radius)
+            : ConvexShape.Rect(definition.Center, definition.Size);
+    }
+
     private bool TickUnitRepairBridge(UnitState unit, float deltaSeconds)
     {
         if (unit.RepairTargetBridgeId is null)
@@ -110,12 +118,12 @@ public sealed partial class RtsSimulation
             {
                 // The nearest bank may be sealed by buildings. Choose a reachable
                 // work point anywhere on this bridge before requesting one path.
-                var definition = bridge.Definition;
-                var shape = definition.Shape == "circle"
-                    ? ConvexShape.Circle(definition.Center, definition.Radius)
-                    : ConvexShape.Rect(definition.Center, definition.Size);
                 DebugPathRequestCount++;
-                var path = PathfindingSystem.FindPathToRange(GetNavigationGrid(), unit.Position, shape, repairRange, UnitRadius(unit), unit.FactionId);
+                var grid = GetNavigationGrid();
+                var path = PathfindingSystem.FindPathToRange(PlansWithWhatItHasSeen(unit) ? GetEnemyKnownGrid() : grid,
+                    unit.Position, BridgeWorkShape(bridge), repairRange, UnitRadius(unit), unit.FactionId);
+                if (PlansWithWhatItHasSeen(unit))
+                    path = PathfindingSystem.FollowUntilBlocked(path, grid, unit.Position, path.Destination, UnitRadius(unit), unit.FactionId);
                 if (!path.Success)
                 {
                     unit.ClearPath();
@@ -124,7 +132,7 @@ public sealed partial class RtsSimulation
                 }
 
                 unit.SetPath(path.Destination, path.Waypoints);
-                unit.PathRevision = _navigationGrid!.Revision;
+                unit.PathRevision = MapRevisionFor(unit);
             }
 
             if (unit.MoveTarget is { } workPoint) MoveUnitToward(unit, workPoint, deltaSeconds);

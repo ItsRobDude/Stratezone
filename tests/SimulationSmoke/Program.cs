@@ -660,6 +660,7 @@ EnemyAiBehaviorSmoke.Run(context);
 EnemyCommandSmoke.Run(context);
 EnemyConstructionSmoke.Run(context);
 EnemyBridgeSmoke.Run(context);
+EnemyAdaptationSmoke.Run(context);
 EnemyKnowledgeSmoke.Run(context);
 EnemyRaidSmoke.Run(context);
 EnemyMissionGoalSmoke.Run(context);

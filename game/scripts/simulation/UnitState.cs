@@ -44,6 +44,7 @@ public sealed class UnitState
     public SimVector2? SquadSite { get; internal set; }
     public bool IsColonyHubOccupant { get; internal set; }
     public int? LastIncomingAttackerId { get; private set; }
+    internal int? KilledBy { get; private set; }
     public SimVector2? LastIncomingAttackOrigin { get; private set; }
     public SimVector2? LastAttackTargetPosition { get; private set; }
     // The unit or building the last shot was meant for, whether by order or on his own account.
@@ -185,7 +186,9 @@ public sealed class UnitState
         }
     }
 
-    public void ApplyDamage(float rawDamage, string damageType)
+    public void ApplyDamage(float rawDamage, string damageType) => ApplyDamage(rawDamage, damageType, null);
+
+    internal void ApplyDamage(float rawDamage, string damageType, int? attackerId)
     {
         if (IsDestroyed || rawDamage <= 0.0f)
         {
@@ -197,6 +200,7 @@ public sealed class UnitState
             : 0.0f;
         var finalDamage = rawDamage * MathF.Max(0.0f, 1.0f - resistance);
         Health = MathF.Max(0.0f, Health - finalDamage);
+        if (IsDestroyed) KilledBy = attackerId;
     }
 
     internal void Destroy() => Health = 0.0f;

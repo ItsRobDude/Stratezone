@@ -49,12 +49,33 @@ public sealed partial class RtsSimulation
     {
         var wanted = groupSize - EnemyAttackers().Count(unit => unit.Definition.CanAttack);
         if (wanted <= 0) return 0;
+        var adjustment = _knownCommittedEnemyIds.Count == 0 ? PlanAttackAdjustment() : _attackAdjustment;
         // A patrol can be on the other side of a collapse or trapped behind its own walls.
-        var group = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true)
-            .Where(unit => EnemyKnowsRoadTo(goal.Position, unit))
-            .Take(wanted).ToArray();
-        if (group.Length == 0 || (requireFullGroup && group.Length < wanted)) return 0;
-        _enemyAttackGivesUpAt = EnemyGivesUpAt(group, goal.Position);
+        var spare = SpareEnemyTroops(_enemyAi.HubPosition, forAttack: true);
+        UnitState[] PickGroup(SimVector2 destination)
+        {
+            var ready = spare.Where(unit => EnemyKnowsRoadTo(destination, unit));
+            if (PreferredGuardians == 0) return ready.Take(wanted).ToArray();
+            var available = ready.ToArray();
+            var specialists = available.Where(unit => unit.Definition.Id == ContentIds.Units.Guardian).Take(PreferredGuardians);
+            return specialists.Union(available).Take(wanted).ToArray();
+        }
+
+        var needed = requireFullGroup ? wanted : 1;
+        var destination = adjustment?.Supply is { IsDestroyed: false, IsPowered: true } supply ? supply.Position : goal.Position;
+        var group = PickGroup(destination);
+        // A road open to a scout can be too narrow for the troops we have.
+        if (group.Length < needed && adjustment?.Supply is not null)
+        {
+            adjustment = adjustment with { Supply = null };
+            destination = goal.Position;
+            group = PickGroup(destination);
+        }
+        if (group.Length < needed) return 0;
+        _attackAdjustment = adjustment;
+        if (adjustment is not null)
+            _enemyDecisions.Note(_elapsedSeconds, EnemyGoal.Attack, DescribeAttackAdjustment(adjustment, group));
+        _enemyAttackGivesUpAt = EnemyGivesUpAt(group, destination);
         foreach (var unit in group)
         {
             unit.IsEnemyAttackCommitted = true;
@@ -229,7 +250,8 @@ public sealed partial class RtsSimulation
             return null;
         }
 
-        var target = FindEnemyPriorityBuilding(unit) ?? focus.Value.Building;
+        var target = _attackAdjustment?.Supply is { IsDestroyed: false, IsPowered: true } supply &&
+            EnemyKnowsRoadTo(supply.Position, unit) ? supply : FindEnemyPriorityBuilding(unit) ?? focus.Value.Building;
         var goal = target?.Position ?? focus.Value.Position;
         var blockingWall = GetBlockingEnergyWallsForFaction(unit.FactionId).FirstOrDefault(wall =>
             DoesEnergyWallBlockLine(wall, unit.Position, goal) && IsWallKnownToEnemy(wall));

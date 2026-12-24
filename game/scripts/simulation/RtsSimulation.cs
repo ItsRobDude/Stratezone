@@ -442,6 +442,8 @@ public sealed partial class RtsSimulation
             }
         }
 
+        // A casualty may be the last observer of the shooter. Record what was seen before removing that sight.
+        if (_knownCommittedEnemyIds.Count > 0 && EnemyDoctrine.Adaptation.Enabled) ObserveAttackCasualty();
         RecomputeFog();
         RevealDestroyedBuildingUnits();
         UpdateEnemyOfficerState();

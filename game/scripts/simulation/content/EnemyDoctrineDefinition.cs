@@ -2,6 +2,12 @@ using System.Text.Json;
 
 namespace Stratezone.Simulation.Content;
 
+public sealed record EnemyAdaptationSettings(int AfterLostGroups, float MemorySeconds, float LossRadius,
+    bool CutPower, int Guardians)
+{
+    public bool Enabled => AfterLostGroups > 0 && MemorySeconds > 0;
+}
+
 public enum EnemyRecall
 {
     Never,
@@ -39,6 +45,7 @@ public sealed record EnemyDoctrineDefinition
     public required IReadOnlyList<IReadOnlyList<string>> RebuildOrder { get; init; }
 
     public required bool AttackInWaves { get; init; }
+    public required EnemyAdaptationSettings Adaptation { get; init; }
     public required float RegroupSeconds { get; init; }
     public required int HomeDefenders { get; init; }
     public required EnemyRecall RecallAttackers { get; init; }
@@ -118,6 +125,8 @@ public sealed record EnemyDoctrineDefinition
             GuardUnitIds = Ids("guard_unit_ids"),
             RebuildOrder = Groups("rebuild_order"),
             AttackInWaves = Flag("attack_in_waves"),
+            Adaptation = new EnemyAdaptationSettings(Count("adapt_after_lost_groups"), Number("adapt_memory_seconds"),
+                Number("adapt_loss_radius"), Flag("adapt_cut_power"), Count("adapt_guardians")),
             RegroupSeconds = Number("regroup_seconds"),
             HomeDefenders = Count("home_defenders"),
             RecallAttackers = Field("recall_attackers").GetString() switch

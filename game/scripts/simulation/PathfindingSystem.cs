@@ -21,7 +21,8 @@ internal static class PathfindingSystem
         return radius + (NavigationGrid.CellSize * DiagonalCost);
     }
 
-    public static PathResult FindPath(NavigationGrid grid, SimVector2 start, SimVector2 destination, float radius, string factionId)
+    public static PathResult FindPath(NavigationGrid grid, SimVector2 start, SimVector2 destination, float radius, string factionId,
+        BuildingFootprint? avoid = null)
     {
         if (!TryResolveStart(grid, start, radius, factionId, out var startCell, out var origin, out var escaping))
         {
@@ -54,6 +55,12 @@ internal static class PathfindingSystem
             if (destinationCell < 0) return new PathResult(false, "No reachable path.", [], destination);
         }
 
+        // Resolve the real destination first. A tactical detour must still reach that exact destination.
+        if (avoid is not null && !avoid.IsWithin(origin, radius) && !avoid.IsWithin(destinationPoint, radius))
+        {
+            var detour = grid.WithExtraFootprint(avoid);
+            if (detour.AreConnected(startCell, destinationCell, radius, factionId)) grid = detour;
+        }
         var cells = SearchCells(grid, startCell, destinationCell, radius, factionId);
         var route = Corners(grid, cells, destinationPoint);
         var waypoints = StraightenWithLineOfSight(grid, origin, route, radius, factionId);

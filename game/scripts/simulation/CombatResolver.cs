@@ -173,7 +173,7 @@ internal static class CombatResolver
             }
 
             if (!contactsThisStep.Add((crusher.EntityId, target.EntityId))) continue;
-            target.ApplyDamage(crusher.Definition.RunOverDamage, crusher.Definition.RunOverDamageType);
+            target.ApplyDamage(crusher.Definition.RunOverDamage, crusher.Definition.RunOverDamageType, crusher.EntityId);
             if (target.IsDestroyed) target.CrushedFrom = start;
             didCrush = true;
         }
@@ -206,7 +206,7 @@ internal static class CombatResolver
                 CanDamageFaction(sourceFactionId, directUnit.FactionId, friendlyFire) &&
                 MatchesUnitFilters(directUnit.Definition, targetFilters))
             {
-                directUnit.ApplyDamage(damage, damageType);
+                directUnit.ApplyDamage(damage, damageType, sourceEntityId);
                 directUnit.RegisterIncomingAttack(sourceEntityId, sourcePosition);
             }
 
@@ -237,7 +237,7 @@ internal static class CombatResolver
                 continue;
             }
 
-            unit.ApplyDamage(damage, damageType);
+            unit.ApplyDamage(damage, damageType, sourceEntityId);
             unit.RegisterIncomingAttack(sourceEntityId, sourcePosition);
         }
 

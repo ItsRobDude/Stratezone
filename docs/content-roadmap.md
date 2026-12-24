@@ -556,6 +556,15 @@ Every opponent needs the judgment to scout, protect its economy, recover from a 
 - **Play fair.** Scout for the player's base and expansions. Pay for troops, upgrades, construction and repairs. Respect fog, power, terrain and access. Harder missions do not grant hidden information, free replacements or shortcuts around these rules.
 - **Adapt within the mission.** Use what the enemy has seen and what happened to its own troops. After losing infantry to a tower it might scout a way around, hit a known Pylon or earn the Guardian upgrade if available. The player can change the situation again. Keep this memory local to the fight and show the response through orders on the map.
 
+Tune the curve by mission. Keep pacing (grace, regroup, group sizes) separate from [learning from losses](system-contracts.md#learning-from-attack-losses). These are starting values for playtests.
+
+| Mission | Attack sizes | Regroup | Groups taking losses | Memory | Loss radius | Guardians to favor |
+| --- | --- | --- | --- | --- | --- | --- |
+| First Landing | 1, 2, 2, then 3 | 75 s | 2 | 210 s | 7 m | 0 |
+| Wells at the Ridge | 2 | 18 s | 2 | 300 s | 10 m | 1 after the retrofit |
+
+Both can try to cut power to a known tower. For Levels 3 and 4, try responding after one group or coordinating more specialists before increasing attack frequency. Those later settings are playtest options. Set wave sizes in `attack_group_sizes` and tune regroup and [learning settings](content-data-spec.md#enemy-doctrine-definition) independently in `doctrine_overrides`.
+
 These are design decisions. [Enemy Production and AI](system-contracts.md#enemy-production-and-ai) tracks the gaps in the current simulation.
 
 ### Same-Tech, Different Posture

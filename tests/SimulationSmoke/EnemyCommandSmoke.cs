@@ -11,6 +11,7 @@ internal static class EnemyCommandSmoke
     public static void Run(SmokeTestContext context)
     {
         ValidateAttacksGrow(context);
+        ValidateFlank(context);
         ValidateBothTowersReturn(context);
         ValidateHelpIsSentOnlyToWin(context);
         ValidateLastStand(context);
@@ -50,12 +51,34 @@ internal static class EnemyCommandSmoke
         return raiders;
     }
 
+    private static RtsSimulation GuardedApproach(SmokeTestContext context)
+    {
+        var sim = Start(context).Simulation;
+        for (var index = 0; index < 8; index++) sim.AddUnit(ContentIds.Units.Guardian, Player, new SimVector2(-60, -110 + index * 40));
+        return sim;
+    }
+
+    private static void ValidateFlank(SmokeTestContext context)
+    {
+        var sim = GuardedApproach(context);
+        var flanked = false;
+        while (sim.ElapsedSeconds < 700 && sim.Step())
+        {
+            if (sim.EnemyOfficer.Losses.Response is not { } loss) continue;
+            var radius = RtsSimulation.ToWorldRadius(sim.EnemyDoctrine.Adaptation.LossRadius);
+            flanked |= Troops(sim).Any(unit => unit.IsEnemyAttackCommitted &&
+                MathF.Abs(unit.Position.X - loss.Position.X) < 20 && MathF.Abs(unit.Position.Y - loss.Position.Y) > radius);
+        }
+        Assert(flanked && sim.EnemyAiTelemetry.AttackGroupsLost >= 2, "repeated losses lead to a flank around the guarded approach");
+    }
+
     private static void ValidateAttacksGrow(SmokeTestContext context)
     {
-        var runtime = Start(context);
-        var sim = runtime.Simulation;
+        var sim = GuardedApproach(context);
         var profile = context.FirstLandingMission.EnemyAiProfile;
-        for (var index = 0; index < 8; index++) sim.AddUnit(ContentIds.Units.Guardian, Player, new SimVector2(-60, -110 + index * 40));
+        // A flank can now reach the exposed Commander before wave five. Order him back to keep measuring.
+        var commander = sim.Units.Single(unit => unit.Definition.Id == ContentIds.Units.Commander);
+        sim.CommandUnitMove(commander.EntityId, new SimVector2(-480, 340));
 
         var sizes = new List<int>();
         var known = new HashSet<int>();

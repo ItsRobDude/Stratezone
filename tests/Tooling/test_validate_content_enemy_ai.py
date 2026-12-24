@@ -38,6 +38,19 @@ class EnemyAiValidationTests(unittest.TestCase):
         self.profile["doctrine_overrides"]["help_sise"] = 3
         self.assert_one_error("help_sise")
 
+    def test_adaptation_overrides_check_counts_distances_times_and_flags(self):
+        for field, invalid in {
+            "adapt_after_lost_groups": 1.5,
+            "adapt_guardians": -1,
+            "adapt_memory_seconds": True,
+            "adapt_loss_radius": -2,
+            "adapt_cut_power": 1,
+        }.items():
+            with self.subTest(field=field):
+                self.setUp()
+                self.profile["doctrine_overrides"][field] = invalid
+                self.assert_one_error(field)
+
     def test_retired_profile_field_is_rejected(self):
         self.profile["attack_group_size"] = 1
         self.assert_one_error("attack_group_size")

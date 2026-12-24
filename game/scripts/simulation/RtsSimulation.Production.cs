@@ -209,6 +209,14 @@ public sealed partial class RtsSimulation
             return quick;
         }
 
+        if (!isEmergency && PreferredGuardians > 0 &&
+            CountEnemyUnitsAndOrders(ContentIds.Units.Guardian) < PreferredGuardians &&
+            candidates.FirstOrDefault(unit => unit.Id == ContentIds.Units.Guardian) is { } specialist &&
+            CanEnemyAffordUnit(specialist.Id, _enemyAi.SavingsForBuildings(this)))
+        {
+            return specialist;
+        }
+
         var wanted = candidates
             .Where(unit => EnemyDoctrine.TroopMix.GetValueOrDefault(unit.Id) > 0.0f)
             .OrderBy(unit => (CountEnemyUnitsAndOrders(unit.Id) + 1) / EnemyDoctrine.TroopMix[unit.Id])

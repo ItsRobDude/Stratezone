@@ -581,7 +581,16 @@ See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for 
 
 - A building priority gives no coordinates. An attack group can investigate a likely approach, switch to a discovered target, or stand down when it runs out of leads. If the opening search comes up empty, a spare soldier explores reachable ground around the approach. Patrols and attacks leave a defender at home. Patrol telemetry counts an area once it has been explored.
 - Closing a crossing removes that route. Attackers can use the mainland flanks. The east bridge still gates the island mining route. The enemy can pay to restore the home well Pylon, home Extractor and both wall towers once the sites are clear.
-- A paid Grunt can [restore a useful crossing](#bridge--map-object-system). Responses to repeated losses and difficulty tuning remain open.
+- A paid Grunt can [restore a useful crossing](#bridge--map-object-system). Campaign balance still needs playtesting.
+
+### Learning from attack losses
+
+Keep the opening, attack schedule, emergency orders, home defenders and group limits intact. The officer can change the route, objective or soldiers of an ordinary attack using [mission settings](content-data-spec.md#enemy-doctrine-definition).
+
+- Count the first player-caused combat death in each finished attack group once. Several deaths in one engagement give one observation. Bridge collapses, friendly fire and unrelated casualties provide no evidence of a player defense. Remember the casualty location. Identify a tower only on explored ground and armor only on sight.
+- After repeated losses to a tower or near the same spot, try to send the next group around the danger. If bypassing it would cut off the destination, keep the route available. Local fights, a visible Commander and blocking walls still matter.
+- A known armed tower can prompt a strike at exposed power infrastructure feeding it. Trace only connections the enemy could see. Lose that target when it falls or the tower goes offline. Against towers or armor a mission can favor a small number of Guardians from normal training and send them with the next wave. All unlocks, costs and training times apply.
+- Forget old losses and start every run with a fresh officer. No pressure boost, hidden intelligence or adaptation alert. The response is visible in what the troops do.
 
 ### Enemy construction and power
 
@@ -642,7 +651,7 @@ The authored base, mission objectives, opening timers and wall crossings stay in
 - normal player HUD must not announce hidden enemy production, rebuilding, or attack planning
 - player-facing alerts are allowed for player-known events: enemy spotted, own assets under attack, own power loss, construction complete, and training complete
 
-Level 1 target priority:
+Level 1 target priority follows this order. A [learned power strike](#learning-from-attack-losses) takes precedence over the ordinary building choices after the first three entries.
 
 1. the Commander within 9 m
 2. the closest player troop within 9 m

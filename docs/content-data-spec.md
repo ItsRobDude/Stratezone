@@ -719,6 +719,11 @@ Attacking:
 - `recall_attackers`: `never`, `home` (when home is attacked) or `always` (when anything is attacked)
 - `attack_focus` lists priorities in order. A building ID or `any_known_building` needs explored ground. A unit ID or `any_known_unit` needs current sight. A marker gives a place to investigate once. After an empty search, a mission with markers and `any_known_building` can send a spare scout to unexplored ground around its first search marker. Each entry must be valid and unique
 - `attack_targets`: priority list for which known player building to hit on the way
+- `adapt_after_lost_groups` counts separate attack groups that lost troops to one known tower or in one area. Zero disables learning
+- `adapt_memory_seconds` sets the rolling evidence window. The response expires as soon as too few observations remain. Zero disables learning
+- `adapt_loss_radius` groups nearby casualties in meters and sets the area to try to bypass. A known tower also has its own firing range
+- `adapt_cut_power` lets attackers choose an exposed source in a known tower's supply line
+- `adapt_guardians` is the number of Guardians to favor against observed towers and armor. Zero leaves the usual unit mix alone. Production, home defense and group limits still apply
 - `remembers_buildings`: buildings seen once stay known
 - `hunt_unit_ids`: units worth chasing wherever they are seen
 

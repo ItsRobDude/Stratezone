@@ -131,7 +131,9 @@ public sealed partial class RtsSimulation
         PathResult? path = null;
         if (PlansWithWhatItHasSeen(unit))
         {
-            var planned = PathfindingSystem.FindPath(GetEnemyKnownGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId);
+            var avoid = unit.IsEnemyAttackCommitted && !unit.IsEnemyRetreating && unit.TargetUnitEntityId is null
+                ? _attackAdjustment?.Avoid : null;
+            var planned = PathfindingSystem.FindPath(GetEnemyKnownGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId, avoid);
             var walkable = PathfindingSystem.FollowUntilBlocked(planned, grid, unit.Position, target, UnitRadius(unit), unit.FactionId);
             unit.IsPathCutShort = walkable.Success && walkable.Destination != planned.Destination;
             // Standing right in front of whatever is in the way, he can see the way round.

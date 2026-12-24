@@ -201,6 +201,8 @@
             ["building_colony_hub"]
           ],
           "regroup_seconds": 18,
+          "adapt_memory_seconds": 300,
+          "adapt_loss_radius": 10,
           "troop_mix": {},
           "emergency_production_cooldown_seconds": 8,
           "raid_memory_seconds": 0

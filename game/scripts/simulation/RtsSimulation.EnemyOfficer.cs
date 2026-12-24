@@ -4,6 +4,7 @@ public sealed partial class RtsSimulation
 {
     private void UpdateEnemyOfficerState()
     {
+        if (_enemyOfficer.Losses.HasObservations) UpdateAttackMemory();
         TrackEnemyAttackGroupLosses();
         TrackEnemyPowerStrikes();
         TrackCommanderSight();
@@ -32,6 +33,7 @@ public sealed partial class RtsSimulation
         {
             _enemyTelemetry.AttackGroupsLost++;
         }
+        _enemyOfficer.Losses.FinishGroup(EnemyDoctrine.Adaptation, _elapsedSeconds);
 
         // Waves rest after every attack, won or lost.
         if (destroyedCommitted || EnemyDoctrine.AttackInWaves) StartEnemyRegroup();

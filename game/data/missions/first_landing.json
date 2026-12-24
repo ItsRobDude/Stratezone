@@ -170,10 +170,11 @@
         "id": "ai_profile_level_1_private_military_demo",
         "doctrine_id": "ai_doctrine_standard",
         "doctrine_overrides": {
-            "attack_focus": ["building_colony_hub", "any_known_building", "any_known_unit", "enemy_west_approach"],
+          "attack_focus": ["building_colony_hub", "any_known_building", "any_known_unit", "enemy_west_approach"],
+          "troop_mix": { "unit_rifleman": 3, "unit_cadet": 2 },
           "regroup_seconds": 75,
           "adapt_memory_seconds": 210,
-          "adapt_loss_radius": 7,
+          "adapt_loss_radius": 7.5,
           "adapt_guardians": 0,
           "defend_buildings": [
             ["building_colony_hub"],

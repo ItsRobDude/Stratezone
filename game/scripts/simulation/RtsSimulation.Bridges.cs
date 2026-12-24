@@ -122,8 +122,6 @@ public sealed partial class RtsSimulation
                 var grid = GetNavigationGrid();
                 var path = PathfindingSystem.FindPathToRange(PlansWithWhatItHasSeen(unit) ? GetEnemyKnownGrid() : grid,
                     unit.Position, BridgeWorkShape(bridge), repairRange, UnitRadius(unit), unit.FactionId);
-                if (PlansWithWhatItHasSeen(unit))
-                    path = PathfindingSystem.FollowUntilBlocked(path, grid, unit.Position, path.Destination, UnitRadius(unit), unit.FactionId);
                 if (!path.Success)
                 {
                     unit.ClearPath();

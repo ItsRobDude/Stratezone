@@ -2,7 +2,24 @@
 
 Date: 2026-05-11
 
-This note records the current Level 2 stabilization evidence. It is a route-proof note, not a final balance signoff.
+The original route checks below are from May. The December comparison measures the first campaign balance pass. Hands-on balance feedback is still open.
+
+## Campaign pressure comparison
+
+On 2026-12-24 the [pressure report](engineering-standards.md#campaign-pressure) replayed five openings on First Landing and nine on the Ridge across five seeds per map. The same report ran on `993690a` and the tuned simulation, 70 runs each. These are scripted defenses. They measure how long the player has to act and which positions are exposed. They cannot measure win rates or how the timing feels to a person.
+
+The Ridge keeps its two-soldier attacks and closer attention to Extractors. The first regular attack can leave at 155 seconds, down from 180. The production cooldown fell from 32 to 26 seconds. A normal army now favors two Riflemen, one Cadet and one Guardian after the paid retrofit. This gives a Guardian an escort more often. Regroup time rose from 18 to 36 seconds so that a one-soldier probe or a quick loss still leaves time to respond. It starts when the last attacker dies or stands down. Travel, training and other orders can add time.
+
+| Scripted defense | Before, authored seed | Tuned, authored seed | Tuned, five seeds |
+| --- | --- | --- | --- |
+| First Landing, two extra Riflemen | Commander lost at 9:41 | 12:06 | 12:06 in all five |
+| First Landing, three extra Riflemen | 13:22 | Still active at 15:00 | Active in all five |
+| Ridge, two extra Riflemen | 9:42 | 8:36 | 8:12 to 8:36 |
+| Ridge, three extra Riflemen | 11:00 | 8:59 | 8:59 to 10:02 |
+| Ridge, three at home and three at the well | 10:08 | Still active at 15:00 | Three losses at 14:06, two active |
+| Ridge, only a Rocket Tower added to the defenses | Still active at 15:00 | 13:26 | Two losses at 13:26, three active |
+
+The six-unit defense held every building until at least 13:45. A player who rushed the island and left the Extractor exposed took the first hit at 1:27 in all five runs. Even when the Commander survived that opening, the player lost all six buildings. In a hands-on pass, check whether the player sees the need to protect the power line early enough and has time to repair or reinforce between attacks.
 
 ## Rebuild Direction
 
@@ -19,7 +36,7 @@ This note records the current Level 2 stabilization evidence. It is a route-proo
 - Pylon chain to the island well is covered by the Level 2 route smoke; the enemy does not instantly own the central island well, and the player can establish a powered corridor to contest it.
 - Bridgehead rebuild proof covers the enemy restoring useful defensive power and a Defense Tower during a breach while skipping forward expansion Pylon churn.
 - Assault route pressure is represented by enemy wall/power markers and smoke checks for power-dependent route state; true hands-on wall assault feel still needs a manual pass.
-- Patrol pressure is authored with first patrol at 45 seconds, 38-second patrol interval, first attack at 180 seconds, and no hidden-plan HUD warning.
+- Patrols start at 45 seconds with a 38-second interval. The first regular attack can now leave at 155 seconds. No hidden-plan warning appears on the HUD.
 - The first base-building pressure trigger watches Barracks and first Extractor, waits at least 75 seconds, coalesces for 30 seconds, cools down for 120 seconds, and fires once with a 1-unit group.
 
 ## Guardian Retrofit Evidence

@@ -48,9 +48,10 @@ public sealed partial class RtsSimulation
         unit.IsEnemyAttackCommitted || unit.IsEnemyRoaming || unit.SquadSite is not null ||
         (unit.FactionId == ContentIds.Factions.PrivateMilitary && unit.RepairTargetBridgeId is not null);
 
-    // Changes when the map does, or for an attacker when he learns something about it. A path is good until then.
+    // Keep the two revisions distinct when a soldier changes jobs. A hidden placement
+    // must not cause a new route or a new firing spot on the expedition's map.
     private int MapRevisionFor(UnitState unit) =>
-        _navigationGrid!.Revision + (PlansWithWhatItHasSeen(unit) ? _enemyKnownGrid?.Revision ?? 0 : 0);
+        PlansWithWhatItHasSeen(unit) ? -(_enemyKnownGrid?.Revision ?? 0) : _navigationGrid!.Revision;
 
     private bool IsBuildingKnownToEnemy(BuildingState building) =>
         building.FactionId == ContentIds.Factions.PrivateMilitary ||

@@ -577,7 +577,7 @@ Owns:
 
 ### Campaign decisions
 
-See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for the difficulty curve. Both missions share scouting, defense and recovery. Wells at the Ridge keeps its pair attacks, 18-second regroup and preference for known Extractors. Its one-soldier probe waits for discovery of a Barracks or Extractor, then the coalescing window and opening grace.
+See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for the difficulty curve. Both missions share scouting, defense and recovery. Wells at the Ridge sends pairs, regroups for at least 36 seconds and prefers known Extractors. Its one-soldier probe waits for discovery of a Barracks or Extractor, then the coalescing window and opening grace.
 
 - A building priority gives no coordinates. An attack group can investigate a likely approach, switch to a discovered target, or stand down when it runs out of leads. If the opening search comes up empty, a spare soldier explores reachable ground around the approach. Patrols and attacks leave a defender at home. Patrol telemetry counts an area once it has been explored.
 - Closing a crossing removes that route. Attackers can use the mainland flanks. The east bridge still gates the island mining route. The enemy can pay to restore the home well Pylon, home Extractor and both wall towers once the sites are clear.
@@ -604,6 +604,7 @@ The authored base, mission objectives, opening timers and wall crossings stay in
 
 - every mission uses the same enemy brain. It follows one goal at a time: build up, contest lost ground, attack, defend or recover. `RtsSimulation.EnemyCommand.cs` is the only place that picks the goal, and all its numbers and priorities come from the mission's doctrine (`docs/content-data-spec.md`)
 - the enemy acts on what its own troops and buildings see, or on who shot them. It can remember buildings and who was holding a lost site, as healthy as they were when it last saw them, until somebody looks again or sees them somewhere else
+- on expeditions, hidden buildings cannot change waypoints or steering choices ahead of time. Test each actual step against the physical map and replan as the enemy discovers obstacles
 - scouts, attackers and relief squads plan using the buildings their side has discovered. If something unseen is in the way, they walk up to it and then go around it or attack it. Only known wall anchors can be targeted
 - a shot gives away who fired it for 4.5 seconds, longer than any weapon takes to reload. After that, helpers drop a raider they cannot see, and the enemy no longer counts him when it decides whom to send or train
 - first enemy faction is private military
@@ -633,6 +634,7 @@ The authored base, mission objectives, opening timers and wall crossings stay in
 - enemy can dispatch a small scout/rally movement before the first committed attack
 - a mission profile may list wall guard posts and the materials the enemy must hold before it fills them. Only Riflemen are sent, the scout included, and only while the wall is up and the Barracks can train replacements. One defender always stays home, and attack groups take neither the guards nor that last defender. An armed intruder at the base calls the guards back. They go home afterwards, and the posts are filled again once the base and the wall are safe. Guards attack a player tower that covers their post only if they can beat it. Otherwise they leave, and the post stays empty until the tower is gone. A tower that only reaches the wall does not move them. They never follow a soldier under a tower they cannot beat.
 - if a mission explicitly enables Guardian production, enemy AI must earn that production by staffing and completing the Barracks Guardian upgrade before training Guardians
+- when deciding whether to hire another Grunt, allow for the one assigned to a bridge or walking home from it. The retrofit still needs both workers within the normal staffing range. Reconsider hiring if the worker dies or cannot get back
 - base-building pressure triggers must respect mission grace windows, cooldowns, or trigger groups so normal early actions such as Barracks built and first Extractor built do not fire back-to-back raids
 - first-pass mission triggers are data-authored, simulation-owned, and can coalesce watched player building completions into one small enemy pressure commitment without creating player-facing hidden-plan alerts
 - damaged committed attackers may retreat toward base instead of fighting to the last hit point

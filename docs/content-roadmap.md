@@ -556,12 +556,14 @@ Every opponent needs the judgment to scout, protect its economy, recover from a 
 - **Play fair.** Scout for the player's base and expansions. Pay for troops, upgrades, construction and repairs. Respect fog, power, terrain and access. Harder missions do not grant hidden information, free replacements or shortcuts around these rules.
 - **Adapt within the mission.** Use what the enemy has seen and what happened to its own troops. After losing infantry to a tower it might scout a way around, hit a known Pylon or earn the Guardian upgrade if available. The player can change the situation again. Keep this memory local to the fight and show the response through orders on the map.
 
-Tune the curve by mission. Keep pacing (grace, regroup, group sizes) separate from [learning from losses](system-contracts.md#learning-from-attack-losses). These are starting values for playtests.
+Tune the curve by mission. Keep pacing (grace, regroup, group sizes) separate from [learning from losses](system-contracts.md#learning-from-attack-losses). These are the first settings measured with scripted player openings.
 
 | Mission | Attack sizes | Regroup | Groups taking losses | Memory | Loss radius | Guardians to favor |
 | --- | --- | --- | --- | --- | --- | --- |
-| First Landing | 1, 2, 2, then 3 | 75 s | 2 | 210 s | 7 m | 0 |
-| Wells at the Ridge | 2 | 18 s | 2 | 300 s | 10 m | 1 after the retrofit |
+| First Landing | 1, 2, 2, then 3 | 75 s | 2 | 210 s | 7.5 m | 0 |
+| Wells at the Ridge | 2 | 36 s | 2 | 300 s | 10 m | 1 after the retrofit |
+
+First Landing gives Cadets more of the early fighting. Its ordinary training weights are three Riflemen to two Cadets. On the Ridge the enemy aims for two Riflemen, one Cadet and one Guardian once the retrofit allows it. These are weights for the available army. The officer sends the troops it can spare. The Ridge player has longer to set up a base, then sees more frequent attacks. Regular orders can start at 155 seconds on the Ridge and 115 on First Landing. The normal production cooldown is 26 seconds on the Ridge and 30 on First Landing.
 
 Both can try to cut power to a known tower. For Levels 3 and 4, try responding after one group or coordinating more specialists before increasing attack frequency. Those later settings are playtest options. Set wave sizes in `attack_group_sizes` and tune regroup and [learning settings](content-data-spec.md#enemy-doctrine-definition) independently in `doctrine_overrides`.
 

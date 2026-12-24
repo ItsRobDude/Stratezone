@@ -251,6 +251,19 @@ Current validation commands it runs:
 
 `tools/validate_content.py` also validates the first-pass English localization catalog under `game/data/i18n/en.json`.
 
+### Campaign pressure
+
+Run `dotnet run --project tests/SimulationSmoke -- --pressure` to replay the authored seeds. Add a count, as in `--pressure 5`, to replay each mission on its seed and the following four seeds. The report changes only the in-memory copy. Run the ordinary smoke suite as well. It checks that the home opening can train three Riflemen before the attack, both officers respect regroup times, and First Landing gives the player more recovery time.
+
+Each run lasts up to 900 simulation seconds. After deployment the script gives at most one order every five seconds and uses ordinary placement, exploration, training and material costs. The player never moves the Commander or launches an assault.
+
+- `Hub` leaves the starting force alone. `Economy` adds power, Barracks and home extraction.
+- `Two` and `Three` add Riflemen to that economy, ordering one every ten seconds from 60 seconds and sending them to cover home. `Reinforce` orders one every 150 seconds from the same start. An unaffordable order waits until the player can pay.
+- On the Ridge, `Tower` builds power and upgrades one Defense Tower to a Rocket Tower. `Island` scouts across the bridge and powers the island Extractor. Each uses the starting budget.
+- `GuardWell` sends the three recruits to the home well. `Split` sends three home and three more to the well.
+
+Times are rounded to seconds. Hit means first damage to any player unit or building. Each wave shows when it left and who went. Minimum rest runs from the end of one commitment to the start of the next, including the discovery probe. Active means play could continue, even if the player lost the Hub. Read casualties and building losses alongside the end time.
+
 ### Godot compatibility
 
 Launch Godot through `tools/godot.ps1`. Any stable Godot .NET 4.7.x release works if it is at least as new as the `Godot.NET.Sdk` version in `game/Stratezone.csproj`, 4.7.2 today. That line has to name a version, but no 4.7 patch is pinned (Rob, 2026-12-23). Newer patches run the project as it is. Godot's import pass raises the line to its own version, which is fine once the full validation stack passes. An older patch may not load the C# build, because `GodotSharp.dll` carries the patch number.

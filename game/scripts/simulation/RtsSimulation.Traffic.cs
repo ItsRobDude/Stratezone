@@ -161,11 +161,12 @@ public sealed partial class RtsSimulation
         }
 
         if (Clear(step)) return step;
+        var planningGrid = PlansWithWhatItHasSeen(unit) ? _enemyKnownGrid! : _navigationGrid;
 
         // Pushed past a corner he still has to touch, while an ally comes for the same corner from the other side:
         // both would wait forever. If the next stretch is open from here, the corner no longer matters.
         if (unit.CurrentWaypointIndex + 1 < unit.PathWaypoints.Count &&
-            _navigationGrid.HasLineOfSight(start, unit.PathWaypoints[unit.CurrentWaypointIndex + 1], radius, unit.FactionId))
+            planningGrid.HasLineOfSight(start, unit.PathWaypoints[unit.CurrentWaypointIndex + 1], radius, unit.FactionId))
         {
             unit.AdvanceWaypoint();
             return start;
@@ -193,8 +194,8 @@ public sealed partial class RtsSimulation
         {
             var radians = angle * MathF.PI / 180;
             var next = start + (forward * MathF.Cos(radians) + side * MathF.Sin(radians)) * distance;
-            if (Clear(next) && _navigationGrid.HasLineOfSight(start, next, radius, unit.FactionId) &&
-                _navigationGrid.HasLineOfSight(next, waypoint, radius, unit.FactionId)) return next;
+            if (Clear(next) && planningGrid.HasLineOfSight(start, next, radius, unit.FactionId) &&
+                planningGrid.HasLineOfSight(next, waypoint, radius, unit.FactionId)) return next;
         }
 
         // Friendly bodies are soft in a choke. Buildings, walls and terrain remain solid.

@@ -18,7 +18,8 @@ internal static class EnemyKnowledgeSmoke
         ValidateGuardsLeaveATowerTheyCannotBeat(context);
         ValidateGuardsFollowNobodyUnderATower(context);
         ValidateUnseenWallTowerIsNoTarget(context);
-        ValidateNobodyWalksAroundWhatHeHasNotSeen(context);
+        ValidateNobodyWalksAroundWhatHeHasNotSeen(context, buildDuringMarch: false);
+        ValidateNobodyWalksAroundWhatHeHasNotSeen(context, buildDuringMarch: true);
         ValidateAlarmForgetsAShooterWhoGotAway(context);
         ValidateScoutSettlesDown(context);
     }
@@ -236,12 +237,16 @@ internal static class EnemyKnowledgeSmoke
 
     // The same attack twice, once with a row of buildings across the road that nobody has seen.
     // Until somebody has, both have to look exactly the same.
-    private static void ValidateNobodyWalksAroundWhatHeHasNotSeen(SmokeTestContext context)
+    private static void ValidateNobodyWalksAroundWhatHeHasNotSeen(SmokeTestContext context, bool buildDuringMarch)
     {
         var open = Quiet(context).Simulation;
         var closed = Quiet(context).Simulation;
         var row = Enumerable.Range(0, 19).Select(index => new SimVector2(130, -250 + index * 28)).ToArray();
-        foreach (var at in row) closed.AddStartingBuilding(ContentIds.Buildings.Pylon, at, Player);
+        void BlockRoad()
+        {
+            foreach (var at in row) closed.AddStartingBuilding(ContentIds.Buildings.Pylon, at, Player);
+        }
+        if (!buildDuringMarch) BlockRoad();
         var hub = closed.Buildings.Single(building => building.FactionId == Player && building.Definition.Id == ContentIds.Buildings.ColonyHub);
         var marched = 0;
         while (closed.ElapsedSeconds < 300 && !row.Any(at => closed.IsVisibleToFaction(Enemy, at)))
@@ -249,9 +254,15 @@ internal static class EnemyKnowledgeSmoke
             open.Step();
             closed.Step();
             if (row.Any(at => closed.IsVisibleToFaction(Enemy, at))) break;
-            marched += EnemyCommandSmoke.Troops(closed).Count(unit => unit.IsEnemyAttackCommitted);
-            Assert(EnemyCommandSmoke.Troops(open).Select(unit => unit.Position).SequenceEqual(EnemyCommandSmoke.Troops(closed).Select(unit => unit.Position)),
+            var left = EnemyCommandSmoke.Troops(open);
+            var right = EnemyCommandSmoke.Troops(closed);
+            marched += right.Count(unit => unit.IsEnemyAttackCommitted);
+            if (buildDuringMarch && marched == 1) BlockRoad();
+            Assert(left.Select(unit => unit.Position).SequenceEqual(right.Select(unit => unit.Position)),
                 $"at {closed.ElapsedSeconds:0.0} s the enemy moves differently because of buildings it has never seen");
+            Assert(left.Zip(right).All(pair =>
+                pair.First.PathWaypoints.SequenceEqual(pair.Second.PathWaypoints)),
+                $"at {closed.ElapsedSeconds:0.0} s an unseen obstacle has changed the planned route");
         }
 
         Assert(marched > 0, "setup: attackers walked towards the row before they saw it");

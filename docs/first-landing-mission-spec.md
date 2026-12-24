@@ -185,7 +185,7 @@ The enemy should:
 - keep some defenders near its base so scouting finds a defended position, not an empty spawn point
 - reveal intent through visible units, combat, scouting, and power/building state rather than omniscient HUD messages
 
-Enemy target priority for Level 1:
+The enemy normally uses this target order. A [learned power strike](system-contracts.md#learning-from-attack-losses) can take priority over the ordinary building choices.
 
 1. the Commander within 9 m
 2. the closest player troop within 9 m
@@ -196,7 +196,9 @@ Enemy target priority for Level 1:
 7. Barracks
 8. Colony Hub
 
-The attack sizes and the rest between them are measured with a simulated beginner who only trains Riflemen and stands them in front of the Commander. Doing nothing loses after about eight minutes. One new Rifleman every 150 seconds holds for the full 15 minutes tested, and so does stopping at three. Stopping at two loses after about 12 minutes. Idle troops help each other in these runs.
+The enemy now aims for three Riflemen to two Cadets among its mobile troops. With Riflemen guarding the wall and another staying home, the first attacker in the quiet opening is a Cadet at about two minutes. After losses to two groups in the same area, the next group can take a wider turn around the player's line. The 7.5 m radius gives the lighter troops room to do that.
+
+In the [scripted openings](engineering-standards.md#campaign-pressure), the idle Commander fell at 6:36. A player who built power, the home Extractor and a Barracks and posted two new Riflemen in front of him lasted 12:06. Three held for all 15 minutes, as did ordering one every 150 seconds. All five tested seeds gave the same results to the nearest second. The scripts make no attempt to win or move the Commander. The [Ridge comparison](wells-at-the-ridge-playtest-notes.md#campaign-pressure-comparison) uses the same training orders.
 
 The 15 seconds are measured with scripted raids that started between minutes 4 and 7:30 and took the enemy's buildings one by one, 16 for each force. A script plays worse than a person, so compare the rows and don't read them as odds:
 

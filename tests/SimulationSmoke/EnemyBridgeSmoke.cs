@@ -10,6 +10,7 @@ internal static class EnemyBridgeSmoke
     public static void Run(SmokeTestContext context)
     {
         PayForWorkDone(context);
+        PlanForReturningWorker(context);
         ReconsiderAfterLosingWorker(context);
         LeaveOtherRoutesOpen(context);
         SecureBank(context);
@@ -40,6 +41,19 @@ internal static class EnemyBridgeSmoke
         sim.DebugDamageBridge(bridge.Id, bridge.MaxHealth);
         var worker = sim.AddUnit(ContentIds.Units.Grunt, Enemy, run.Markers["enemy_barracks"] + new SimVector2(120, 0));
         return (run, bridge, worker);
+    }
+
+    private static void PlanForReturningWorker(SmokeTestContext context)
+    {
+        var (run, bridge, worker) = Start(context, materials: 2000);
+        var sim = run.Simulation;
+        TickFor(sim, 16);
+        Assert(worker.RepairTargetBridgeId == bridge.Id && bridge.CurrentHealth > 0, "one Grunt is at work on the bridge");
+        sim.AddUnit(ContentIds.Units.Grunt, Enemy, run.Markers["enemy_barracks"] + new SimVector2(120, 0));
+        Assert(!sim.ShouldEnemyTrainGuardianRetrofitGrunt(), "the builder at the bridge will fill the second job");
+        Assert(!sim.TryStartEnemyGuardianRetrofitIfReady(), "the remote builder cannot staff the retrofit from the bank");
+        worker.ApplyDamage(9999, "debug");
+        Assert(sim.ShouldEnemyTrainGuardianRetrofitGrunt(), "a dead builder needs replacing");
     }
 
     private static void PayForWorkDone(SmokeTestContext context)

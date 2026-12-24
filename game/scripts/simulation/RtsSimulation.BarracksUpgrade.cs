@@ -61,8 +61,8 @@ public sealed partial class RtsSimulation
             return false;
         }
 
-        // A Grunt walking home can spare the training expense. The upgrade still waits for his arrival.
-        if (CountBarracksUpgradeGrunts(ContentIds.Factions.PrivateMilitary, barracks!, upgrade!, includeReturning: true) >= upgrade!.RequiredGruntCount)
+        // Budget for the worker who will come home from the bridge. Starting the upgrade still requires him on site.
+        if (CountBarracksUpgradeGrunts(ContentIds.Factions.PrivateMilitary, barracks!, upgrade!, planningRecruitment: true) >= upgrade!.RequiredGruntCount)
         {
             return false;
         }
@@ -245,7 +245,7 @@ public sealed partial class RtsSimulation
     }
 
     private int CountBarracksUpgradeGrunts(string factionId, BuildingState barracks, BarracksUpgradeDefinition upgrade,
-        bool includeReturning = false)
+        bool planningRecruitment = false)
     {
         var range = ToWorldRadius(upgrade.RequiredGruntRange);
         var hub = _buildings.FirstOrDefault(building =>
@@ -257,7 +257,7 @@ public sealed partial class RtsSimulation
             unit.FactionId == factionId &&
             unit.Definition.Id == ContentIds.Units.Grunt &&
             !unit.IsDestroyed &&
-            ((includeReturning && unit.IsEnemyRetreating && !unit.IsPathBlocked) ||
+            ((planningRecruitment && !unit.IsPathBlocked && (unit.IsEnemyRetreating || unit == _enemyBridgeWork?.Worker)) ||
                 unit.Position.DistanceTo(barracks.Position) <= range ||
                 hub is not null && unit.Position.DistanceTo(hub.Position) <= range));
     }

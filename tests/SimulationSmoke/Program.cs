@@ -13,6 +13,14 @@ if (args.Contains("--roster"))
     return;
 }
 
+var pressure = Array.IndexOf(args, "--pressure");
+if (pressure >= 0)
+{
+    var runs = pressure + 1 < args.Length ? int.Parse(args[pressure + 1]) : 1;
+    CampaignPressureReport.Print(context, runs);
+    return;
+}
+
 ContentSmoke.Run(context);
 LocalizationSmoke.Run();
 
@@ -661,6 +669,7 @@ EnemyCommandSmoke.Run(context);
 EnemyConstructionSmoke.Run(context);
 EnemyBridgeSmoke.Run(context);
 EnemyAdaptationSmoke.Run(context);
+CampaignPressureReport.Run(context);
 EnemyKnowledgeSmoke.Run(context);
 EnemyRaidSmoke.Run(context);
 EnemyMissionGoalSmoke.Run(context);

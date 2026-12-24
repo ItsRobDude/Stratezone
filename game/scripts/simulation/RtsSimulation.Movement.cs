@@ -106,7 +106,16 @@ public sealed partial class RtsSimulation
             var traveled = MathF.Min(remainingDistance, distance);
             var start = unit.Position;
             var step = traveled >= distance ? waypoint : start + direction.Normalized() * traveled;
-            unit.Position = SteerPastAllies(unit, waypoint, step, traveled);
+            var next = SteerPastAllies(unit, waypoint, step, traveled);
+            // Plans use the officer's map. Only the step being taken has to clear real obstacles.
+            // A unit caught inside a newly raised wall must still be able to step out of it.
+            if (next != start && PlansWithWhatItHasSeen(unit) &&
+                !_navigationGrid!.CanEscapeTo(start, next, UnitRadius(unit), unit.FactionId))
+            {
+                unit.SetPathBlocked(target, "No reachable path.");
+                return;
+            }
+            unit.Position = next;
             if (unit.Position == start) break;
             CombatResolver.TryCrushInfantry(unit, start, unit.Position, _units, _crushContactsThisStep);
             remainingDistance -= traveled;
@@ -128,21 +137,18 @@ public sealed partial class RtsSimulation
         DebugPathRequestCount++;
         var grid = GetNavigationGrid();
         unit.IsPathCutShort = false;
-        PathResult? path = null;
-        if (PlansWithWhatItHasSeen(unit))
+        BuildingFootprint? avoid = null;
+        var expedition = PlansWithWhatItHasSeen(unit);
+        if (expedition)
         {
-            var avoid = unit.IsEnemyAttackCommitted && !unit.IsEnemyRetreating && unit.TargetUnitEntityId is null
-                ? _attackAdjustment?.Avoid : null;
-            var planned = PathfindingSystem.FindPath(GetEnemyKnownGrid(), unit.Position, target, UnitRadius(unit), unit.FactionId, avoid);
-            var walkable = PathfindingSystem.FollowUntilBlocked(planned, grid, unit.Position, target, UnitRadius(unit), unit.FactionId);
-            unit.IsPathCutShort = walkable.Success && walkable.Destination != planned.Destination;
-            // Standing right in front of whatever is in the way, he can see the way round.
-            if (walkable.Success) path = walkable;
+            grid = GetEnemyKnownGrid();
+            if (unit.IsEnemyAttackCommitted && !unit.IsEnemyRetreating && unit.TargetUnitEntityId is null)
+                avoid = _attackAdjustment?.Avoid;
         }
 
-        path ??= FindUnitPath(unit, target);
+        var path = PathfindingSystem.FindPath(grid, unit.Position, target, UnitRadius(unit), unit.FactionId, avoid);
         unit.PathRevision = MapRevisionFor(unit);
-        if (!path.Success && _energyWalls.Count > 0)
+        if (!path.Success && _energyWalls.Count > 0 && (!expedition || _energyWalls.Any(IsWallKnownToEnemy)))
         {
             path = PathfindingSystem.FindPathUpToWall(grid, unit.Position, target, UnitRadius(unit), unit.FactionId);
             unit.IsPathCutShort = path.Success;
@@ -156,7 +162,8 @@ public sealed partial class RtsSimulation
         }
 
         unit.SetPathBlocked(target, path.Message);
-        unit.IsBlockedByEnergyWall = FindBlockingEnergyWallForFaction(unit.FactionId, unit.Position, target) is not null;
+        unit.IsBlockedByEnergyWall = GetBlockingEnergyWallsForFaction(unit.FactionId).Any(wall =>
+            (!expedition || IsWallKnownToEnemy(wall)) && DoesEnergyWallBlockLine(wall, unit.Position, target));
     }
 
     // A point outside the building, standOffDistance from the wall nearest to `from`.
@@ -199,12 +206,6 @@ public sealed partial class RtsSimulation
     private EnergyWallSegment? FindBlockingEnergyWall(SimVector2 start, SimVector2 end)
     {
         return _energyWalls.FirstOrDefault(wall => DoesEnergyWallBlockLine(wall, start, end));
-    }
-
-    private EnergyWallSegment? FindBlockingEnergyWallForFaction(string factionId, SimVector2 start, SimVector2 end)
-    {
-        return GetBlockingEnergyWallsForFaction(factionId)
-            .FirstOrDefault(wall => DoesEnergyWallBlockLine(wall, start, end));
     }
 
     private bool IsBuildingFootprintBlockedByEnergyWall(BuildingFootprint footprint, bool enemyPlan)

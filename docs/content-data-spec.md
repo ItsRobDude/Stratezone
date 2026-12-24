@@ -683,6 +683,7 @@ Prototype rules:
 - `doctrine_overrides` lists only the fields this mission changes. A misspelled field is refused.
 - `attack_group_sizes` is the size of each attack in turn. The last number repeats.
 - `rebuild_sites` lists what the enemy rebuilds and where, in order: `building_id`, `marker`, and optional `only_for_well` for a building that only serves the contested well. Leave it out and the enemy rebuilds what it started with, plus the contested Extractor.
+- `expand_after_home_well_depletion` (boolean, default false) enables [independent well expansion](system-contracts.md#enemy-construction-and-power) after the home supply runs out. The home wells are those with enemy Extractors at mission start. The contested well retains its own rules. No extra positions need to be authored.
 - `hub_marker`, `extractor_marker` and `rally_marker` default to `enemy_base`, `enemy_extractor` and `enemy_rally`. Every marker a profile uses has to exist in the mission. A missing one stops the mission from loading.
 
 Mission objectives are separate from `attack_focus`, `hunt_unit_ids` and `defend_buildings`. Both missions can switch to other known targets if the Hub is missing. The Level 2 `central_island_attack_via_bridge_id` gates the island mining route. Attacks can still use open land routes.

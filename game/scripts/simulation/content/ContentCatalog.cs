@@ -625,7 +625,8 @@ public sealed class ContentCatalog
             LoadEnemyRebuildSites(profile),
             EnemyDoctrineDefinition.Read(
                 doctrineRecords[GetOptionalString(profile, "doctrine_id") ?? EnemyDoctrineDefinition.BasicId],
-                profile.TryGetProperty("doctrine_overrides", out var overrides) ? overrides : null));
+                profile.TryGetProperty("doctrine_overrides", out var overrides) ? overrides : null),
+            GetOptionalBool(profile, "expand_after_home_well_depletion"));
     }
 
     private static IReadOnlyList<EnemyRebuildSiteDefinition> LoadEnemyRebuildSites(JsonElement profile)

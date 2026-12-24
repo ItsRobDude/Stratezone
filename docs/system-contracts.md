@@ -578,7 +578,15 @@ See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for 
 
 - A building priority gives no coordinates. An attack group can investigate a likely approach, switch to a discovered target, or stand down when it runs out of leads. If the opening search comes up empty, a spare soldier explores reachable ground around the approach. Patrols and attacks leave a defender at home. Patrol telemetry counts an area once it has been explored.
 - Closing a crossing removes that route. Attackers can use the mainland flanks. The east bridge still gates the island mining route. The enemy can pay to restore the home well Pylon, home Extractor and both wall towers once the sites are clear.
-- Independent power layouts, enemy Grunt bridge repair, responses to repeated losses and difficulty tuning remain open.
+- Enemy Grunt bridge repair, responses to repeated losses and difficulty tuning remain open.
+
+### Enemy construction and power
+
+The authored base, mission objectives, opening timers and wall crossings stay in place. Rebuild markers describe what the base needs and where it worked before. When a site is obstructed, the enemy can choose another legal location for a Barracks or Power Plant near home. Keep paired wall anchors on their crossing and Extractors on wells. A lost site under fire still needs to be cleared.
+
+- Use live, powered sources and the same reach, placement, power and material rules as the player. Leave room for the Hub exit, other planned structures and well foundations. Restore an affordable direct link first. If the usual line cannot do the job, find a path for Pylons on explored ground, check the cost through the destination, build one new link per rebuild round and reconsider from the live network.
+- Restore production, income and the authored defenses before spending on another well. Respect the existing raid response, island bridge, claim delay and rebuild limits. Do not extend a chain toward a well that has been claimed or exhausted.
+- Once its home well runs dry, the Wells at the Ridge enemy can also seek income at other scouted, open wells. A spare soldier can check a well on a mission scouting route. Its reserves and ownership stay unknown until the scout gets there. The enemy needs a reachable line that can earn back its remaining cost, including the Extractor. A player who still holds the well denies the expansion. First Landing keeps its single contested route.
 
 ### Prototype behavior
 
@@ -603,7 +611,7 @@ See [Enemy Doctrine Direction](content-roadmap.md#enemy-doctrine-direction) for 
 - all of this is off for a mission whose doctrine remembers no raids. Level 2 is one
 - during a base breach, idle enemy defenders should pursue player combat units inside the base-defense radius instead of waiting for those units to enter weapon range. A chase that leads them away ends with the same `lured_wait_seconds` wait and walk back
 - during a base breach, enemy combat production may start immediately even when the first scheduled attack timer has not arrived
-- the current rebuild planner tries nearby sites if an authored position is blocked. A replacement power source has to feed the original buildings and stay connected when its own source returns. It keeps wall anchors in place and Extractors on wells. Future independent placement can change the layout while preserving the mission's objectives, useful connections and Hub access
+- a nearby replacement must preserve the connections of the building it replaces. When that fails, the enemy can plan a different layout as described above
 - a mission can make the enemy keep the price of a Pylon at all times. Only a Pylon, a Power Plant or an Extractor may use that money. Troops, towers and a Barracks may not, even in an emergency, because an enemy that cannot repair its power line earns nothing for the rest of the mission
 - a bridge dependency applies to the crossing that needs it. Recheck reachability for other routes and objectives when the crossing changes
 - Level 1 enemy is slower than normal baseline

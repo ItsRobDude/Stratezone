@@ -170,11 +170,15 @@ public sealed partial class RtsSimulation
         return ValidatePlacementForFaction(ContentIds.Factions.PlayerExpedition, buildingId, requested, Materials, out position);
     }
 
-    // asPlayerKnows leaves out buildings, units and wells in use that the player has not seen.
+    // Only a future link may count on power that has yet to arrive. Actual construction always uses Live.
+    private enum PlacementView { Live, Known, PlannedPower }
+
     private PlacementValidation ValidatePlacementForFaction(
-        string factionId, string buildingId, SimVector2 requested, float availableMaterials, out SimVector2 position, bool asPlayerKnows = false)
+        string factionId, string buildingId, SimVector2 requested, float availableMaterials, out SimVector2 position,
+        PlacementView view = PlacementView.Live)
     {
-        bool IsHidden(SimVector2 at) => asPlayerKnows && !IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, at);
+        var enemyPlan = view != PlacementView.Live && factionId == ContentIds.Factions.PrivateMilitary;
+        bool IsHidden(SimVector2 at) => view != PlacementView.Live && !IsVisibleToFaction(factionId, at);
         bool IsFree(ResourceWellState candidate) => IsHidden(candidate.Position) || (!candidate.IsDepleted && IsResourceWellOpen(candidate));
         var definition = _catalog.GetBuilding(buildingId);
         EnsurePowerCurrent();
@@ -271,14 +275,14 @@ public sealed partial class RtsSimulation
                 SimulationMessage.Args(("buildingId", definition.Id), ("building", definition.DisplayName)));
         }
 
-        if (definition.RequiresPower && !WouldBePowered(factionId, definition, footprint))
+        if (view != PlacementView.PlannedPower && definition.RequiresPower && !WouldBePowered(factionId, definition, footprint))
         {
             return new PlacementValidation(false, "Must be placed inside powered support.", null, "sim.placement.requires_powered_support");
         }
 
         foreach (var building in _buildings)
         {
-            if (building.IsDestroyed || IsHidden(building.Position))
+            if (building.IsDestroyed || (building.FactionId != factionId && IsHidden(building.Position)))
             {
                 continue;
             }
@@ -296,7 +300,7 @@ public sealed partial class RtsSimulation
             }
         }
 
-        if (IsBuildingFootprintBlockedByEnergyWall(footprint))
+        if (IsBuildingFootprintBlockedByEnergyWall(footprint, enemyPlan))
         {
             return new PlacementValidation(
                 false,
@@ -315,7 +319,7 @@ public sealed partial class RtsSimulation
             return new PlacementValidation(false, "Resource wells are reserved for Extractors.", null, "sim.placement.resource_well_reserved");
         }
 
-        if (!CanTroopsReachSite(factionId, footprint))
+        if (!CanTroopsReachSite(factionId, footprint, enemyPlan ? GetEnemyKnownGrid() : GetNavigationGrid()))
         {
             return new PlacementValidation(false, "Your troops can't get there.", null, OutOfReachKey);
         }
@@ -620,10 +624,10 @@ public sealed partial class RtsSimulation
             !building.IsDestroyed);
     }
 
-    internal bool IsEnemyCentralWellRouteStrategic(SimVector2 extractorPosition)
+    internal bool EnemyCanUseWell(SimVector2 extractorPosition)
     {
         var targetWell = _resourceWells
-            .Where(well => !well.IsDepleted)
+            .Where(well => _enemyFog.IsExplored(well.Position) && !well.IsDepleted)
             .Where(well => well.Position.DistanceTo(extractorPosition) <= ResourceWellCoreRadius + ToWorldRadius(2.0f))
             .OrderBy(well => well.Position.DistanceTo(extractorPosition))
             .FirstOrDefault();

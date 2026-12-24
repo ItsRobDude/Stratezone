@@ -66,6 +66,7 @@ PROFILE_FIELDS = {
     "patrol_group_size",
     "max_patrol_dispatches",
     "central_well_interest",
+    "expand_after_home_well_depletion",
     "central_well_rebuild_cooldown_seconds",
     "max_central_well_rebuilds",
     "pressure_slowdown_multiplier",
@@ -158,6 +159,9 @@ def _profile_errors(label: str, record: dict[str, Any], profile: dict[str, Any],
         marker = profile.get(field, default)
         if marker not in markers:
             errors.append(f"{label}.{field} references missing mission marker '{marker}'")
+
+    if not isinstance(profile.get("expand_after_home_well_depletion", False), bool):
+        errors.append(f"{label}.expand_after_home_well_depletion must be true or false")
 
     sizes = profile.get("attack_group_sizes")
     if sizes is not None and (not isinstance(sizes, list) or not sizes or not all(is_count(size) and size > 0 for size in sizes)):

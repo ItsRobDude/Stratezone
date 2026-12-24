@@ -25,7 +25,8 @@ public sealed partial class RtsSimulation
     // Everything except the price, and except troops on the spot, who will move. Used to decide what is worth saving for.
     internal bool CouldEnemyBuildAt(string buildingId, SimVector2 position)
     {
-        var validation = ValidatePlacementForFaction(ContentIds.Factions.PrivateMilitary, buildingId, position, float.MaxValue, out _);
+        var validation = ValidatePlacementForFaction(ContentIds.Factions.PrivateMilitary, buildingId, position,
+            float.MaxValue, out _, PlacementView.Known);
         return validation.IsLegal || validation.MessageKey == "sim.placement.blocked_by_unit";
     }
 

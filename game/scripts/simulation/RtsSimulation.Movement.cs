@@ -205,9 +205,10 @@ public sealed partial class RtsSimulation
             .FirstOrDefault(wall => DoesEnergyWallBlockLine(wall, start, end));
     }
 
-    private bool IsBuildingFootprintBlockedByEnergyWall(BuildingFootprint footprint)
+    private bool IsBuildingFootprintBlockedByEnergyWall(BuildingFootprint footprint, bool enemyPlan)
     {
         return _energyWalls.Any(wall =>
+            (!enemyPlan || IsWallKnownToEnemy(wall)) &&
             footprint.DistanceToSegment(wall.ExtendedStart, wall.ExtendedEnd) <= EnergyWallSegment.PlacementBuffer);
     }
 

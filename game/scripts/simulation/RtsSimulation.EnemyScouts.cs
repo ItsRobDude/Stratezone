@@ -14,6 +14,21 @@ public sealed partial class RtsSimulation
     {
         if (_enemyAi.FocusPositions.Count == 0 ||
             !EnemyDoctrine.AttackFocus.Contains(EnemyDoctrineDefinition.AnyKnownBuilding)) return false;
+        return SendSearchScout(null);
+    }
+
+    // The mission can give a location to check. Only a visit tells us whether anyone is working it.
+    internal void ScoutEnemyWellApproach()
+    {
+        foreach (var spot in _enemyAi.FocusPositions.Values)
+        {
+            if (!_enemyFog.IsExplored(spot) && _resourceWells.Any(well => well.Position == spot) &&
+                SendSearchScout(spot)) return;
+        }
+    }
+
+    private bool SendSearchScout(SimVector2? well)
+    {
         if (_searchScout is { IsDestroyed: false, IsEnemyRoaming: true, IsPathBlocked: false, MoveTarget: not null }) return true;
         if (_elapsedSeconds < _nextSearchAt) return false;
         _nextSearchAt = _elapsedSeconds + EnemyDoctrine.ScoutDelaySeconds;
@@ -25,8 +40,8 @@ public sealed partial class RtsSimulation
 
         var grid = GetEnemyKnownGrid();
         var radius = UnitRadius(scout);
-        var origin = _enemyAi.FocusPositions[EnemyDoctrine.AttackFocus.First(_enemyAi.FocusPositions.ContainsKey)];
-        var spots = _enemyFog.GetUnexploredCells().Select(cell => cell.Center)
+        var origin = well ?? _enemyAi.FocusPositions[EnemyDoctrine.AttackFocus.First(_enemyAi.FocusPositions.ContainsKey)];
+        IEnumerable<SimVector2> spots = well.HasValue ? [origin] : _enemyFog.GetUnexploredCells().Select(cell => cell.Center)
             .OrderBy(spot => spot.DistanceTo(origin) + spot.DistanceTo(scout.Position));
         foreach (var spot in spots)
         {

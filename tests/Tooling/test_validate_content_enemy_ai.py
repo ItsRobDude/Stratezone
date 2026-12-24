@@ -50,6 +50,10 @@ class EnemyAiValidationTests(unittest.TestCase):
         self.profile["attack_group_sizes"] = []
         self.assert_one_error("attack_group_sizes")
 
+    def test_expansion_requires_a_boolean(self):
+        self.profile["expand_after_home_well_depletion"] = "false"
+        self.assert_one_error("expand_after_home_well_depletion must be true or false")
+
     def test_focus_takes_markers_units_and_buildings_only(self):
         self.profile["doctrine_overrides"]["attack_focus"] = ["central_choke", "unit_rover", "building_colony_hub", "any_known_unit"]
         self.assertEqual(VALIDATOR.validate_enemy_ai(self.edited), [])

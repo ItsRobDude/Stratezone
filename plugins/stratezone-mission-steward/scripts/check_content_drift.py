@@ -233,6 +233,20 @@ def check_shared_mission_rules(mission: dict[str, Any], content: Content, requir
     )
 
     if profile := mission.get("enemy_ai_profile"):
+        if profile.get("expand_after_home_well_depletion"):
+            require(
+                {"building_pylon", "building_extractor_refinery"} <= available_buildings,
+                f"{mission_id}: well expansion needs Pylons and Extractors available to both sides.",
+            )
+            require(
+                any(
+                    entity.get("faction_id") == "faction_private_military"
+                    and entity.get("content_id") == "building_extractor_refinery"
+                    and entity.get("marker") != profile.get("extractor_marker", "enemy_extractor")
+                    for entity in mission.get("starting_entities", [])
+                ),
+                f"{mission_id}: expansion after depletion needs a starting enemy home Extractor.",
+            )
         settings = content.doctrines.get(profile.get("doctrine_id", "ai_doctrine_basic"), {})
         doctrine = {**settings, **profile.get("doctrine_overrides", {})}
         require(
@@ -319,6 +333,10 @@ def check_first_landing(mission: dict[str, Any], content: Content, require: Requ
     )
 
     ai_profile = mission.get("enemy_ai_profile", {})
+    require(
+        not ai_profile.get("expand_after_home_well_depletion"),
+        "First Landing keeps the single contested well route.",
+    )
     attack_group_sizes = ai_profile.get("attack_group_sizes") or [0]
     require(
         all(1 <= size <= 3 for size in attack_group_sizes) and attack_group_sizes == sorted(attack_group_sizes),

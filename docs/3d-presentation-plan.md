@@ -775,7 +775,7 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 
 1. **Damage, explosions, smoke and dust** as one job. It helps both levels. The first pass is built, see [Damage and destruction](#damage-and-destruction).
 2. **Sound.** The [effects](sound-effects.md) are built. Music is still missing. Rob makes it with Adobe Firefly, whose terms for games are not checked yet.
-3. **Level 2's enemy.** The first pass shares [scouting, defense and recovery](system-contracts.md#campaign-decisions) with First Landing. Next come independent construction and power routing, bridge decisions and Grunt repair, adaptation to observed losses, then difficulty tuning across both missions.
+3. **Level 2's enemy.** Both missions share [scouting, defense and recovery](system-contracts.md#campaign-decisions) and [independent construction and power routing](system-contracts.md#enemy-construction-and-power). Wells at the Ridge also allows expansion to other scouted wells. Next come bridge decisions and Grunt repair, adaptation to observed losses, then difficulty tuning across both missions.
 4. **Lighting and water.** Each level gets its own daylight, and the lake gets some movement. The ground is a still picture that is redrawn only when the camera or the map changes, so ripples need a layer of their own.
 
 Rob plays when he feels like it, and what he says goes into whatever is being worked on. None of these steps waits for a playtest.

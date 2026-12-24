@@ -15,6 +15,9 @@ public sealed record EnemyAiMarkers(
     IReadOnlyDictionary<string, SimVector2> FocusPositions
 )
 {
+    public IReadOnlyList<SimVector2> HomeWells { get; init; } = [];
+    public bool CanBuildPylons { get; init; } = true;
+
     // For tests that build a bare simulation. Mission data never falls back to these sites.
     public static EnemyAiMarkers FirstLanding { get; } = new(
         new SimVector2(700, 140),
@@ -70,7 +73,16 @@ public sealed record EnemyAiMarkers(
             RebuildSitesFor(mission, markers, At, hub, extractor),
             Positions(profile.PatrolMarkerIds),
             Positions(profile.WallGuardMarkerIds),
-            focus.Where(markers.ContainsKey).ToDictionary(id => id, id => markers[id], StringComparer.Ordinal));
+            focus.Where(markers.ContainsKey).ToDictionary(id => id, id => markers[id], StringComparer.Ordinal))
+        {
+            CanBuildPylons = mission.AvailableBuildingIds.Contains(ContentIds.Buildings.Pylon),
+            HomeWells = mission.StartingEntities
+                .Where(entity => entity.FactionId == ContentIds.Factions.PrivateMilitary &&
+                    entity.ContentId == ContentIds.Buildings.ExtractorRefinery)
+                .Select(entity => At(entity.MarkerId) + entity.Offset)
+                .Where(position => position != extractor)
+                .ToArray()
+        };
     }
 
     private static IReadOnlyList<EnemyBuildSite> RebuildSitesFor(

@@ -111,7 +111,8 @@ public sealed record EnemyAiProfileDefinition(
     IReadOnlyList<string> WallGuardMarkerIds,
     float WallGuardMinMaterials,
     IReadOnlyList<EnemyRebuildSiteDefinition> RebuildSites,
-    EnemyDoctrineDefinition? Doctrine
+    EnemyDoctrineDefinition? Doctrine,
+    bool ExpandAfterHomeWellDepletion = false
 )
 {
     public static EnemyAiProfileDefinition Default { get; } = new(

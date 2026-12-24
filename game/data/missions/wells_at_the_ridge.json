@@ -216,6 +216,7 @@
         "patrol_group_size": 1,
         "max_patrol_dispatches": 3,
         "central_well_interest": 1.0,
+        "expand_after_home_well_depletion": true,
         "central_well_rebuild_cooldown_seconds": 110,
         "max_central_well_rebuilds": 2,
         "pressure_slowdown_multiplier": 0.8,

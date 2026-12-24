@@ -164,6 +164,7 @@ def report_mission(mission: dict, units: dict[str, dict], buildings: dict[str, d
         "wall_guard_min_materials",
     ]:
         print(f"- {key}: {ai_profile.get(key)}")
+    print(f"- expand_after_home_well_depletion: {ai_profile.get('expand_after_home_well_depletion', False)}")
     overrides = ai_profile.get("doctrine_overrides", {})
     doctrine = records_by_id("game/data/ai/enemy_doctrines.json").get(ai_profile.get("doctrine_id"), {})
     print("")

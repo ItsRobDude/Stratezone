@@ -43,7 +43,7 @@ internal sealed partial class NavigationGrid
     private readonly HashSet<BuildingFootprint> _goneFootprints = [];
     private readonly List<BuildingFootprint> _newFootprints = [];
     private readonly List<(int Start, int End, string Owner)> _wallKey = [];
-    private readonly List<bool> _bridgeKey = [];
+    private readonly List<(BridgeState Bridge, bool Intact)> _bridgeKey = [];
     private IReadOnlyList<MapRegionDefinition>? _regionKey;
     private bool _terrainBuilt;
 
@@ -97,7 +97,8 @@ internal sealed partial class NavigationGrid
         IReadOnlyList<BuildingState> buildings,
         IReadOnlyList<NavigationWall> walls,
         IReadOnlyList<MapRegionDefinition> regions,
-        IReadOnlyList<BridgeState> bridges)
+        IReadOnlyList<BridgeState> bridges,
+        NavigationGrid? terrainSource = null)
     {
         if (_frozen)
         {
@@ -113,7 +114,7 @@ internal sealed partial class NavigationGrid
         }
 
         Revision++;
-        if (terrainChanged)
+        if (terrainChanged && !TryCopyTerrain(terrainSource))
         {
             RebuildTerrain(regions, bridges);
         }
@@ -346,12 +347,27 @@ internal sealed partial class NavigationGrid
         return false;
     }
 
+    // The scout and the player use the same land. Copy only the terrain layer,
+    // never the clearance after buildings and walls have been applied.
+    private bool TryCopyTerrain(NavigationGrid? source)
+    {
+        if (source is null || !source._terrainBuilt || source._bounds != _bounds ||
+            !ReferenceEquals(source._ground, _ground) || !ReferenceEquals(source._regionKey, _regionKey) ||
+            !source._bridgeKey.SequenceEqual(_bridgeKey)) return false;
+
+        // These two masks never change in place. Each grid owns its bridge-dependent distances.
+        _tooSteep = source._tooSteep;
+        _coveredByRegion = source._coveredByRegion;
+        source._terrainClearance.CopyTo(_terrainClearance, 0);
+        return true;
+    }
+
     private bool RefreshTerrainKey(IReadOnlyList<MapRegionDefinition> regions, IReadOnlyList<BridgeState> bridges)
     {
         var changed = !_terrainBuilt || !ReferenceEquals(_regionKey, regions) || _bridgeKey.Count != bridges.Count;
         for (var index = 0; !changed && index < bridges.Count; index++)
         {
-            changed = _bridgeKey[index] != bridges[index].IsIntact;
+            changed = _bridgeKey[index] != (bridges[index], bridges[index].IsIntact);
         }
 
         if (changed)
@@ -359,7 +375,7 @@ internal sealed partial class NavigationGrid
             if (!ReferenceEquals(_regionKey, regions)) _coveredByRegion = null;
             _regionKey = regions;
             _bridgeKey.Clear();
-            _bridgeKey.AddRange(bridges.Select(bridge => bridge.IsIntact));
+            foreach (var bridge in bridges) _bridgeKey.Add((bridge, bridge.IsIntact));
             _terrainBuilt = true;
         }
 

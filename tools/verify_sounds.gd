@@ -186,6 +186,31 @@ func going_on():
     tick(12)
     for hum in ["RoverEngine", "TankEngine", "Fire"]: check(loops.Strength(hum) == 0, "%s goes on after it ended: %.2f" % [hum, loops.Strength(hum)])
 
+# Four equally loud fires compete for three speakers. The first three keep their
+# places until one fades, and the other two must not move when the fourth joins.
+func overlapping_fires():
+    await start()
+    main.Reveal(YARD, 900)
+    main.Look(YARD, 1.0)
+    var fires: Array = loops.get_children().filter(func(node): return node.stream.resource_path.ends_with("/fire.1.wav"))
+    check(fires.size() == 3, "Expected three fire speakers, got %d" % fires.size())
+    var towers := []
+    var places := []
+    for i in 4:
+        var at := YARD + Vector2(120 * i - 180, 0)
+        towers.append(main.Build("building_defense_tower", false, at))
+        places.append(main.Drawn(at))
+        main.SetHealth(towers[i], 0.1)
+    tick(0.6)
+    var first := places.slice(0, 3)
+    check(fires.map(func(node): return node.position) == first, "Equal fires changed order")
+    main.SetHealth(towers[0], 1.0)
+    tick(0.1)
+    check(fires.map(func(node): return node.position) == first, "A fading fire lost its speaker too soon")
+    tick(0.6)
+    check(fires.map(func(node): return node.position) == [places[3], places[1], places[2]],
+        "A continuing fire moved to another speaker")
+
 ## Boots by weight, tracks only under a tank, and nobody taps his feet.
 func steps():
     for walker in [["unit_rifleman", "FootstepLight"], ["unit_grunt", "FootstepLight"], ["unit_guardian", "FootstepHeavy"]]:
@@ -281,6 +306,7 @@ func run():
     await blasts()
     await silence()
     await going_on()
+    await overlapping_fires()
     await steps()
     await wall()
     await crowd()

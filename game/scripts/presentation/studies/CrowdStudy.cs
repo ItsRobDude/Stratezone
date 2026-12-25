@@ -114,6 +114,8 @@ public partial class CrowdStudy : Main
 
     public long AllocatedBytes() => GC.GetTotalAllocatedBytes();
 
+    public double TotalGcPauseMs() => GC.GetTotalPauseDuration().TotalMilliseconds;
+
     public int WorkloadVersion() => Workload;
 
     public bool OptimizedCode() =>

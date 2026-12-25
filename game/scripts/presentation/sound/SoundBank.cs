@@ -23,7 +23,7 @@ internal static class SoundBank
     /// <param name="Reach">How many meters outside the screen it can still be heard.</param>
     /// <param name="AtOnce">More than this many of the same sound only make noise.</param>
     /// <param name="Gap">Seconds before the same sound may start again.</param>
-    internal sealed record Shot(string File, float Decibels, float Reach, int AtOnce, float Gap)
+    internal readonly record struct Shot(string File, float Decibels, float Reach, int AtOnce, float Gap)
     {
         /// <summary>How much higher or lower it may randomly play, so the same file never sounds the same twice.</summary>
         public float Spread { get; init; } = 0.05f;

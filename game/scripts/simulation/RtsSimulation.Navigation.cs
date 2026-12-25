@@ -39,7 +39,8 @@ public sealed partial class RtsSimulation
             _buildings.Where(IsBuildingKnownToEnemy).ToArray(),
             GetNavigationWalls(IsWallKnownToEnemy),
             _map?.TerrainRegions ?? [],
-            _bridges);
+            _bridges,
+            terrainSource: _navigationGrid);
         return _enemyKnownGrid;
     }
 

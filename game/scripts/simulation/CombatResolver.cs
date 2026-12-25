@@ -271,8 +271,17 @@ internal static class CombatResolver
 
     internal static bool MatchesUnitFilters(UnitDefinition unit, IReadOnlyList<string> targetFilters)
     {
-        return targetFilters.Count == 0 ||
-            unit.Tags.Any(tag => targetFilters.Contains(tag, StringComparer.Ordinal));
+        if (targetFilters.Count == 0) return true;
+        // An area hit checks every potential target. Avoid a closure and enumerators per unit.
+        for (var i = 0; i < unit.Tags.Count; i++)
+        {
+            var tag = unit.Tags[i];
+            for (var j = 0; j < targetFilters.Count; j++)
+            {
+                if (tag == targetFilters[j]) return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsInDamageArea(SimVector2 position, SimVector2 center, float radius)

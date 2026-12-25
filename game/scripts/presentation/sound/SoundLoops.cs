@@ -20,10 +20,72 @@ internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
         public float Strength { get; set; }
         public float Wanted { get; set; }
         public float Pitch { get; set; } = 1;
+        public bool Assigned { get; set; }
+    }
+
+    private readonly record struct Source(int Id, Vector2 Canvas, float Strength, float Pitch);
+
+    // A hum has at most three speakers today. Keep its strongest sources in stable order
+    // as they arrive instead of sorting a new list of every burning object each frame.
+    private sealed class Group(int capacity)
+    {
+        public readonly List<Loop> Speakers = new(capacity);
+        private readonly Source[] _nearest = new Source[capacity];
+        private int _count;
+
+        public void Offer(Source source)
+        {
+            int i = _count;
+            while (i > 0 && source.Strength > _nearest[i - 1].Strength)
+            {
+                if (i < _nearest.Length) _nearest[i] = _nearest[i - 1];
+                i--;
+            }
+            if (i == _nearest.Length) return;
+            _nearest[i] = source;
+            if (_count < _nearest.Length) _count++;
+        }
+
+        public void Assign()
+        {
+            foreach (var loop in Speakers)
+            {
+                loop.Wanted = 0;
+                loop.Assigned = false;
+            }
+            // Keep playing sources on their own speakers first. New ones can only
+            // take a silent speaker, including when several sources tie in strength.
+            for (int pass = 0; pass < 2; pass++)
+            foreach (var source in _nearest.AsSpan(0, _count))
+            {
+                Loop? continuing = null, silent = null;
+                bool playing = false;
+                foreach (var candidate in Speakers)
+                {
+                    if (candidate.Strength > 0 && candidate.Source == source.Id)
+                    {
+                        playing = true;
+                        if (!candidate.Assigned) continuing ??= candidate;
+                    }
+                    else if (candidate.Strength <= 0 && !candidate.Assigned) silent ??= candidate;
+                }
+                if (playing != (pass == 0)) continue;
+                var loop = continuing ?? silent;
+                if (loop == null) continue;
+                loop.Assigned = true;
+                loop.Source = source.Id;
+                loop.Wanted = source.Strength;
+                loop.Pitch = source.Pitch;
+                if (loop.Near != null) loop.Near.Position = source.Canvas;
+            }
+            Clear();
+        }
+
+        public void Clear() => _count = 0;
     }
 
     private readonly List<Loop> _loops = [];
-    private readonly List<(Hum Hum, int Source, Vector2 Canvas, float Strength, float Pitch)> _sources = [];
+    private readonly Dictionary<Hum, Group> _groups = [];
 
     public override void _Ready()
     {
@@ -31,6 +93,7 @@ internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
         {
             var sound = SoundBank.Of(hum);
             if (SoundBank.LoadLoop(sound.File) is not { } stream) continue;
+            var group = _groups[hum] = new Group(sound.AtOnce);
             for (var i = 0; i < sound.AtOnce; i++)
             {
                 var near = hum < Hum.Meadow ? GameSounds.Speaker() : null;
@@ -38,7 +101,9 @@ internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
                 if (near != null) near.Stream = stream;
                 if (around != null) around.Stream = stream;
                 AddChild((Node?)near ?? around);
-                _loops.Add(new Loop { Hum = hum, Near = near, Around = around });
+                var loop = new Loop { Hum = hum, Near = near, Around = around };
+                group.Speakers.Add(loop);
+                _loops.Add(loop);
             }
         }
     }
@@ -51,31 +116,15 @@ internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
     {
         var canvas = GroundLift.ToCanvas(at);
         var strength = known && !sounds.Muted ? sounds.Nearness(canvas, SoundBank.Of(hum).Reach) : 0;
-        if (strength > 0) _sources.Add((hum, source, canvas, strength, pitch));
+        if (strength > 0) _groups.GetValueOrDefault(hum)?.Offer(new(source, canvas, strength, pitch));
     }
 
-    public void Background(Hum hum, float strength) => _sources.Add((hum, 0, Vector2.Zero, sounds.Muted ? 0 : strength, 1));
+    public void Background(Hum hum, float strength) =>
+        _groups.GetValueOrDefault(hum)?.Offer(new(0, Vector2.Zero, sounds.Muted ? 0 : strength, 1));
 
     public void Advance(float delta)
     {
-        foreach (var loop in _loops) loop.Wanted = 0;
-        foreach (var kind in _sources.GroupBy(source => source.Hum))
-        {
-            var loops = _loops.Where(loop => loop.Hum == kind.Key).ToList();
-            var nearest = kind.OrderByDescending(source => source.Strength).Take(loops.Count).ToList();
-            // First the ones that are already heard, then the new ones on whatever has gone quiet.
-            foreach (var source in nearest.OrderBy(source => loops.Exists(loop => loop.Source == source.Source && loop.Strength > 0) ? 0 : 1).ToList())
-            {
-                var loop = loops.Find(loop => loop.Source == source.Source && loop.Strength > 0) ?? loops.Find(loop => loop.Strength <= 0);
-                if (loop == null) continue;
-                loops.Remove(loop);
-                loop.Source = source.Source;
-                loop.Wanted = source.Strength;
-                loop.Pitch = source.Pitch;
-                if (loop.Near != null) loop.Near.Position = source.Canvas;
-            }
-        }
-        _sources.Clear();
+        foreach (var group in _groups.Values) group.Assign();
         foreach (var loop in _loops)
         {
             var silent = loop.Strength <= 0;
@@ -109,7 +158,7 @@ internal sealed partial class SoundLoops(GameSounds sounds) : Node2D
 
     public void Clear()
     {
-        _sources.Clear();
+        foreach (var group in _groups.Values) group.Clear();
         foreach (var loop in _loops) Stop(loop);
     }
 

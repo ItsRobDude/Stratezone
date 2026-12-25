@@ -26,6 +26,7 @@ public partial class MissionUnitLayer
     private Structure? _preview;
     private readonly List<MeshInstance3D> _beams = [];
     private readonly List<MeshInstance3D> _cables = [];
+    private readonly Dictionary<int, BuildingState> _linkEndpoints = [];
 
     internal Vector3? MiddleOf(int buildingId) => _structures.TryGetValue(buildingId, out var building) ? building.Root.Position : null;
 
@@ -174,10 +175,15 @@ public partial class MissionUnitLayer
     // Links follow what the player knows, not the camera: one end is often off screen.
     public void PresentLinks(RtsSimulation sim)
     {
-        var known = sim.Buildings.Where(building => !building.IsDestroyed && BuildingScene(building.Definition.Id) != null &&
-            (building.FactionId != ContentIds.Factions.PrivateMilitary ||
-                sim.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)))
-            .ToDictionary(building => building.EntityId);
+        var known = _linkEndpoints;
+        known.Clear();
+        foreach (var building in sim.Buildings)
+        {
+            if (building.IsDestroyed || BuildingScene(building.Definition.Id) == null) continue;
+            if (building.FactionId == ContentIds.Factions.PrivateMilitary &&
+                !sim.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, building.Position)) continue;
+            known.Add(building.EntityId, building);
+        }
         var count = 0;
         foreach (var wall in sim.EnergyWalls)
             Connect(_beams, "WallBeam", ref count, known, wall.StartAnchorEntityId, wall.EndAnchorEntityId, 0.12f, "ff7156", "74edff");
@@ -271,6 +277,7 @@ public partial class MissionUnitLayer
 
     private void ClearBuildings()
     {
+        _linkEndpoints.Clear();
         foreach (var beam in _beams.Concat(_cables)) beam.Visible = false;
         PreviewBuilding(null, default, false);
         _collapsed.Clear();

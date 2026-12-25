@@ -192,15 +192,6 @@ public partial class Main
 
             _lastPlayerBuildingPower[building.EntityId] = building.IsPowered;
         }
-
-        var liveIds = _simulation.Buildings
-            .Where(building => building.FactionId == ContentIds.Factions.PlayerExpedition && !building.IsDestroyed)
-            .Select(building => building.EntityId)
-            .ToHashSet();
-        foreach (var staleId in _lastPlayerBuildingPower.Keys.Where(id => !liveIds.Contains(id)).ToArray())
-        {
-            _lastPlayerBuildingPower.Remove(staleId);
-        }
     }
 
     private void SeedOwnHealthSnapshots()
@@ -210,33 +201,24 @@ public partial class Main
             return;
         }
 
-        foreach (var unit in _simulation.Units.Where(unit => unit.FactionId == ContentIds.Factions.PlayerExpedition && !unit.IsDestroyed))
+        // The damage checks have already read the previous snapshot. Reuse its storage.
+        _lastPlayerUnitHealth.Clear();
+        foreach (var unit in _simulation.Units)
         {
-            _lastPlayerUnitHealth[unit.EntityId] = unit.Health;
+            if (unit.FactionId == ContentIds.Factions.PlayerExpedition && !unit.IsDestroyed)
+                _lastPlayerUnitHealth[unit.EntityId] = unit.Health;
         }
 
-        foreach (var building in _simulation.Buildings.Where(building => building.FactionId == ContentIds.Factions.PlayerExpedition && !building.IsDestroyed))
+        _lastPlayerBuildingHealth.Clear();
+        foreach (var building in _simulation.Buildings)
         {
-            _lastPlayerBuildingHealth[building.EntityId] = building.Health;
+            if (building.FactionId == ContentIds.Factions.PlayerExpedition && !building.IsDestroyed)
+                _lastPlayerBuildingHealth[building.EntityId] = building.Health;
         }
 
-        var liveUnitIds = _simulation.Units
-            .Where(unit => unit.FactionId == ContentIds.Factions.PlayerExpedition && !unit.IsDestroyed)
-            .Select(unit => unit.EntityId)
-            .ToHashSet();
-        foreach (var staleId in _lastPlayerUnitHealth.Keys.Where(id => !liveUnitIds.Contains(id)).ToArray())
-        {
-            _lastPlayerUnitHealth.Remove(staleId);
-        }
-
-        var liveBuildingIds = _simulation.Buildings
-            .Where(building => building.FactionId == ContentIds.Factions.PlayerExpedition && !building.IsDestroyed)
-            .Select(building => building.EntityId)
-            .ToHashSet();
-        foreach (var staleId in _lastPlayerBuildingHealth.Keys.Where(id => !liveBuildingIds.Contains(id)).ToArray())
-        {
-            _lastPlayerBuildingHealth.Remove(staleId);
-        }
+        // The health snapshot now contains exactly the live player buildings.
+        foreach (var id in _lastPlayerBuildingPower.Keys)
+            if (!_lastPlayerBuildingHealth.ContainsKey(id)) _lastPlayerBuildingPower.Remove(id);
     }
 
     private void PushAlert(string key, IReadOnlyDictionary<string, string>? args = null)

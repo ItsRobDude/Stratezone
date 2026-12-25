@@ -12,6 +12,7 @@ internal static class NavigationRegressionSmoke
         ValidateBlockedStartDoesNotCrossHostileWall(context);
         ValidateWallAndBuildingCornerSweeps(context);
         ValidateThinTerrainAndBridgeRasterization(context);
+        ValidateScoutTerrain(context);
         ValidateStrictReachabilityAndPlacementGuard(context);
         ValidateBridgeRepairChoosesReachableBank(context);
         ValidateUnreachableBridgeRepairStops(context);
@@ -68,6 +69,33 @@ internal static class NavigationRegressionSmoke
                 previous = point;
             }
         }
+    }
+
+    private static void ValidateScoutTerrain(SmokeTestContext context)
+    {
+        var bounds = new PlayableBounds(-300, 300, -300, 300);
+        var world = new NavigationGrid(bounds);
+        var scout = new NavigationGrid(bounds);
+        var river = new[] { Region("river", new(0, 0), new(32, 600)) };
+        var bridge = new BridgeState(new("crossing", "bridge", "circle", new(0, 0), new(0, 0), 72, 100, true, true, []));
+        var crossings = new[] { bridge };
+        var hidden = new BuildingState(1, context.Catalog.GetBuilding(ContentIds.Buildings.ColonyHub), Player, new(180, 0), null);
+        world.Refresh([hidden], [], river, crossings);
+        scout.Refresh([], [], river, crossings, world);
+        Assert(!world.IsPassableAt(hidden.Position, 8, Enemy) && scout.IsPassableAt(hidden.Position, 8, Enemy),
+            "copying terrain does not reveal a hidden player building");
+        Assert(scout.IsPassableAt(new(0, 0), 8, Enemy) && !scout.IsPassableAt(new(0, 150), 8, Enemy),
+            "a scout can cross the bridge but not the river");
+
+        bridge.ApplyDamage(100);
+        scout.Refresh([], [], river, crossings, world);
+        Assert(!scout.IsPassableAt(new(0, 0), 8, Enemy) && world.IsPassableAt(new(0, 0), 8, Enemy),
+            "a scout ignores stale bridge distances and updates its own map independently");
+        world.Refresh([hidden], [], river, crossings);
+        bridge.Repair(100);
+        world.Refresh([hidden], [], river, crossings);
+        scout.Refresh([], [], river, crossings, world);
+        Assert(scout.IsPassableAt(new(0, 0), 8, Enemy), "a repaired bridge reopens on the scout map");
     }
 
     private static void ValidateThinTerrainAndBridgeRasterization(SmokeTestContext context)

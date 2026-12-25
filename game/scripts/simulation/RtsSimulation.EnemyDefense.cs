@@ -33,9 +33,15 @@ public sealed partial class RtsSimulation
     internal const float ShotGivesAwaySeconds = 4.5f;
 
     // Seen right now, or given away by its own shot.
-    private bool IsKnownToEnemy(UnitState unit) =>
-        IsCurrentlyObservedByFaction(ContentIds.Factions.PrivateMilitary, unit.Position) ||
-        _enemyAlarms.Any(alarm => ShooterOf(alarm) == unit.EntityId);
+    private bool IsKnownToEnemy(UnitState unit)
+    {
+        if (IsCurrentlyObservedByFaction(ContentIds.Factions.PrivateMilitary, unit.Position)) return true;
+        foreach (var alarm in _enemyAlarms)
+        {
+            if (ShooterOf(alarm) == unit.EntityId) return true;
+        }
+        return false;
+    }
 
     private int? ShooterOf(EnemyAlarm alarm) =>
         _elapsedSeconds <= alarm.LastHitAt + ShotGivesAwaySeconds ? alarm.AttackerId : null;
@@ -475,11 +481,17 @@ public sealed partial class RtsSimulation
         }
 
         EnsureTraffic();
-        if (_nearEnemyHome.Count == 0) return null;
-        return _nearEnemyHome
-            .Where(candidate => IsArmedPlayerTroop(candidate) && IsInsideEnemyHome(candidate))
-            .OrderBy(candidate => IsEnemyPrey(candidate) ? 0 : 1)
-            .ThenBy(candidate => candidate.Position.DistanceTo(unit.Position))
-            .FirstOrDefault();
+        // Every defender checks this each tick. Keep the first in traffic order on an exact tie.
+        UnitState? best = null;
+        (int Priority, float Distance) bestRank = default;
+        foreach (var candidate in _nearEnemyHome)
+        {
+            if (!IsArmedPlayerTroop(candidate) || !IsInsideEnemyHome(candidate)) continue;
+            var rank = (IsEnemyPrey(candidate) ? 0 : 1, candidate.Position.DistanceTo(unit.Position));
+            if (best is not null && rank.CompareTo(bestRank) >= 0) continue;
+            best = candidate;
+            bestRank = rank;
+        }
+        return best;
     }
 }

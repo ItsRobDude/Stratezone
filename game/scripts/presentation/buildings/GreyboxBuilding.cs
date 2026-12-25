@@ -4,6 +4,7 @@ using Godot;
 using Stratezone.Localization;
 using Stratezone.Presentation.World3D;
 using Stratezone.Simulation;
+using Stratezone.Simulation.Content;
 
 public partial class GreyboxBuilding : Node2D
 {
@@ -26,6 +27,8 @@ public partial class GreyboxBuilding : Node2D
     private BuildingSilhouette? _model;
     private Vector2 _billboard = Vector2.One;
     private Label? _label;
+    private (BuildingDefinition? Definition, float Health, bool Powered, float? Remaining) _labelInputs;
+    private string _labelText = string.Empty;
     private LocalizationCatalog? _localization;
     private bool _selected;
     private bool _hovered;
@@ -96,6 +99,8 @@ public partial class GreyboxBuilding : Node2D
 
     public void UpdateFromState(BuildingState state)
     {
+        var inputs = (state.Definition, state.Health, state.IsPowered, _well?.Remaining);
+        bool labelChanged = !ReferenceEquals(_state, state) || _labelInputs != inputs;
         _state = state;
         Position = GroundLift.ToCanvas(state.Position);
         if (_spriteId != state.Definition.Id)
@@ -119,13 +124,18 @@ public partial class GreyboxBuilding : Node2D
 
         if (_label is not null)
         {
-            var powerPrefix = ShouldShowPoweredBolt(state) ? "⚡ " : string.Empty;
-            var factionPrefix = state.FactionId == ContentIds.Factions.PrivateMilitary ? "E " : string.Empty;
-            var remaining = _well == null ? string.Empty : $" · {_well.Remaining:0}";
-            _label.Text = $"{factionPrefix}{powerPrefix}{ShortName(state)}{remaining}{HealthSuffix(state)}";
-            _label.Modulate = state.IsDestroyed
-                ? new Color(0.62f, 0.62f, 0.62f)
-                : state.IsPowered ? Colors.White : new Color(1.0f, 0.45f, 0.35f);
+            if (labelChanged)
+            {
+                _labelInputs = inputs;
+                var powerPrefix = ShouldShowPoweredBolt(state) ? "⚡ " : string.Empty;
+                var factionPrefix = state.FactionId == ContentIds.Factions.PrivateMilitary ? "E " : string.Empty;
+                var remaining = _well == null ? string.Empty : $" · {_well.Remaining:0}";
+                _labelText = $"{factionPrefix}{powerPrefix}{ShortName(state)}{remaining}{HealthSuffix(state)}";
+                _label.Text = _labelText;
+                _label.Modulate = state.IsDestroyed
+                    ? new Color(0.62f, 0.62f, 0.62f)
+                    : state.IsPowered ? Colors.White : new Color(1.0f, 0.45f, 0.35f);
+            }
             UpdateLabelPosition();
         }
 
@@ -420,7 +430,7 @@ public partial class GreyboxBuilding : Node2D
             state,
             _selected,
             _cameraZoom,
-            _label?.Text ?? string.Empty);
+            _labelText);
         if (isFlashing || _wasFlashing || !_hasRenderSnapshot || snapshot != _lastRenderSnapshot)
         {
             QueueRedraw();

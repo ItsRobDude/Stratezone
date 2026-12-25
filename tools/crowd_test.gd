@@ -97,10 +97,11 @@ func measure(row: Array) -> Dictionary:
     crowd.ResetAttacks()
     var units: int = crowd.UnitCount()
     var allocated: int = crowd.AllocatedBytes()
-    var raw := {"frame_ms": [], "script_ms": [], "simulation_ms": [], "gpu_ms": []}
+    var raw := {"frame_ms": [], "script_ms": [], "simulation_ms": [], "gpu_ms": [], "gc_pause_ms": []}
     var gpu := {}
     var draws := 0.0
     var triangles := 0.0
+    var last_pause: float = crowd.TotalGcPauseMs()
     var start := Time.get_ticks_usec()
     var last := start
     while last - start < seconds * 1e6:
@@ -111,6 +112,11 @@ func measure(row: Array) -> Dictionary:
         last = now
         raw.script_ms.append(crowd.ScriptMs)
         raw.simulation_ms.append(crowd.SimulationMs)
+        # The managed runtime reports a cumulative process-wide pause time. Some
+        # pauses overlap script_ms, so don't add the two to estimate CPU time.
+        var paused: float = crowd.TotalGcPauseMs()
+        raw.gc_pause_ms.append(paused - last_pause)
+        last_pause = paused
         var total := 0.0
         for view in views:
             var spent := RenderingServer.viewport_get_measured_render_time_gpu(views[view])
@@ -192,6 +198,9 @@ func run():
                 change = "(%.2f, %+d%%)" % [old.frame_ms.mean, roundi((result.frame_ms.mean / old.frame_ms.mean - 1) * 100)]
         print("CROWD %-27s %6.2f %17s %7.2f %7.2f %7.2f %7.2f %7.2f %6d" % [result.name, result.frame_ms.mean, change,
             result.frame_ms.p99, result.frame_ms.worst, result.script_ms.mean, result.simulation_ms.mean, result.gpu_ms.mean, result.draw_calls])
+        var slowest: int = result.samples.frame_ms.find(result.frame_ms.worst)
+        print("CROWD   managed %.1f KB/frame, longest GC pause total in a frame %.2f ms, %.2f ms in the slowest frame" %
+            [result.garbage_kb_per_frame, result.gc_pause_ms.worst, result.samples.gc_pause_ms[slowest]])
         if row[1]: print("CROWD   %d of ours and %d of theirs attacked %d times, %d on screen" % (result.attackers + [result.attacks, result.in_view]))
         if result.models < result.in_view:
             push_error("Only %d of %d units are drawn as 3D models. Fetch and import the models first." % [result.models, result.in_view])

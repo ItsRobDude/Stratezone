@@ -73,9 +73,14 @@ public sealed partial class RtsSimulation
             _raiders.Values.Select(sighting => sighting.Raider)) < EnemyDoctrine.Confidence;
     }
 
-    private bool IsNearEnemyBuilding(SimVector2 position) =>
-        _buildings.Any(building =>
-            building.FactionId == ContentIds.Factions.PrivateMilitary &&
-            !building.IsDestroyed &&
-            building.Position.DistanceTo(position) <= ToWorldRadius(EnemyDoctrine.HeldGroundRadius));
+    private bool IsNearEnemyBuilding(SimVector2 position)
+    {
+        var radius = ToWorldRadius(EnemyDoctrine.HeldGroundRadius);
+        foreach (var building in _buildings)
+        {
+            if (building.FactionId == ContentIds.Factions.PrivateMilitary &&
+                !building.IsDestroyed && building.Position.DistanceTo(position) <= radius) return true;
+        }
+        return false;
+    }
 }

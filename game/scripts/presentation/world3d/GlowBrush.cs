@@ -12,6 +12,9 @@ internal sealed class GlowBrush
         VertexColorUseAsAlbedo = true,
         CullMode = BaseMaterial3D.CullModeEnum.Disabled
     };
+    // All flares use the same octagon, independent of the camera and weapon.
+    private static readonly Vector2[] Rim = Enumerable.Range(1, 8)
+        .Select(i => Vector2.FromAngle(i * Mathf.Tau / 8)).ToArray();
     private Basis _camera;
 
     public ImmediateMesh Mesh { get; } = new();
@@ -82,13 +85,13 @@ internal sealed class GlowBrush
     private void Fan(Vector3 center, Vector3 across, Vector3 up, Color color)
     {
         var previous = across;
-        for (var i = 1; i <= 8; i++)
+        var transparent = new Color(color, 0);
+        foreach (var point in Rim)
         {
-            var angle = i * Mathf.Tau / 8;
-            var next = across * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+            var next = across * point.X + up * point.Y;
             Add(color, center);
-            Add(new Color(color, 0), center + previous);
-            Add(new Color(color, 0), center + next);
+            Add(transparent, center + previous);
+            Mesh.SurfaceAddVertex(center + next); // Both rim vertices use the same color.
             previous = next;
         }
     }

@@ -349,6 +349,7 @@ It takes about a minute. It stages First Landing with up to 300 infantry, 30 veh
 - `-Gpu 1` uses a second graphics chip. `-Quick` only proves that the test works. Use `-HighLighting` or `-UltraLighting` to run the same crowd at that quality. Each quality setting compares with earlier runs at that setting. The crowd fights on First Landing, so this check does not measure lake reflections.
 - It builds optimized C#, like a shipped game, and restores the normal build afterwards. Playing from the editor is slower than these numbers.
 - Results stay local in the ignored `artifacts/crowd-test/`: every frame time, the hardware, the commit and a screenshot.
+- Check managed KB per frame and `samples.gc_pause_ms` alongside slow frames. The latter measures the increase in .NET's process-wide pause time between samples. It can overlap script time. A pause near a spike is a clue, and does not account for all time spent waiting on the engine or desktop.
 - It stops if the 3D models are missing, because the flat fallback pictures are a different test.
 - If you change what `CrowdStudy` stages or an existing row in `tools/crowd_test.gd`, raise its `Workload` number so old results are no longer compared. A new row at the end does not need that.
 - **A desktop run finds problems. It cannot pass the Steam Deck targets.**

@@ -16,6 +16,7 @@ internal static class GroundLift
     private static float _highest;
 
     public static bool IsFlat => _ground is null;
+    internal static float MaximumLift => _highest;
 
     public static void Use(HeightField? ground)
     {

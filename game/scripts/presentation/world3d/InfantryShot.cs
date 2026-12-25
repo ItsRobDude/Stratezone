@@ -5,6 +5,7 @@ namespace Stratezone.Presentation.World3D;
 /// <summary>One reusable, depth-tested effect per firing soldier. Positions stay in world space.</summary>
 internal sealed class InfantryShot
 {
+    private const float FlashSeconds = 0.074f;
     private readonly Color _core;
     private readonly Color _edge;
     private readonly bool _energy;
@@ -18,6 +19,7 @@ internal sealed class InfantryShot
     private int _sequence;
     private bool _lands;
     public bool Active { get; private set; }
+    public bool NeedsMuzzle => _age < FlashSeconds;
     public bool ImpactVisible => Active && _lands && _age >= 0.06f;
 
     public InfantryShot(Node3D parent, string role)
@@ -65,9 +67,9 @@ internal sealed class InfantryShot
         }
 
         _brush.Begin(_node);
-        if (_age < 0.074f)
+        if (NeedsMuzzle)
         {
-            var intensity = 1 - _age / 0.074f;
+            var intensity = 1 - _age / FlashSeconds;
             // The burning gases follow the recoiling barrel. The tracer keeps its launch position.
             var center = muzzle + _forward * (0.13f * _size);
             var side = _forward.Cross(Vector3.Up);

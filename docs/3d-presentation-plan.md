@@ -440,11 +440,9 @@ The grid layout is what makes this mapping clean.
   - Hover is one query per frame, not a poll in every view.
 - **Health bars and labels:** one screen-space `_Draw` pass using `Camera3D.UnprojectPosition`. They stay crisp at any rotation and cost one canvas draw.
 - **Selection rings:** one `MultiMeshInstance3D` of flat ring quads.
-- **Fog of war:** a full-screen post-process.
-  1. Reconstruct world XZ from depth.
-  2. Sample an R8 explored texture, uploaded when `ExploredRevision` changes.
-  3. Paint unexplored areas black with a soft edge.
-  - One shader covers terrain, props, and third-party assets. The existing visibility rules still hide units and buildings.
+- **Fog of war** uses a map-aligned cloud bank between the ground and the known models. Keep the unexplored side opaque and dark. Feather the edge over the explored side, with billows that drift slowly in world space. Follow the projected hills and cliffs. The simulation still owns permanent exploration and which enemies are visible. Reuse the exploration mask until the player discovers more ground.
+  - Project the fog cells into an R8 texture once per map. Refill its coverage on changes to `ExploredRevision`. The full-resolution mask blocks the ground while lower mip levels shape the clouds.
+  - One canvas shader covers ground, wells and links. The existing visibility rules still hide units and buildings.
 - **Energy walls:** chains of glowing columns and beams, plus a ground-line decal. A single ribbon plane vanishes edge-on under rotation, and walls are path-blocking gameplay.
 - **Placement ghost:** the exact sim footprint shape plus the building mesh, in green or red.
 - **Small sim-side additions** (facts only):
@@ -698,6 +696,7 @@ Godot generates mesh LODs on import. On the Deck an infantry model is roughly 20
   - one merged mesh and material per unit (gear merged at export)
   - offscreen units don't animate
   - at far zoom (camera zoom below 0.75), animation advances at a staggered 20 Hz (`AnimationMixer` manual callback). Positions still update every frame, and so do soldiers who are firing or welding. `tools/verify_crowd.gd` checks this.
+  - At normal zoom in a large crowd, stagger ordinary running, ready and aiming poses at up to 60 Hz. Keep movement, turning, stride distance and shot timing at frame rate. Sample every frame for close views, small squads, transitions, flashes and recoil. Preserve the original models and animation clips.
   - no per-frame allocations in C# sync
 - **Fallback if the Deck misses the bar:** vertex animation textures with one `MultiMeshInstance3D` per unit type. Both sit behind one `UnitVisual` seam.
   - Research shows CPU-side animation evaluation, not GPU skinning, is Godot's crowd bottleneck. One reported case was about 100 animated characters at 60 fps on desktop hardware.

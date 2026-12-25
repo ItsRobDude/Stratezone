@@ -6,6 +6,8 @@ public partial class Main
 {
     private MissionUnitLayer? _unitLayer;
     private MissionTerrain? _terrain;
+    private readonly HashSet<int> _liveBuildingIds = [];
+    private readonly HashSet<int> _liveUnitIds = [];
     internal bool HighLighting { get; private set; }
     internal bool UltraLighting { get; private set; }
 
@@ -214,21 +216,21 @@ public partial class Main
                 _unitLayer?.BridgeFell(bridge, _simulation.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, bridge.Center), () => terrain.Collapse(bridge));
         var visibleWorldBounds = GetExpandedCameraWorldBounds(OffscreenCullPaddingWorld);
         var cameraZoom = CurrentCameraZoom();
-        var liveBuildingIds = new HashSet<int>();
+        _liveBuildingIds.Clear();
         foreach (var building in _simulation.Buildings)
         {
             if (!building.IsDestroyed)
             {
-                liveBuildingIds.Add(building.EntityId);
+                _liveBuildingIds.Add(building.EntityId);
             }
         }
 
-        var liveUnitIds = new HashSet<int>();
+        _liveUnitIds.Clear();
         foreach (var unit in _simulation.Units)
         {
             if (!unit.IsDestroyed)
             {
-                liveUnitIds.Add(unit.EntityId);
+                _liveUnitIds.Add(unit.EntityId);
             }
         }
 
@@ -289,7 +291,7 @@ public partial class Main
             view.Visible = IsCircleInsideWorldBounds(well.Position, 48.0f, visibleWorldBounds);
         }
 
-        _selectedUnitEntityIds.RemoveWhere(unitId => !liveUnitIds.Contains(unitId));
+        _selectedUnitEntityIds.RemoveWhere(unitId => !_liveUnitIds.Contains(unitId));
         foreach (var unit in _simulation.Units)
         {
             if (!_simUnitViews.TryGetValue(unit.EntityId, out var view))
@@ -324,17 +326,19 @@ public partial class Main
             view.ShowAlwaysOnLabel = !_mapEditorEnabled && _debugLabelsEnabled;
         }
 
-        PruneDeadWorldViews(liveBuildingIds, liveUnitIds);
+        PruneDeadWorldViews();
         _energyWallView?.UpdateSegments(_simulation.EnergyWalls);
         _mapRegionView?.UpdateBridgeStates(_simulation.Bridges);
         _fogOfWarView?.UpdateFromState(_simulation.PlayerFog, visibleWorldBounds);
         UpdateMissionCallouts(visibleWorldBounds, cameraZoom);
     }
 
-    private void PruneDeadWorldViews(HashSet<int> liveBuildingIds, HashSet<int> liveUnitIds)
+    private void PruneDeadWorldViews()
     {
-        foreach (var buildingId in _buildingViews.Keys.Where(id => !liveBuildingIds.Contains(id)).ToArray())
+        // .NET 8 permits removing the current dictionary entry while enumerating its keys.
+        foreach (var buildingId in _buildingViews.Keys)
         {
+            if (_liveBuildingIds.Contains(buildingId)) continue;
             if (_buildingViews[buildingId].State is { } gone)
                 _unitLayer?.CollapseBuilding(gone, gone.FactionId != ContentIds.Factions.PrivateMilitary ||
                     _simulation?.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, gone.Position) == true);
@@ -346,8 +350,9 @@ public partial class Main
             }
         }
 
-        foreach (var unitId in _simUnitViews.Keys.Where(id => !liveUnitIds.Contains(id)).ToArray())
+        foreach (var unitId in _simUnitViews.Keys)
         {
+            if (_liveUnitIds.Contains(unitId)) continue;
             var dead = _simUnitViews[unitId].State;
             _unitLayer?.Forget(dead, dead.FactionId != ContentIds.Factions.PrivateMilitary ||
                 _simulation?.IsVisibleToFaction(ContentIds.Factions.PlayerExpedition, dead.Position) == true);

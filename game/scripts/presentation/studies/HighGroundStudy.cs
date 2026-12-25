@@ -88,6 +88,8 @@ public partial class HighGroundStudy : Main
 
     private void Reveal(Vector2 at, float radius) => Simulation!.PlayerFog.Reveal(Sim(at), radius);
 
+    private bool Explored(Vector2 at) => Simulation!.PlayerFog.IsExplored(Sim(at));
+
     private void Look(Vector2 at, float zoom)
     {
         var camera = GetNode<Camera2D>("GreyboxCamera");

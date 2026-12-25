@@ -353,7 +353,9 @@ It takes about a minute. It stages First Landing with up to 300 infantry, 30 veh
 - If you change what `CrowdStudy` stages or an existing row in `tools/crowd_test.gd`, raise its `Workload` number so old results are no longer compared. A new row at the end does not need that.
 - **A desktop run finds problems. It cannot pass the Steam Deck targets.**
 
-`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -TimeoutSeconds 300 -Script res://../tools/verify_crowd.gd` checks that the savings behind these numbers still work and break nothing: one mouse lookup per frame, 20 staggered poses a second from far away, smooth movement and shots at the right moment. It needs the runtime GLBs, so the full validator does not run it.
+`pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -TimeoutSeconds 300 -Script res://../tools/verify_crowd.gd` checks one mouse lookup per frame, 20 staggered poses a second from far away, smooth movement and shot timing. At 120 Hz it also checks that large groups stagger normal-distance running poses while small squads and close views still pose every frame. It needs the runtime GLBs, so the full validator does not run it.
+
+`pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_fog.gd` renders First Landing and Wells at the Ridge. It checks that contrasting ground colors stay hidden behind clouds, the edge moves, panning and zooming leave exploration alone and newly explored ground clears in the same texture. Run it with rendering enabled after changes to fog or ground projection.
 
 ### Study Art Evidence
 

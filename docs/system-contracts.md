@@ -495,7 +495,7 @@ Owns:
 
 Prototype behavior:
 
-- unexplored areas are black
+- unexplored ground stays opaque under dark clouds, with a soft edge on the explored side
 - explored terrain stays revealed
 - enemies and structures in explored terrain remain visible in real time
 - enemies that move into never-explored black fog are hidden

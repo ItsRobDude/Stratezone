@@ -50,6 +50,10 @@ internal sealed class InfantryCombatMotion
     private float _breath;
     private float _stride;
     private int _missSide = 1;
+    private const float CrowdInterval = 1f / 60;
+    private float _untilPose;
+    private float _pendingPose;
+    private float _blendRemaining;
 
     private bool Aiming => _act is Act.Fire or Act.Aim or Act.KneelDownAim;
 
@@ -84,6 +88,7 @@ internal sealed class InfantryCombatMotion
         _weapon = _skeleton.FindBone("weapon");
         _player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         _readyOffset = id * 0.413f % Length(Act.Ready);
+        _untilPose = id * 0.618f % 1 * CrowdInterval;
         _cycle = Length(Act.Run);
         _raiseTime = Length(Act.Raise);
         _breathCycle = Length(Act.Aim);
@@ -120,6 +125,7 @@ internal sealed class InfantryCombatMotion
         _hold = Mathf.Max(0, _hold - delta);
         _breath = (_breath + delta) % _breathCycle;
         var kneel = unit.IsKneeling && _downTime > 0;
+        var firstPose = !_shown;
         if (!_shown)
         {
             // Nobody saw him go down, so he is down already.
@@ -186,8 +192,9 @@ internal sealed class InfantryCombatMotion
             var aim = _target - _root.Position;
             facing = Mathf.Atan2(aim.X, aim.Z);
         }
+        var previousYaw = yaw;
         yaw = release ? facing : Mathf.RotateToward(yaw, facing, (_act == Act.Raise ? 26f : 14f) * delta);
-        _root.Rotation = Vector3.Up * yaw;
+        if (firstPose || yaw != previousYaw) _root.Rotation = Vector3.Up * yaw;
         if (release)
         {
             // Begin at the current sight position and keep the flash anchored during recoil.
@@ -205,13 +212,29 @@ internal sealed class InfantryCombatMotion
         }
         else
         {
-            // Keep time-based blends even when the run itself is distance driven.
-            if (_act == Act.Run) _player.Seek(_stride * _cycle);
             if (_act is Act.Fire or Act.KneelDown or Act.KneelDownAim) _time += delta;
-            _player.Advance(delta);
-            if (_shot is { Active: true }) _shot.Advance(delta, Muzzle());
+            AdvancePose(delta, layer.StaggerCrowdPoses);
+            if (_shot is { Active: true }) _shot.Advance(delta, _shot.NeedsMuzzle ? Muzzle() : default);
         }
         return yaw;
+    }
+
+    // Only defer skeleton sampling. Feet, facing, target selection and shot timing advance above.
+    private void AdvancePose(float delta, bool stagger)
+    {
+        _untilPose -= delta;
+        if (stagger && _untilPose > 0 && _blendRemaining <= 0 && _shot is not { Active: true } &&
+            _act is Act.Run or Act.Ready or Act.Aim)
+        {
+            _pendingPose += delta;
+            return;
+        }
+        if (_untilPose <= 0) _untilPose = Mathf.PosMod(_untilPose, CrowdInterval);
+        _blendRemaining -= delta;
+        // The run follows accumulated distance. Breathing and blends follow elapsed time.
+        if (_act == Act.Run) _player.Seek(_stride * _cycle);
+        _player.Advance(delta + _pendingPose);
+        _pendingPose = 0;
     }
 
     private Vector3 Muzzle() => _skeleton.GlobalTransform * (_skeleton.GetBoneGlobalPose(_weapon) * _kit.BarrelTip);
@@ -237,6 +260,8 @@ internal sealed class InfantryCombatMotion
 
     private void Play(Act act, double blend)
     {
+        _blendRemaining = (float)blend;
+        _pendingPose = 0;
         _act = act;
         _time = 0;
         _player.Play(_kit.Clip(act, Kneeling), blend, act == Act.Run ? 0 : 1);

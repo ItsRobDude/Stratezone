@@ -1,6 +1,6 @@
 extends SceneTree
 ## The savings that keep a crowd fast, and what they must not break. Needs the imported RTS models.
-## Frames are stepped by hand at 60 a second, so a slow machine gets the same answer.
+## Step by hand at 60 and 120 Hz so a slow machine gets the same answer.
 const DT := 1.0 / 60.0
 const FAR := 0.55
 const NEAR := 1.0
@@ -112,15 +112,57 @@ func poses(zoom: float, every: int):
     if every > 1: check(busiest > 0 and busiest < 0.6, "%d%% of the crowd changed pose in the same frame" % (busiest * 100))
     print("Zoom ", zoom, ": ", runs.size(), " runs, one pose every ", every, " frames, at most ", int(busiest * 100), "% of them in one frame")
 
+# In a crowd at normal zoom only the skeleton may wait a frame. Small squads and close views stay at 120 Hz.
+func fast_poses(count: int, zoom: float, stagger: bool):
+    crowd.Stage(count, 0, 0, zoom)
+    var previous := {}
+    var held := {}
+    var samples := 0
+    var changes := 0
+    var busiest := 0.0
+    for frame in 66:
+        crowd.ProcessSimulation(DT / 2)
+        if frame < 30: continue # Let the blend into the run finish.
+        var steady := 0
+        var changed := 0
+        for unit in units():
+            var role := str(unit.name).get_slice("_unit_", 1)
+            if not STRIDE.has(role): continue
+            var actor := model(unit)
+            var player: AnimationPlayer = actor.find_children("*", "AnimationPlayer", true, false)[0]
+            if player.assigned_animation != "Run_" + role:
+                previous.erase(unit)
+                held.erase(unit)
+                continue
+            var phase := player.current_animation_position
+            if previous.has(unit):
+                steady += 1
+                check(actor.position.distance_to(ground(unit)) < 0.001, "Position lag at 120 Hz for %s" % unit.name)
+                if phase != previous[unit]:
+                    changed += 1
+                    held.erase(unit)
+                else:
+                    check(not held.has(unit), "%s held a running pose for three frames" % unit.name)
+                    held[unit] = true
+            previous[unit] = phase
+        samples += steady
+        changes += changed
+        if steady > 0: busiest = maxf(busiest, float(changed) / steady)
+    var rate := float(changes) / maxi(samples, 1)
+    check(samples > 100, "Too few running samples at 120 Hz")
+    check((absf(rate - 0.5) < 0.05 and busiest < 0.65) if stagger else rate == 1.0,
+        "Unexpected pose rate %.3f, peak %.3f for %d at zoom %.2f" % [rate, busiest, count, zoom])
+    print("120 Hz, %d infantry, zoom %.2f, %d samples, %.1f%% changed, peak %.1f%%" % [count, zoom, samples, rate * 100, busiest * 100])
+
 # When each soldier's muzzle flash appears, by frame. A flash itself always plays at the full rate,
 # and there is one for every attack in the simulation. The last one may still be on its way.
-func shots(zoom: float) -> Dictionary:
-    crowd.Stage(60, 0, 0, zoom)
+func shots(zoom: float, count := 60, hz := 60) -> Dictionary:
+    crowd.Stage(count, 0, 0, zoom)
     var lit := {}
     var recoil := {}
     var found := {}
-    for frame in 300:
-        step()
+    for frame in 5 * hz:
+        crowd.ProcessSimulation(1.0 / hz)
         for unit in units():
             var actor := model(unit)
             var effect := effect_of(actor)
@@ -150,6 +192,9 @@ func same_shots():
             total += 1
             check(absi(seen[i] - near[soldier][i]) <= 3, "Shot %d of %s came %d frames off" % [i, soldier, seen[i] - near[soldier][i]])
     print("Shots compared: ", total)
+    var fast := shots(NEAR, 300, 120)
+    check(fast.size() > 100, "Too few soldiers fired in the 120 Hz fight")
+    print("Soldiers firing at 120 Hz: ", fast.size())
 
 # Coming back into view in the very step of a shot shows it. Coming back a little later does not replay it.
 func shot_on_return():
@@ -240,6 +285,9 @@ func run():
     await pointer()
     poses(NEAR, 1)
     poses(FAR, 3)
+    fast_poses(300, NEAR, true)
+    fast_poses(60, NEAR, false)
+    fast_poses(300, 1.5, false)
     same_shots()
     return_to_view()
     shot_on_return()

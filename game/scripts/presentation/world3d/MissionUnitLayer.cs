@@ -1,5 +1,6 @@
 using Godot;
 using Stratezone.Presentation.Sound;
+using Stratezone.Presentation.Studies;
 using Stratezone.Simulation;
 using Units = Stratezone.Simulation.ContentIds.Units;
 
@@ -30,6 +31,8 @@ public partial class MissionUnitLayer : Sprite2D
     private readonly List<BridgeState> _fallingBridges = [];
     private ShellBursts _bursts = null!;
     private readonly Dictionary<string, PackedScene?> _scenes = [];
+    private readonly HashSet<Mesh> _vehicleMeshes = [];
+    private readonly Queue<Mesh> _pendingImpactMeshes = [];
     private readonly SubViewport _viewport = new()
     {
         Name = "UnitViewport", OwnWorld3D = true, TransparentBg = true,
@@ -119,10 +122,15 @@ public partial class MissionUnitLayer : Sprite2D
 
     /// <summary>Zoomed out so far that a soldier is about 20 pixels tall.</summary>
     internal bool IsFarZoom { get; private set; }
+    private int _visibleInfantry;
+    internal bool StaggerCrowdPoses { get; private set; }
 
     public void Align(Camera2D camera)
     {
         IsFarZoom = camera.Zoom.X < FarZoomThreshold;
+        // Use the last presented count so all soldiers in this frame get the same policy.
+        StaggerCrowdPoses = _visibleInfantry >= 80 && !IsFarZoom && camera.Zoom.X <= 1.15f;
+        _visibleInfantry = 0;
         var size = (Vector2I)GetViewportRect().Size;
         if (size.X < 2 || size.Y < 2) return;
         if (_viewport.Size != size) _viewport.Size = size;
@@ -229,9 +237,16 @@ public partial class MissionUnitLayer : Sprite2D
             _viewport.AddChild(root);
             model = new MissionUnitModel(root, state);
             _models.Add(state.EntityId, model);
+            if (root is VehicleRtsModel vehicle)
+            {
+                foreach (var part in vehicle.Surfaces)
+                    if (part is MeshInstance3D { Mesh: { } mesh } && _vehicleMeshes.Add(mesh))
+                        _pendingImpactMeshes.Enqueue(mesh);
+            }
         }
         // Tanks draw their own shot as well.
         view.HasOutgoingTracer = model.HasWeaponClips || state.Definition.AreaRadius > 0;
+        if (!model.IsVehicle) _visibleInfantry++;
         model.Present(view, delta, this);
     }
 
@@ -285,6 +300,9 @@ public partial class MissionUnitLayer : Sprite2D
     /// <summary>After this frame's buildings and units.</summary>
     public void AdvanceEffects(float delta)
     {
+        // Godot caches the triangles on the shared mesh. Build one part per frame so the
+        // first tracer needn't build an entire tank. SurfaceImpact still handles immediate hits.
+        if (_pendingImpactMeshes.TryDequeue(out var mesh)) mesh.GenerateTriangleMesh();
         FireShells(delta);
         AdvanceCollapsed(delta);
         _fallen.RemoveAll(body => !body.Advance(delta));
@@ -297,6 +315,9 @@ public partial class MissionUnitLayer : Sprite2D
     {
         foreach (var model in _models.Values) model.Release();
         _models.Clear();
+        _pendingImpactMeshes.Clear();
+        _vehicleMeshes.Clear();
+        _visibleInfantry = 0;
         foreach (var body in _fallen) body.Release();
         _fallen.Clear();
         _blood.Clear();

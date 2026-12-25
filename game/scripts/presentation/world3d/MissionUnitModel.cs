@@ -121,6 +121,7 @@ internal sealed class MissionUnitModel
         var unit = view.State;
         var anchor = MissionUnitLayer.Ground(view.MapPosition);
         var movement = _placed ? anchor - _root.Position : Vector3.Zero;
+        bool moved = movement != Vector3.Zero;
         movement.Y = 0;
         var distance = movement.Length();
         var heading = Mathf.DegToRad(view.HeadingDegrees);
@@ -147,7 +148,7 @@ internal sealed class MissionUnitModel
         else
         {
             // He always moves smoothly. Only the pose waits, and then catches up on what it missed.
-            _root.Position = anchor;
+            if (appeared || moved) _root.Position = anchor;
             _owedTime += delta;
             // Once he stands still he owes no more steps, or he would seem to walk while he starts to work.
             _owedDistance = distance > 0.0001f ? _owedDistance + distance : 0;

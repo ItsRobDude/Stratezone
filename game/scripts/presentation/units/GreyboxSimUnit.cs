@@ -22,6 +22,8 @@ public partial class GreyboxSimUnit : Node2D
     private UnitState? _state;
     private readonly Stratezone.Presentation.UnitPoseInterpolation _pose = new();
     private Label? _label;
+    private string _labelText = string.Empty;
+    private (float Health, bool Blocked, bool Destroyed) _labelInputs;
     private LocalizationCatalog? _localization;
     private Sprite2D? _directionalSprite;
     private string? _directionalAssetSlug;
@@ -199,18 +201,23 @@ public partial class GreyboxSimUnit : Node2D
             UpdateFacing(state, nextPosition);
         }
 
+        var blocked = state.IsBlockedByEnergyWall || state.IsPathBlocked;
+        var labelInputs = (state.Health, blocked, state.IsDestroyed);
+        var labelChanged = !ReferenceEquals(state, _state) || _labelInputs != labelInputs;
         _state = state;
         if (_lastPosition is null) MoveTo(nextPosition);
         _lastPosition = nextPosition;
 
-        if (_label is not null)
+        if (_label is not null && labelChanged)
         {
-            var status = state.IsBlockedByEnergyWall || state.IsPathBlocked
+            _labelInputs = labelInputs;
+            var status = blocked
                 ? _localization?.Translate("ui.unit.status.blocked_prefix", fallback: "BLOCKED ") ?? "BLOCKED "
                 : string.Empty;
             var name = _localization?.ContentShortName(state.Definition.Id, state.Definition.DisplayName) ??
                 state.Definition.DisplayName;
-            _label.Text = $"{status}{name} {HealthPercent(state):0}%";
+            _labelText = $"{status}{name} {HealthPercent(state):0}%";
+            _label.Text = _labelText;
             _label.Modulate = state.IsDestroyed
                 ? new Color(0.55f, 0.55f, 0.55f)
                 : state.FactionId == ContentIds.Factions.PrivateMilitary
@@ -340,7 +347,7 @@ public partial class GreyboxSimUnit : Node2D
             _runAnimationFrameIndex,
             _attackAnimationFrameIndex,
             _cameraZoom,
-            _label?.Text ?? string.Empty);
+            _labelText);
         if (isDrawingPath ||
             isHitFlashing ||
             isAttackFlashing ||

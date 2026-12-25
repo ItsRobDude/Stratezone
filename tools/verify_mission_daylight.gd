@@ -181,6 +181,50 @@ func compare_ultra():
     check(terrain.get_texture().get_image().get_data() == high.get_data(), "Leaving Ultra changed High")
     check(units.get_texture().get_image().get_data() == actors.get_data(), "Leaving Ultra changed High models")
 
+# Travel in both directions, including subpixel scrolls and negative grid offsets.
+# A different zoom forces a fresh trace for a reference at exactly the same endpoint.
+func terrain_pan():
+    var terrain := stage.get_node("WorldRoot/MissionTerrain/TerrainViewport") as SubViewport
+    var at := Vector2(180, -347)
+    var zoom := 1.47
+    await look(at, zoom)
+    for step in [Vector2(-.22, .41), Vector2(-56, 80), Vector2(-26.7, 52.4)]:
+        await look(at + step, zoom)
+    var moved := terrain.get_texture().get_image()
+    var stop := at + Vector2(-26.7, 52.4)
+    await look(stop, .55)
+    await look(stop, zoom)
+    var fresh := terrain.get_texture().get_image()
+    var samples := 0
+    var difference := 0.
+    var mask_errors := 0
+    for y in range(0, moved.get_height(), 4):
+        for x in range(0, moved.get_width(), 4):
+            var a := moved.get_pixel(x, y)
+            var b := fresh.get_pixel(x, y)
+            if a.a != b.a: mask_errors += 1
+            difference += absf(a.r-b.r) + absf(a.g-b.g) + absf(a.b-b.b)
+            samples += 1
+    var mean := difference * 255. / (3 * samples)
+    print("Ultra pan vs fresh trace: ", mean, " mean channel error of 255, ", mask_errors, " alpha changes")
+    check(mean < 1. and mask_errors == 0, "Reused terrain light disagrees with the current view")
+    # No overlap. Neither the intervening camera nor the previous view may leak into this one.
+    await look(stop + Vector2(1450, 120), zoom)
+    await look(stop, zoom)
+    check(terrain.get_texture().get_image().get_data() == fresh.get_data(), "Stale light after a camera cut")
+    # The last workgroup extends beyond the image on both axes. Exercise that
+    # partial tile, then verify that resizing back discarded the old grid.
+    var original := root.size
+    root.size = Vector2i(1253, 781)
+    await look(stop, zoom)
+    var odd := terrain.get_texture().get_image()
+    check(odd.get_size() == root.size and odd.get_used_rect().has_area(), "Missing resized terrain")
+    await look(stop + Vector2(4, -2), zoom)
+    root.size = original
+    await look(stop, zoom)
+    check(terrain.get_texture().get_image().get_data() == fresh.get_data(), "Stale light after a resize")
+    lighting()
+
 func moving_reflections():
     stage.queue_free()
     await process_frame
@@ -241,6 +285,8 @@ func run():
     var supported := rd != null and RenderingServer.get_current_rendering_method() == "forward_plus" and rd.has_feature(RenderingDevice.SUPPORTS_RAYTRACING_PIPELINE)
     if supported:
         await compare_ultra()
+        stage.SetUltraLighting(true)
+        await terrain_pan()
         await missions(true, true)
     else:
         stage.SetUltraLighting(true)

@@ -1,8 +1,16 @@
-# Stratezone handoff · 2026-12-24
+# Stratezone handoff · 2026-12-25
 
 ## Stopping point
 
-Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start with [AGENTS.md](AGENTS.md) and the [mission model review](docs/3d-presentation-plan.md#reviewing-mission-models). The active infantry are in [infantry_rts](art/units/infantry_rts/README.md). The separate industrial Rifleman is a comparison study used by the art checker.
+On `codex/track-a3-hub-exit`, start next session with **Level 2 elevation mechanics in Wells at the Ridge**. Read [AGENTS.md](AGENTS.md) and [Track D, especially D4 and D5](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills). The map already supplies the heights. Weapon range and exploration sight still need to use them.
+
+The branch includes the [Deck pipeline](docs/engineering-standards.md#steam-deck-builds-and-automated-runs) from `338de3c` and the [Ultra camera work](docs/3d-presentation-plan.md#mission-daylight-and-water). An unrelated untracked filename starting with `process.stdout.write` predates this work. Leave it alone. The [mission model review](docs/3d-presentation-plan.md#reviewing-mission-models) covers the active [infantry](art/units/infantry_rts/README.md). The separate industrial Rifleman is a comparison study used by the art checker.
+
+- The paired Deck has both `StratezoneLinux` and `StratezoneProton` installed with normal play arguments restored. Run `python tools/deck.py status` before asking Rob to wake it. If asleep, wait until the PC builds are ready to ask. No new pairing is needed while the current key and address work.
+- Ultra caches matching terrain lighting during a pan and groups new terrain samples. The model and lake passes remain independent. Changes are in `TerrainRayEffect.cs`, `TerrainRayShaders.cs`, `tools/verify_mission_daylight.gd`, `docs/3d-presentation-plan.md` and `docs/engineering-standards.md`. Keep the model pass separate. Grouping model pixels slowed dense views.
+- On the Galileo Deck at 1280×800 with V-Sync forced on, the 330-unit Ultra pan went from 27.5 to 41.0 FPS on native Linux (40.5 repeat) and 27.1 to 40.2 under Proton. Native frames over 33.33 ms fell from 110 of 111 to 1 of 326 across both final runs. Of those 326 frames, 123 exceeded 25 ms. The four-second samples do not establish locked 40 FPS. Desktop results varied with machine load. High remains the stronger candidate for 60 FPS. No shipping default was chosen.
+- At normal zoom the burning 330-unit battle still averages 36.4–36.6 FPS on native Ultra. The model viewport takes about 26 ms by itself. The viewport includes multiple effects, so the cause needs profiling. Lake performance, extended sessions and physical Deck controls remain open.
+- Both missions have moving fog edges over unexplored ground. Large groups stagger infantry poses. The simulation still owns exploration, targeting and movement.
 
 - First Landing has a meadow, forest and rock obstacles, and terrain-owned ore pits. The simulation defines passability. In the map editor use **F5**, **P**, then Shift-click two points to inspect clearance and routes. Building outlines, movement radii, Hub departures and occupied spawn locations have regression coverage.
 - Level 2 has 3D ground built from its map data. Ground steeper than 30° cannot be walked on and steeper than 8° cannot be built on. Units, buildings, fog and clicks follow the hills. First Landing stays flat and looks exactly as before.
@@ -29,10 +37,12 @@ Branch `codex/track-a3-hub-exit` builds on the Hub exit work in `6fa3618`. Start
 
 ## Next session
 
-1. **[Lighting and water](docs/3d-presentation-plan.md#mission-daylight-and-water).** Press Ctrl+F8 for Standard and High or Ctrl+Shift+F8 for High and optional Ultra. Look under the pines on the Ridge and watch a vehicle crossing a bridge. Ultra shares the ray budget between the landscape, units, buildings and lake. The lake reflects visible models while the ground stays cached. [Map photos](docs/engineering-standards.md#map-photos) hold the waves still for comparisons. Steam Deck performance is unmeasured. Rob would make the music with Adobe Firefly. Its terms for games still need checking. The second damage pass for broken parts on the Hub, Barracks and Power Plant is still unscheduled.
+1. **Level 2 elevation mechanics.** Start in the simulation with D4 weapon range for both factions, including armed towers. Use the same range decisions for targeting, approach and chase, and show the effective boundary in the selected unit's range ring. Then implement D5 exploration sight per cell.
+   - Test downhill advantage, uphill disadvantage, the steep-climb block and unchanged flat-ground behavior on First Landing. Preserve damage values and permanent exploration. Track D's numeric tuning is provisional. The F5 editor preserves hills and roads on save but cannot show or edit them yet.
+2. **Deck checks during Level 2 work.** Test lake reflections, bridges and model performance while moving the camera on the Ridge. Further Ultra tuning can wait. If revisiting the 330-unit case, compare normal zoom with and without fire at High and Ultra and measure the model ray pass, animation and effects separately.
+   - Ctrl+F8 switches Standard and High. Ctrl+Shift+F8 switches High and optional Ultra. [Map photos](docs/engineering-standards.md#map-photos) hold waves still for comparisons. Rob would make music with Adobe Firefly. Its terms for games still need checking. The second damage pass for broken parts on the Hub, Barracks and Power Plant is still unscheduled.
    - The first [campaign difficulty pass](docs/wells-at-the-ridge-playtest-notes.md#campaign-pressure-comparison) is ready for feedback. Run `dotnet run --project tests/SimulationSmoke -- --pressure 5` to compare the [mission settings](docs/content-roadmap.md#enemy-doctrine-direction). In five seeds, three extra Riflemen held First Landing for 15 minutes. On the Ridge, adding three more to cover the home well delayed the first building loss until at least 13:45. Watch how much time the player has to respond after a flank or a cut power line.
    - Faster production exposed a redundant Grunt hire while the bridge worker was still away. The officer now budgets for his return. The retrofit still requires both workers on site. Unseen buildings no longer change expedition waypoints in advance.
-2. **Let height matter.** High ground does not shoot or see farther yet (steps D4 and D5 in [Track D](docs/3d-presentation-plan.md#track-d-elevation-smooth-hills)). The F5 editor keeps hills and roads when it saves, but cannot show or edit them.
 3. **More maps.** Rob brings references, AI pictures or real places, and leaves the layout to us. [Maps from a picture](docs/engineering-standards.md#maps-from-a-picture) is the way to do it, with a tracing tool and [map photos](docs/engineering-standards.md#map-photos). Suggested to him, not confirmed: a scenery theme (snow, desert and so on) that swaps the look. The ground colors are still written for a green meadow. New sceneries wait until Level 2 is finished.
 4. **Listen for Rob's impressions.** Nothing waits for a playtest. He has played First Landing twice and won both times. Open: is it hard enough, do his men end up too scattered, is picking off defenders by luring them too easy, are the voices loud enough, and do Guardians feel too weak against Riflemen (decision 6 in the [unit roster](docs/unit-roster.md)). He has not played with the kneel order yet: is **K** handy, and is it right that kneeling men do not chase?
 5. **Still slow, but rare:** ordering about 165 units at once plans every path in one simulation step, about 7 ms on the desktop. Spread that over a few steps if large armies become normal. Attackers in a wave (`FindEnemyPriorityUnit`) and towers still look at every unit, which only matters with big waves.
@@ -42,9 +52,11 @@ A "Handle is not initialized" error showed up in an in-game check once. On 2026-
 
 The headless smoke run also fails now and then, about 1 to 3 times in 100, with a leaked `DummyTexture` when it quits. It does so without the sound code too. Run it again before looking further.
 
-Keep the simulation authoritative for death, targeting, visibility and path clearance. A real Steam Deck run and freely rotating the camera remain open.
+Keep the simulation authoritative for death, targeting, visibility and path clearance. Freely rotating the camera remains open.
 
 ## Verification and assets
+
+The full validator passed on December 24, including 105 tooling tests. The rendered `tools/verify_mission_daylight.gd` passed for the pan, camera cut, odd-size resize, bridges and reflections. Across 108 matched terrain pairs the mean absolute RGB difference was 0.39 out of 255 with no alpha changes. Local evidence is in `artifacts/ultra-pan/index.html`, `artifacts/ultra-pan/Checks.md` and `artifacts/deck/index.html`. The latter covers the original renderer and lighting comparison. The PC can run `python tools/deck.py bench --target linux --lighting Ultra` on the current installed build. Build and deploy again after changing runtime code.
 
 Windows validation used Blender 5.3.1, Godot .NET 4.7.2 and its C# SDK. Run from the repository root with the runtime GLBs present and imported.
 
@@ -76,3 +88,9 @@ The [infantry README](art/units/infantry_rts/README.md) covers baking and rerunn
 - 2026-12-23, on playtests — “don't make my playtest a hard blocker. The gameplay hasn't changed dramatically, other than the kneeling pose and the cover system.”
 - 2026-12-23, on the test sounds — “rifle sound 1 is better. The individual shots sound good. The more rapid fire also sounds good. As far as click noises, I like the click noises from number 2 for something that's more analog. I also like the click noises from number 4 if we need like a digital feedback on a different screen”
 - 2026-12-23, on the first battle film — “Okay, that seemed better.” The tanks “sound like one moving vehicle”, some were “just spinning around for a moment before they start shooting”, and “when I do see the tank shooting, they're quiet and they blend in with the gunfire, and it's not a visual spectacle.” On footsteps and collapses: “We should probably use that good old pitch change technique”
+
+- 2026-12-24, on lighting coverage — “I'd rather take subtle raytracing across everything than super quality raytracing on just ground and rocks etc.”
+- 2026-12-24, on fog — “I want the fog of war to look more like actual fog/clouds so we can get rid of the square/jagged look.”
+- 2026-12-24, on testing — “Sounds good buddy, let's get the PC side set up and get started on the deployment and automated testing pipeline. Let me know when you need me to grab the Steam Deck for pairing.”
+- 2026-12-24, on camera movement — “Sounds good buddy, let's commit that and see if we can get Ultra's performance under control when moving the camera while maintaining visual fidelity as best we can.”
+- 2026-12-25, on the next session — “Sounds good buddy, let's update the handoff to start with Level 2 elevation mechanics next session, commit and push the remaining work and wrap it up.”

@@ -32,7 +32,7 @@ Current public-build decision: the first public build is a demo, not a prototype
 
 These tools should appear as the project matures:
 
-- **Godot export presets:** Windows export first. A Steam Deck path follows: a native Linux export or the Windows build under Proton, chosen by measured performance in the 3D crowd spike.
+- [Internal Deck export presets](engineering-standards.md#steam-deck-builds-and-automated-runs) support Windows under Proton and native Linux for measurement. Choose the shipping path from repeated Deck tests. Public packaging remains separate.
 - **Steam Deck checks:** performance on the Deck quality preset (60 fps typical, at least 40 fps at the stress bar), a Steam Input layout for the grid command card and control groups, and readable UI at 1280×800.
 - **C# build checks:** compile project and simulation tests from repeatable commands.
 - **Repo scripts:** root-level commands in `tools/` or documented commands in `docs/engineering-standards.md`.

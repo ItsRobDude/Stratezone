@@ -230,7 +230,7 @@ The first implementation uses a small text-reviewable English catalog. Additiona
 
 ## Game Loop Direction
 
-The simulation now runs at **20 steps per second** (`RtsSimulation.TickSeconds = 0.05`), the initial Track A0 baseline. This rate is shared by every machine; it is not tied to display refresh. Compare responsiveness and representative battle cost at 20, 30, and 60 Hz before treating 20 Hz as the final production rate. Steam Deck hardware measurements are still outstanding.
+The simulation now runs at **20 steps per second** (`RtsSimulation.TickSeconds = 0.05`), the initial Track A0 baseline. This rate is shared by every machine; it is not tied to display refresh. Compare responsiveness and representative battle cost at 20, 30, and 60 Hz before treating 20 Hz as the final production rate. The first [Deck crowd runs](3d-presentation-plan.md) used 20 Hz. Comparing simulation rates on the Deck remains open.
 
 Implemented flow:
 

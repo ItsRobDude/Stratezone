@@ -351,12 +351,39 @@ It takes about a minute. It stages First Landing with up to 300 infantry, 30 veh
 - Results stay local in the ignored `artifacts/crowd-test/`: every frame time, the hardware, the commit and a screenshot.
 - Check managed KB per frame and `samples.gc_pause_ms` alongside slow frames. The latter measures the increase in .NET's process-wide pause time between samples. It can overlap script time. A pause near a spike is a clue, and does not account for all time spent waiting on the engine or desktop.
 - It stops if the 3D models are missing, because the flat fallback pictures are a different test.
-- If you change what `CrowdStudy` stages or an existing row in `tools/crowd_test.gd`, raise its `Workload` number so old results are no longer compared. A new row at the end does not need that.
+- If you change what `CrowdStudy` stages or an existing row in `game/scripts/presentation/studies/crowd_test.gd`, raise its `Workload` number so old results are no longer compared. A new row at the end does not need that. Keep the workload checks in `tools/deck.py` in sync.
 - **A desktop run finds problems. It cannot pass the Steam Deck targets.**
 
 `pwsh -NoProfile -File tools/godot.ps1 -Check -Headless -TimeoutSeconds 300 -Script res://../tools/verify_crowd.gd` checks one mouse lookup per frame, 20 staggered poses a second from far away, smooth movement and shot timing. At 120 Hz it also checks that large groups stagger normal-distance running poses while small squads and close views still pose every frame. It needs the runtime GLBs, so the full validator does not run it.
 
 `pwsh -NoProfile -File tools/godot.ps1 -Check -Script res://../tools/verify_mission_fog.gd` renders First Landing and Wells at the Ridge. It checks that contrasting ground colors stay hidden behind clouds, the edge moves, panning and zooming leave exploration alone and newly explored ground clears in the same texture. Run it with rendering enabled after changes to fog or ground projection.
+
+### Steam Deck builds and automated runs
+
+Use [Valve's SteamOS Devkit Client](https://partner.steamgames.com/doc/steamhardware/loadgames) on the Windows PC. On the same trusted LAN, enable Developer Mode on the Deck, open Developer → Pair new host, register the matching Deck on the PC and approve the prompt on the Deck. This grants the PC's Devkit key persistent access to the deck account. Keep the key and local device configuration out of Git.
+
+Use Python 3.11+, PowerShell 7, Windows OpenSSH, the usual Godot .NET installation and matching Mono export templates. For a new PC, set `STRATEZONE_DECK` to the paired device's IP or hostname and `DEVKIT_UTILS` to the installed `SteamOSDevkitClient/windows-client/devkit-utils` directory. Run from the repository root.
+
+```powershell
+python tools/deck.py setup --host $env:STRATEZONE_DECK --utils $env:DEVKIT_UTILS
+python tools/deck.py status
+python tools/deck.py build --target both
+python tools/deck.py check --quick
+python tools/deck.py deploy --target both
+python tools/deck.py bench --target both
+python tools/deck.py bench --target both --renderer mobile
+python tools/deck.py bench --target linux --lighting High
+python tools/deck.py bench --target linux --lighting Ultra
+python tools/deck.py play --target linux
+```
+
+- Setup accepts the first SSH host key for the confirmed device and rejects changes. Future commands use strict host checks. The address stays in ignored `artifacts/deck/device.json`. Override it with `--host` or supply a different key location with `--key`. Valve's helpers are copied to the standard `~/devkit-utils` directory if absent.
+- Build creates versioned Linux x86-64 and Windows x86-64 release packages with the .NET runtime, mission data, build ID, Git revision, dirty flag and checksums under `artifacts/deck/builds/`. Check runs the actual Windows release locally. The normal editor entry point stays unchanged. The export startup scene recognizes `-- --crowd-test` and otherwise loads the main mission.
+- Deploy transfers the latest package for each requested target to its own directory inside `~/devkit-game/StratezoneLinux` or `~/devkit-game/StratezoneProton`, verifies it and registers a Steam shortcut. Prior versions remain on disk. Reusing a verified build avoids a second upload. Linux uses Steam Linux Runtime 3, Windows uses Steam's stable Proton. The two entries are also playable from the library.
+- Leave the Deck awake, charging and in Gaming Mode for comparable runs. Bench verifies the installed build, temporarily supplies benchmark arguments, requests launch through Valve's Steam client RPC, retrieves the engine log, two PNGs and raw JSON, and restores the play shortcut. After a lost connection, repeat deploy to restore the normal launch arguments. The commands use the latest build on the PC. Build and deploy again after source changes.
+- Each run saves a new folder under `artifacts/deck/results/`. The summary checks build ID, target, lighting, renderer, viewport, optimized C#, the 12 scenarios in order, camera zoom, 3D crowd coverage, 20 remaining wrecks, duration and all frame arrays. Full fights require attacks from both sides. Ultra requires working terrain and model ray passes in every scene. A successful command verifies collection. Judge performance separately. Use full runs for comparisons and keep every sample. With `--quick`, the timings have no performance significance.
+- These internal presets export all Godot resources. Local imports under `game/artifacts/` can enter the pack, including infantry review images on the development PC. Review the package contents before any public distribution.
+- Look at `summary.json` for the V-Sync fallback flag. Gamescope can force V-Sync while the engine's window API still reports the requested uncapped mode. Compare frame tails and spikes alongside averages. The targets are 60 FPS in ordinary battles, at least 40 FPS under stress, and no frame longer than 33.33 ms at the 30 FPS floor. Repeat measurements before choosing a shipping platform or renderer. The test covers First Landing. Check lake reflections, controls, text size and battery life separately.
 
 ### Study Art Evidence
 

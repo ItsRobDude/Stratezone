@@ -152,7 +152,7 @@ This records the problems that motivated Track A; code line references are histo
 
 **7. Fixed-step timing is implemented (A0 baseline).**
 - Gameplay previously ran once per rendered frame. It now runs at 20 Hz with interpolated rendering and queued player commands.
-- The baseline passes controlled 30/40/60/120/144/240 FPS schedules. Final tick-rate selection, physical high-refresh feel checks, and Deck measurements remain open.
+- The baseline passes controlled 30/40/60/120/144/240 FPS schedules. Final tick-rate selection, physical high-refresh feel checks, and comparisons between simulation rates on the Deck remain open.
 
 **8. Every unit plans its own path, even when a whole group gets one order.**
 - A 20-unit move order runs 20 independent searches toward 20 formation spots, with 20 repaths when things change.
@@ -623,7 +623,7 @@ Rob wants buildings, tanks and the Rover to show how badly they are hurt before 
   - Rubble is made of [five new pieces](../art/props/rubble/README.md). Building on rubble or a wreck clears it away.
   - A wreck fades when somebody walks into it, or he would be hidden inside. It also fades when another vehicle dies on top of it.
   - Both burn for 5 seconds and smoke for 14. A wreck on a bridge goes down with it.
-  - All smoke, fire and dust is one draw call. With 40 buildings and 30 tanks burning in the 330-unit fight, a frame takes about 0.1 to 0.2 ms longer on the desktop. 20 wrecks on screen cost nothing that can be measured there. The Steam Deck is not measured.
+  - All smoke, fire and dust is one draw call. With 40 buildings and 30 tanks burning in the 330-unit fight, a frame takes about 0.1 to 0.2 ms longer on the desktop. 20 wrecks on screen cost nothing that can be measured there. The Steam Deck runs below include both cases.
 - **Second pass:** broken parts, starting with the Colony Hub, Barracks and Power Plant.
 - **Mission 4 needs it too.** Broken Outpost starts with a damaged base.
 - Run the crowd test before and after. Many burning things at once is the worst case.
@@ -753,8 +753,10 @@ Items 3, 4 and 6 are built. Item 5 is open. Items 1–2 are `TerrainBuilder` rul
 3. **P0 spikes** (can run alongside step 2):
    - the scale lineup, including the far-zoom strategic-icon A/B
    - the crowd spike: 300 animated stand-ins, rotating ortho camera, profiled **on the Steam Deck** for Forward+ vs. Mobile, Linux vs. Proton, and with and without far-zoom icons
-   - **Crowd test (built, desktop only so far):** `tools/crowd_test.ps1` runs `CrowdStudy` with fixed crowds, camera moves, resolution, settings and warmup. It saves raw frame times and a receipt with hardware/OS, engine and build type, commit and dirty state, renderer and run configuration under ignored `artifacts/crowd-test/`. See [Crowd Test](engineering-standards.md#crowd-test).
-   - **Still open for the performance gate:** run matched Forward+/Mobile, native Linux/Proton and strategic-icons on/off comparisons on the actual Deck. The Mobile, icon and export variants of the test do not exist yet, and neither does the rotating camera. Desktop runs may diagnose problems but cannot satisfy this gate.
+   - `tools/crowd_test.ps1` and `tools/deck.py` run the same [crowd test](engineering-standards.md#crowd-test) in the editor and exported games. See [Steam Deck builds and automated runs](engineering-standards.md#steam-deck-builds-and-automated-runs) for pairing, deployment and evidence.
+   - The first 1280×800 Gaming Mode runs on a Galileo Deck used Godot 4.7.2, with V-Sync forced on. Native Linux with Forward+ and Standard lighting averaged 59.5–60.1 FPS across the 12 scenes, worst frame 29.55 ms. Proton with Forward+ reached 54.8 FPS in the normal-zoom fire scene and had a 39.80 ms frame in the distant battle. Both initial Mobile runs hit a frame over 100 ms in the 40-unit scene. A repeat on Linux stayed below 30 ms per frame. Use native Forward+ as the comparison baseline for now.
+   - High on native Forward+ stayed near 60 FPS with a worst frame of 27.63 ms. Ultra ran the terrain and model ray passes. It held 60 FPS in the wide 330-unit fight with a stationary camera but dropped to 27.5 FPS when scrolling over it. High held 59.7 FPS on the same scroll. Inspect GPU work during camera movement before considering Ultra for the Deck preset.
+   - Keep the shipping decision open. Repeat on longer sessions, check lake reflections and camera rotation, and compare strategic icons if built. Desktop runs may diagnose problems but cannot satisfy the Deck gate.
 4. **Track B: input layer and keymap,** plus the new sim verbs. The keymap is renderer-agnostic, so it lands in the 2D build first.
 5. **P1: 3D greybox parity.**
    - Primitive stand-ins sized from sim footprints.

@@ -31,6 +31,11 @@ param(
     [ValidateRange(1, 1800)]
     [int]$TimeoutSeconds = 120,
     [switch]$Headless,
+    # Test a Windows release produced by the Deck pipeline with the same log checks.
+    [string]$ExportedGame,
+    [ValidateSet("Deck Linux", "Deck Windows")]
+    [string]$ExportPreset,
+    [string]$ExportPath,
     [string]$Script,
     # A JSON string array avoids PowerShell treating Godot's standalone -- as a parameter.
     [string]$UserArgsJson,
@@ -244,13 +249,23 @@ if ($Import) {
 }
 
 $passThrough = @()
+if ($ExportPreset) {
+    if (-not $ExportPath) { throw "-ExportPreset requires -ExportPath." }
+    Invoke-ScannedGodot -Exe $godot.Exe -Label "$ExportPreset export" -Arguments @(
+        "--headless", "--path", $GameDir, "--export-release", $ExportPreset, $ExportPath
+    )
+}
 if ($GodotArgs) {
     $passThrough = @($GodotArgs)
     # The first delimiter belongs to PowerShell pass-through; subsequent ones belong
     # to Godot and must reach OS.get_cmdline_user_args() unchanged.
     if ($passThrough[0] -eq "--") { $passThrough = @($passThrough | Select-Object -Skip 1) }
 }
-if (-not ($passThrough -contains "--path")) {
+if ($ExportedGame) {
+    if (-not $Check) { throw "-ExportedGame requires -Check." }
+    $godot.Exe = (Resolve-Path -LiteralPath $ExportedGame).Path
+}
+elseif (-not ($passThrough -contains "--path")) {
     $passThrough = @("--path", $GameDir) + $passThrough
 }
 if ($Headless) { $passThrough += "--headless" }

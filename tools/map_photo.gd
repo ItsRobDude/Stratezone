@@ -63,7 +63,8 @@ func shoot(stage: Node, at: Vector2, zoom: float, path: String):
     await RenderingServer.frame_post_draw
     if stage.get("UltraLighting"):
         var ground := stage.get_node("WorldRoot/MissionTerrain")
-        if ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1:
+        var wet := ground.get_node("TerrainViewport").has_node("LakeReflection")
+        if ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1 or ground.get("ModelRayDispatches") < 1 or (wet and ground.get("LakeRayDispatches") < 1):
             push_error("No ray dispatch for " + path)
             quit(1)
             return

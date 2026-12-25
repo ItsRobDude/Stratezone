@@ -34,8 +34,14 @@ public abstract partial class MissionTerrain : Sprite2D
     private MissionDaylight _daylight = null!;
     private TerrainRayScene? _rayScene;
     private TerrainRayEffect? _rays;
+    private ActorRayScene? _actors;
+    private MissionUnitLayer? _rayUnits;
     private ArrayMesh? _spentOre;
     internal int RayDispatches => _rays?.Dispatches ?? 0;
+    internal int ModelRayDispatches => _rays?.ModelDispatches ?? 0;
+    internal int LakeRayDispatches => _rays?.LakeDispatches ?? 0;
+    internal int TerrainRayBuilds => _rays?.TerrainBuilds ?? 0;
+    internal int ModelRayBuilds => _rays?.ModelBuilds ?? 0;
     internal bool RayTracingFailed => _rays?.Failed == true;
 
     public IReadOnlyList<BridgeState> FallenBridges => _bridges.Fallen;
@@ -88,27 +94,45 @@ public abstract partial class MissionTerrain : Sprite2D
         _dirty = true;
     }
 
-    internal void TraceDaylight(MissionDaylight.Profile? profile)
+    internal void TraceDaylight(MissionDaylight.Profile? profile, MissionUnitLayer? units = null)
     {
         if (_rays != null)
         {
             _camera.Compositor = null;
+            if (IsInstanceValid(_rayUnits)) _rayUnits!.SetRayLighting(null);
+            _rayUnits = null;
+            _actors = null;
+            TraceLake(null);
             _rays.Release();
             _rays = null;
             _rayScene = null;
         }
         if (profile != null)
         {
+            ArgumentNullException.ThrowIfNull(units);
             if (_wells.Count > 0) _spentOre ??= OreSeam.Build(true);
             _rayScene = new TerrainRayScene(View, Surface, _spentOre);
             _rays = new TerrainRayEffect();
-            _rays.Prepare(_rayScene, profile);
+            _rays.Prepare(_rayScene, profile, units.RayPipelines);
             _camera.Compositor = new Compositor { CompositorEffects = [_rays] };
+            _rayUnits = units;
+            _actors = new ActorRayScene();
+            units.SetRayLighting(_rays.CameraPass(RayCameraPass.View.Models));
+            TraceLake(_rays);
+            UpdateRayModels();
         }
         _dirty = true;
     }
 
     public override void _ExitTree() => TraceDaylight(null);
+
+    internal virtual void TraceLake(TerrainRayEffect? effect) { }
+    protected virtual void RefreshReflections() { }
+
+    internal void UpdateRayModels()
+    {
+        if (_rayUnits != null && _actors!.PublishChanges(_rayUnits, _rays!)) RefreshReflections();
+    }
 
     protected virtual void AlignWater(Camera3D camera) { }
 

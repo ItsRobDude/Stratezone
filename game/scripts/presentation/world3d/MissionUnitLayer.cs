@@ -42,6 +42,26 @@ public partial class MissionUnitLayer : Sprite2D
         Rotation = new(-Tilt, 0, 0)
     };
     private MissionDaylight _daylight = null!;
+    private RayPipelines? _rayPipelines;
+    internal RayPipelines RayPipelines => _rayPipelines ??= new();
+    internal int RayPipelineBuilds => _rayPipelines?.Builds ?? 0;
+
+    public override void _ExitTree()
+    {
+        _rayPipelines?.Release();
+        _rayPipelines = null;
+    }
+
+    internal void SetRayLighting(Compositor? compositor) => _camera.Compositor = compositor;
+
+    internal void CollectRayModels(ActorRayScene scene)
+    {
+        foreach (var building in _structures.Values)
+            if (building.Root.Visible && !building.Falling)
+                foreach (var part in building.Meshes)
+                    scene.Rigid(part, building.Applied?.Enemy == true, vehicle: false);
+        foreach (var model in _models.Values) model.CollectRayModel(scene);
+    }
 
     internal void UseDaylight(MissionDaylight.Profile profile, bool high)
     {

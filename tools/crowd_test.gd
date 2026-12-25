@@ -181,7 +181,7 @@ func run():
         var result: Dictionary = await measure(row)
         if ultra:
             var ground: Node = crowd.get_node("WorldRoot/MissionTerrain")
-            if not crowd.get("UltraLighting") or ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1:
+            if not crowd.get("UltraLighting") or ground.get("RayTracingFailed") or ground.get("RayDispatches") < 1 or ground.get("ModelRayDispatches") < 1:
                 push_error("The requested Ultra pass did not run on " + row[0])
                 quit(1)
                 return

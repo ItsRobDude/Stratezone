@@ -23,7 +23,7 @@ public partial class Main
         var daylight = MissionDaylight.For(_activeMissionId);
         _unitLayer?.UseDaylight(daylight, high);
         _terrain?.UseDaylight(daylight, high);
-        _terrain?.TraceDaylight(ultra ? daylight : null);
+        _terrain?.TraceDaylight(ultra ? daylight : null, _unitLayer);
     }
 
     private void SetupTerrain()
@@ -48,7 +48,7 @@ public partial class Main
             _terrain.QueueFree();
             _terrain = null;
         }
-        else if (UltraLighting) _terrain.TraceDaylight(daylight);
+        else if (UltraLighting) _terrain.TraceDaylight(daylight, _unitLayer);
     }
 
     // Everything is drawn at the height of its ground. The editor and the plain 2D map show the map from straight above.

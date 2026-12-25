@@ -24,14 +24,22 @@ func lighting() -> Vector3:
     var high: bool = stage.get("HighLighting")
     var ultra: bool = stage.get("UltraLighting")
     check((terrain.get_camera_3d().compositor != null) == ultra, "Incorrect terrain compositor")
-    check(units.get_camera_3d().compositor == null, "The unit world has a terrain pass")
+    check((units.get_camera_3d().compositor != null) == ultra, "Incorrect model compositor")
     if ultra:
         check(not terrain.get_parent().get("RayTracingFailed") and terrain.get_parent().get("RayDispatches") > 0, "Terrain rays did not run")
+        check(terrain.get_parent().get("ModelRayDispatches") > 0, "Model rays did not run")
+        check(units.get_parent().get("RayPipelineBuilds") == 1, "Changing maps or lighting rebuilt the shader pipelines")
     check(units.get_camera_3d().environment.ssao_enabled == high, "Unexpected unit occlusion setting")
     check(terrain.msaa_3d == (Viewport.MSAA_4X if high else Viewport.MSAA_2X), "Unexpected terrain sampling")
     check(terrain.get_camera_3d().near == units.get_camera_3d().near, "Shadow ranges disagree")
     var lake := terrain.get_parent().material != null
     check(terrain.has_node("LakeReflection") == (lake and high), "Unexpected reflection viewport")
+    if lake and high:
+        var reflection := terrain.get_node("LakeReflection") as SubViewport
+        check((reflection.get_camera_3d().compositor != null) == ultra, "Incorrect reflection compositor")
+        check((reflection.get_camera_3d().cull_mask == 0) == ultra, "Ultra drew both lake passes")
+    if ultra:
+        check((terrain.get_parent().get("LakeRayDispatches") > 0) == lake, "Unexpected lake tracing state")
     for light in ["Sun", "SkyFill"]:
         var a := terrain.get_node(light) as DirectionalLight3D
         var b := units.get_node(light) as DirectionalLight3D
@@ -44,6 +52,8 @@ func motion(label: String, at: Vector2, zoom: float, intact: bool):
     var terrain := stage.get_node("WorldRoot/MissionTerrain/TerrainViewport") as SubViewport
     var mask := terrain.get_texture().get_image()
     var passes: int = terrain.get_parent().get("RayDispatches")
+    var reflections: int = terrain.get_parent().get("LakeRayDispatches")
+    var model_builds: int = terrain.get_parent().get("ModelRayBuilds")
     var first := root.get_texture().get_image()
     # If Align redraws the ground, this empty camera will replace it while the water runs.
     var camera := terrain.get_camera_3d()
@@ -62,10 +72,12 @@ func motion(label: String, at: Vector2, zoom: float, intact: bool):
     var second := root.get_texture().get_image()
     check(mask.get_data() == terrain.get_texture().get_image().get_data(), "Water changed the cached 3D terrain")
     check(terrain.get_parent().get("RayDispatches") == passes, "Idle water traced another frame")
+    check(terrain.get_parent().get("LakeRayDispatches") == reflections, "Idle water traced another reflection")
+    check(terrain.get_parent().get("ModelRayBuilds") == model_builds, "Idle water rebuilt the model ray scene")
     camera.cull_mask = layers
     if mirror:
         check(reflection.get_data() == mirror.get_texture().get_image().get_data(), "An idle lake redrew its reflection")
-        mirror.get_camera_3d().cull_mask = 1
+        mirror.get_camera_3d().cull_mask = 0 if stage.get("UltraLighting") else 1
     var moving := 0
     var dry := 0
     var deck := 0
@@ -121,9 +133,14 @@ func missions(high: bool, ultra := false):
     var places: Dictionary = stage.Places()
     await motion("west, far", places["bridge_central_isle_west"], .55, true)
     check(not meadow.is_equal_approx(lighting()), "The two levels have the same sun")
+    var ground := stage.get_node("WorldRoot/MissionTerrain")
+    var terrain_builds: int = ground.get("TerrainRayBuilds")
+    # Moving between bridges changes the visible models at the edges of the camera.
     await motion("east, near", places["bridge_central_isle_east"], 1.8, true)
+    check(ground.get("TerrainRayBuilds") == terrain_builds, "Camera motion rebuilt the terrain ray scene")
     stage.BreakBridges()
     await motion("east, broken", places["bridge_central_isle_east"], 1., false)
+    if ultra: check(ground.get("TerrainRayBuilds") > terrain_builds, "Collapsed bridge left the terrain ray scene stale")
     await pan(places["bridge_central_isle_east"])
     stage.Open("mission_first_landing")
     await look(stage.Places()["landing"], 1.)
@@ -152,10 +169,64 @@ func compare_ultra():
             if a.a != b.a: mask_errors += 1
     print("RT changed ", changed, " terrain samples, ", mask_errors, " changed lake alpha values")
     check(changed > 1000 and mask_errors == 0, "Ray lighting failed to shade the bank or changed the wave mask")
-    check(units.get_texture().get_image().get_data() == actors.get_data(), "Ray tracing changed units or structures")
+    var lit := units.get_texture().get_image()
+    check(lit.get_data() != actors.get_data(), "Model lighting produced no change")
+    for y in range(0, lit.get_height(), 4):
+        for x in range(0, lit.get_width(), 4):
+            if lit.get_pixel(x,y).a != actors.get_pixel(x,y).a:
+                check(false, "Model rays changed transparency")
+                return
     stage.SetUltraLighting(false)
     await look(at, 1.47)
     check(terrain.get_texture().get_image().get_data() == high.get_data(), "Leaving Ultra changed High")
+    check(units.get_texture().get_image().get_data() == actors.get_data(), "Leaving Ultra changed High models")
+
+func moving_reflections():
+    stage.queue_free()
+    await process_frame
+    stage = load("res://scenes/studies/HighGroundStudy.tscn").instantiate()
+    root.add_child(stage)
+    await process_frame
+    stage.Open("mission_wells_at_the_ridge")
+    stage.SetUltraLighting(true)
+    var at := Vector2(-466, 50)
+    var ground := stage.get_node("WorldRoot/MissionTerrain")
+    var mirror := ground.get_node("TerrainViewport/LakeReflection") as SubViewport
+    await look(at, 1.75)
+    var empty := mirror.get_texture().get_image()
+    # A hidden model never enters the ray scene. Revealing it must update the reflection while the
+    # terrain camera stays put, even when neither the bridge geometry nor the water mask changed.
+    var tank: int = stage.Spawn("unit_medium_tank", true, Vector2(-470, 40))
+    stage.call("SyncWorldViews")
+    await look(at, 1.75)
+    check(mirror.get_texture().get_image().get_data() == empty.get_data(), "Unexplored enemy leaked into reflection")
+    stage.Reveal(at, 900)
+    stage.call("SyncWorldViews")
+    await look(at, 1.75)
+    var present := mirror.get_texture().get_image()
+    check(present.get_data() != empty.get_data(), "Revealed tank missing from reflection")
+    # A small pan keeps the same models in view. Both indexes should survive it.
+    var steady_land: int = ground.get("TerrainRayBuilds")
+    var steady_models: int = ground.get("ModelRayBuilds")
+    await look(at + Vector2(4, 0), 1.75)
+    await look(at, 1.75)
+    check(ground.get("TerrainRayBuilds") == steady_land and ground.get("ModelRayBuilds") == steady_models,
+        "Small camera pan rebuilt unchanged ray geometry")
+    check(present.get_data() == mirror.get_texture().get_image().get_data(), "Returning the camera changed the reflection")
+    var terrain_passes: int = ground.get("RayDispatches")
+    var lake_passes: int = ground.get("LakeRayDispatches")
+    var terrain_builds: int = ground.get("TerrainRayBuilds")
+    var model_builds: int = ground.get("ModelRayBuilds")
+    stage.Move(tank, Vector2(-240, 40))
+    for i in 45: stage.ProcessSimulation(1. / 60.)
+    await look(at, 1.75)
+    check(stage.Place(tank).x > -455, "The tank did not move")
+    check(ground.get("LakeRayDispatches") > lake_passes and present.get_data() != mirror.get_texture().get_image().get_data(),
+        "Tank moved without updating its reflection")
+    check(ground.get("RayDispatches") == terrain_passes, "Moving actors forced a terrain redraw")
+    check(terrain_builds > 0 and ground.get("TerrainRayBuilds") == terrain_builds, "Moving actors rebuilt the terrain ray scene")
+    check(model_builds > 0 and ground.get("ModelRayBuilds") > model_builds, "Moving actors left stale ray geometry")
+    check(not ground.get("RayTracingFailed"), "Moving ray scene failed")
 
 func run():
     root.size = Vector2i(1280, 800)
@@ -167,7 +238,8 @@ func run():
     await missions(false)
     await missions(true)
     var rd := RenderingServer.get_rendering_device()
-    if rd != null and RenderingServer.get_current_rendering_method() == "forward_plus" and rd.has_feature(RenderingDevice.SUPPORTS_RAYTRACING_PIPELINE):
+    var supported := rd != null and RenderingServer.get_current_rendering_method() == "forward_plus" and rd.has_feature(RenderingDevice.SUPPORTS_RAYTRACING_PIPELINE)
+    if supported:
         await compare_ultra()
         await missions(true, true)
     else:
@@ -180,4 +252,5 @@ func run():
         stage.SetHighLighting(high)
         await look(at, 1.)
         lighting()
+    if supported: await moving_reflections()
     quit(1 if failures else 0)

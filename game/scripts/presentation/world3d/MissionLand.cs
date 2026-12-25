@@ -86,6 +86,20 @@ public partial class MissionLand : MissionTerrain
         ripples.SetShaderParameter("scenery", _mirror.GetTexture());
     }
 
+    internal override void TraceLake(TerrainRayEffect? effect)
+    {
+        if (_reflectionCamera == null) return;
+        // High rasterizes the far bank. Ultra uses the same half-size target and ripple coordinates,
+        // with the rays providing all its color instead of drawing the terrain a second time.
+        _reflectionCamera.CullMask = effect == null ? 1u : 0u;
+        _reflectionCamera.Compositor = effect?.CameraPass(RayCameraPass.View.Lake);
+    }
+
+    protected override void RefreshReflections()
+    {
+        if (_mirror != null) _mirror.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+    }
+
     protected override void AlignWater(Camera3D camera)
     {
         if (_mirror == null || _reflectionCamera == null) return;

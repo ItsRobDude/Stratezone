@@ -147,6 +147,7 @@ public partial class Main
         foreach (var building in _simulation.Buildings)
             if (_buildingViews.TryGetValue(building.EntityId, out var view)) _unitLayer?.FinishBuilding(view, building);
         if (!_mapEditorEnabled) _unitLayer?.PresentLinks(_simulation);
+        if (UltraLighting && !_mapEditorEnabled) _terrain?.UpdateRayModels();
         for (var index = 0; index < _resourceWellViews.Count; index++)
         {
             var view = _resourceWellViews[index];

@@ -11,6 +11,7 @@ internal sealed class MissionUnitModel
     public const float StandingChest = 1.38f;
     private const float KneelingChest = 0.95f;
     private readonly Node3D _root;
+    private readonly bool _enemy;
     private readonly VehicleRtsModel? _vehicle;
     private readonly GruntMotion? _worker;
     private readonly InfantryCombatMotion? _shooter;
@@ -30,6 +31,7 @@ internal sealed class MissionUnitModel
         // Everybody keeps his own rhythm, so a crowd does not change pose all in one frame.
         _untilPose = unit.EntityId * 0.618f % 1 * FarPoseSeconds;
         var enemy = unit.FactionId == ContentIds.Factions.PrivateMilitary;
+        _enemy = enemy;
         if (root is VehicleRtsModel vehicle)
         {
             _vehicle = vehicle;
@@ -56,6 +58,14 @@ internal sealed class MissionUnitModel
     public InfantryCombatMotion? VisibleShooter => _placed ? _shooter : null;
     public Vector3? VisiblePosition => _placed ? _root.Position : null;
     public float ChestHeight => _shooter is { Kneeling: true } ? KneelingChest : StandingChest;
+
+    internal void CollectRayModel(ActorRayScene scene)
+    {
+        if (!_placed) return;
+        if (_vehicle == null) scene.Soldier(_root.Transform, ChestHeight, _enemy);
+        else foreach (var part in _vehicle.Surfaces) scene.Rigid(part, _enemy, vehicle: true);
+    }
+
     public Vector3 Impact(Vector3 muzzle, Vector3 target)
     {
         if (_vehicle != null) return MissionUnitLayer.SurfaceImpact(_vehicle.Surfaces, muzzle, target);
